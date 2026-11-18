@@ -387,7 +387,10 @@ class RunTable:
                     f"{arm.name} · {ticked}/{len(mine)}",
                     icon=icon,
                     on_click=lambda mine=mine: self.tick_arm(mine),
-                ).props("clickable" + ("" if ticked else " outline"))
+                ).props(
+                    "clickable dense outline "
+                    + ("color=primary" if ticked else "color=grey-6")
+                )
                 chip.tooltip("Tick all its runs, or untick them when all are ticked")
 
     def _arms_of(self, keys: list[str]) -> list:
