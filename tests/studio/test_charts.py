@@ -160,4 +160,55 @@ def test_the_whole_network_in_the_energy_colours_with_a_study_cases_levels():
     assert len(fig.layout.shapes) == 2
     assert fig.layout.shapes[0].line.color == ENERGY["load"]
     assert fig.layout.annotations[0].text == "hL: Demand (2)"
-    assert not NetworkPowerChart(series=series, case="", levels={}).figure().layout.shapes
+    assert (
+        not NetworkPowerChart(series=series, case="", levels={}).figure().layout.shapes
+    )
+
+
+def test_a_typed_range_fixes_the_left_axis_and_leaves_the_right_one():
+    chart = TwoLines(right=True)
+    chart.ranges = {"y": [0.0, 1.0]}
+    fig = chart.figure()
+    assert tuple(fig.layout.yaxis.range) == (0.0, 1.0)
+    assert fig.layout.yaxis.autorange is False
+    assert fig.layout.yaxis2.range is None  # the right axis keeps its own
+    chart.ranges = {"x": [5.0, 10.0]}
+    fig = chart.figure()
+    assert (
+        tuple(fig.layout.xaxis.range) == (5.0, 10.0) and fig.layout.yaxis.range is None
+    )
+
+
+@pytest.mark.anyio
+async def test_axis_range_is_typed_in_kept_and_set_back_to_auto():
+    from nicegui import ui
+    from nicegui.testing import user_simulation
+
+    found = {}
+
+    def root() -> None:
+        chart = TwoLines(right=False)
+        chart.memory = "test_axis"
+        found["chart"] = chart.show()
+        found["map"] = NetworkChart(topology=TOPOLOGY).show()
+        ui.label("ready")
+
+    async with user_simulation(root) as user:
+        await user.open("/")
+        chart: TwoLines = found["chart"]
+        assert not hasattr(found["map"], "_dialog")  # a map offers no range
+        chart._open_ranges()
+        low, high = chart._fields["y"]
+        low.value, high.value = 0, 1
+        chart._apply_ranges()
+        assert chart.ranges == {"y": [0.0, 1.0]}
+        assert tuple(chart.plot.figure.layout.yaxis.range) == (0.0, 1.0)
+        chart.set()  # a redraw keeps it
+        assert tuple(chart.plot.figure.layout.yaxis.range) == (0.0, 1.0)
+        chart._set_ranges({})
+        assert chart.plot.figure.layout.yaxis.range is None
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"

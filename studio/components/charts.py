@@ -12,7 +12,9 @@ A page's chart is a small subclass that only says what to draw (``DayChart``
 below; the Results page's ``LearningChart``). A switch, dropdown or slider that
 changes a chart comes from the chart itself (``chart.switch("training", ...)``),
 so a page writes no redraw code; with ``memory`` set, those controls are remembered
-between visits. Every figure gets the Studio's look from ``styled``; the colours with
+between visits. A right click on any chart opens *Axis range…*: a fixed y (or x) range
+typed in, kept through redraws and, with ``memory``, between visits; *Auto* lets Plotly
+choose again. Every figure gets the Studio's look from ``styled``; the colours with
 a meaning are in ``studio/theme.py``.
 """
 
@@ -28,7 +30,7 @@ from plotly.subplots import make_subplots
 
 from core.grid.contract import BranchView, BusView, TopologyView
 from core.market.clearing import DSO_ID
-from studio.components.memory import remember
+from studio.components.memory import keep, recalled, remember
 from studio.theme import BUS, ENERGY, HIGHLIGHT, LIMIT, MARKET, MUTED, SERIES
 
 
@@ -91,10 +93,11 @@ class Chart:
     """A Plotly chart on a page. A subclass writes ``draw()``: it adds traces to
     ``self.fig`` (or returns a figure of its own) from the options in ``self.o``.
 
-    Class attributes a subclass may set: ``height``, ``x_title``, ``y_title`` and
+    Class attributes a subclass may set: ``height``, ``x_title``, ``y_title``,
     ``layout`` (Plotly layout settings applied after the Studio's look, e.g.
-    ``{"hovermode": "closest"}``). A page sets ``memory``, a name for this chart,
-    before making its controls, to have them remembered.
+    ``{"hovermode": "closest"}``) and ``ranged`` (whether a right click offers *Axis
+    range…*; not on a map). A page sets ``memory``, a name for this chart, before
+    making its controls, to have them, and the axis ranges, remembered.
 
     Args:
         height: Overrides the class' height.
@@ -105,11 +108,14 @@ class Chart:
     x_title = ""
     y_title = ""
     layout: dict[str, Any] = {}
+    ranged = True
 
     def __init__(self, height: Optional[int] = None, **options: Any) -> None:
         self.o = Options(options)
         self.plot: Optional[ui.plotly] = None
         self.memory: Optional[str] = None
+        self.ranges: dict[str, list[float]] = {}  # axis ("x", "y") -> [low, high]
+        self._recalled = False  # the ranges kept under ``memory`` brought back
 
         if height is not None:
             self.height = height
@@ -140,8 +146,30 @@ class Chart:
         styled(self.fig, self.height, self._titles["y"], self._titles["x"])
         self._finish()
         self.fig.update_layout(**self._after)
+        self._fixed_ranges()
 
         return self.fig
+
+    def _fixed_ranges(self) -> None:
+        """The ranges typed in (*Axis range…*), on the left y axis of every panel (a
+        right axis keeps its own) and on the x axes."""
+        if self.memory and not self._recalled:
+            self._recalled = True
+            self.ranges = dict(recalled(f"{self.memory}_ranges", {}) or {})
+
+        low_high = self.ranges.get("y")
+
+        if low_high:
+            self.fig.for_each_yaxis(
+                lambda axis: (
+                    None
+                    if axis.overlaying or axis.side == "right"
+                    else axis.update(range=low_high, autorange=False)
+                )
+            )
+
+        if self.ranges.get("x"):
+            self.fig.update_xaxes(range=self.ranges["x"], autorange=False)
 
     def _prepare(self) -> None:
         """What a kind of chart adds before ``draw`` (a subclass)."""
@@ -151,9 +179,72 @@ class Chart:
 
     # --- On the page ------------------------------------------------------------------
     def show(self) -> Chart:
-        """Place the chart where the page is building (full width)."""
-        self.plot = ui.plotly(self.figure()).classes("w-full")
+        """Place the chart where the page is building (full width), with *Axis
+        range…* on a right click."""
+        with ui.element("div").classes("w-full"):
+            self.plot = ui.plotly(self.figure()).classes("w-full")
+
+            if self.ranged:
+                self._range_dialog()
+
+                with ui.context_menu():
+                    ui.menu_item("Axis range…", on_click=self._open_ranges)
+
         return self
+
+    # --- Axis range: typed in on a right click ----------------------------------------
+    def _range_dialog(self) -> None:
+        """The dialog, built once with the chart: a low and a high per axis."""
+        self._fields: dict[str, tuple[ui.number, ui.number]] = {}
+
+        with ui.dialog() as self._dialog, ui.card().classes("gap-2"):
+            ui.label("Axis range").classes("text-subtitle1")
+            ui.label("Empty: Plotly chooses. Kept until Auto.").classes(
+                "mls-card-caption"
+            )
+
+            for axis in ("y", "x"):
+                with ui.row().classes("items-center gap-2 no-wrap"):
+                    ui.label(axis).classes("w-4")
+                    low = ui.number("from").props("dense").classes("w-28")
+                    high = ui.number("to").props("dense").classes("w-28")
+
+                self._fields[axis] = (low, high)
+
+            with ui.row().classes("w-full justify-end gap-1"):
+                ui.button("Auto", on_click=lambda: self._set_ranges({})).props(
+                    "flat no-caps"
+                )
+                ui.button("Cancel", on_click=self._dialog.close).props("flat no-caps")
+                ui.button("Apply", on_click=self._apply_ranges).props("no-caps")
+
+    def _open_ranges(self) -> None:
+        for axis, (low, high) in self._fields.items():
+            now = self.ranges.get(axis) or [None, None]
+            low.value, high.value = now
+
+        self._dialog.open()
+
+    def _apply_ranges(self) -> None:
+        """The ranges typed in: an axis with both ends, the low below the high."""
+        ranges = {}
+
+        for axis, (low, high) in self._fields.items():
+            if low.value is not None and high.value is not None:
+                if low.value < high.value:
+                    ranges[axis] = [float(low.value), float(high.value)]
+
+        self._set_ranges(ranges)
+
+    def _set_ranges(self, ranges: dict[str, list[float]]) -> None:
+        self.ranges = ranges
+        self._recalled = True
+
+        if self.memory:
+            keep(f"{self.memory}_ranges", ranges)
+
+        self._dialog.close()
+        self.set()
 
     def set(self, **changes: Any) -> None:
         """Change options and redraw the chart in place."""
@@ -445,9 +536,7 @@ class NetworkPowerChart(SeriesChart):
             self.line(s.x, values, name, color=color, dash=dash)
 
             if name in levels:
-                self.level(
-                    levels[name], f"{self.o.case}: {name}", color=color or MUTED
-                )
+                self.level(levels[name], f"{self.o.case}: {name}", color=color or MUTED)
 
 
 class ElementsChart(SeriesChart):
@@ -582,7 +671,7 @@ def _bus_size(b: BusView) -> int:
 class NetworkChart(Chart):
     """The network: branches, then the buses coloured by kind, or by voltage when
     ``voltages`` is given. A subclass's ``draw()`` adds ``links`` and ``rings``
-    on top (the base draws nothing more).
+    on top (the base draws nothing more). A map: no *Axis range…*.
 
     Options: ``topology`` (``TopologyView``); ``voltages`` (bus -> pu, coloured on
     a fixed 0.93 to 1.05 scale); ``loading`` (line -> percent, the closed lines
@@ -593,6 +682,8 @@ class NetworkChart(Chart):
     Args:
         on_bus: Called with the bus ID when a bus is clicked.
     """
+
+    ranged = False  # a map: its axes are positions, not values
 
     height = 420
     layout = {"hovermode": "closest"}
@@ -844,7 +935,9 @@ class NetworkChart(Chart):
                     colorscale="RdYlGn",
                     cmin=0.93,
                     cmax=1.05,
-                    colorbar=dict(title=dict(text="V (pu)", side="right"), thickness=12),
+                    colorbar=dict(
+                        title=dict(text="V (pu)", side="right"), thickness=12
+                    ),
                 )
             else:
                 marker["color"] = _bus_color(kind)
