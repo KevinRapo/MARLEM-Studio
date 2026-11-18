@@ -1,6 +1,7 @@
 """The thesis experiments' numbers (thesis §4.5 and chapter 6; decision RP-6d).
 
     python analysis/thesis_results.py select          Step 2: learning rate and budget
+    python analysis/thesis_results.py curves <set>    each arm's validation curve
     python analysis/thesis_results.py score <set>     the arms of a set (lr1e3, the
                                                       primary; lr3e4, the secondary) cut
                                                       at its budget: per run, per arm,
@@ -319,8 +320,36 @@ def score(name: str) -> None:
     print(paired.round(3).to_string())
 
 
+def curves(name: str) -> None:
+    """Each arm's validation curve (mean VTI after fees over the validation days at
+    every evaluation point), per seed -> ``out/thesis_curves_<set>.csv``. A learning
+    diagnostic in money, whichever reward the arm was trained on."""
+    _, arms = SETS[name]
+    rows = []
+
+    for arm, (experiments, variant, paradigm) in arms.items():
+        for ref in results.find_runs():
+            if ref.experiment not in experiments or not ref.run.endswith(variant):
+                continue
+
+            if ref.run.split("_")[1] != paradigm:
+                continue
+
+            scores = results.validation_scores(ref.folder)
+            seed = int(ref.run.split("_s")[1].split("_")[0])
+            part = scores[(scores.period == "all") & (scores.policy == "trained")]
+            rows.append(part.assign(arm=arm, seed=seed, experiment=ref.experiment))
+
+    table = pd.concat(rows)
+    OUT.mkdir(exist_ok=True)
+    table.to_csv(OUT / f"thesis_curves_{name}.csv", index=False)
+    print(table.groupby(["arm", "env_steps"]).vti_after_fees.mean().unstack("arm").round(3))
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "select":
         select()
+    elif sys.argv[1] == "curves":
+        curves(sys.argv[2])
     else:
         score(sys.argv[2])
