@@ -28,6 +28,9 @@ The same table picks runs on Results and on [RL probes](../../validate/rl-probes
 - **Filters:** targets, folders, experiments, free text, and *Show test runs*.
 - **Ticking:** *Tick shown* ticks every run the filters show, *Untick all* clears,
   *Ticked only* hides the rest. *Refresh* reads every run again.
+- **Arms:** a chip per [arm](#arms) of the runs shown or ticked, with how many of its
+  runs are ticked (`3/5`); a click ticks all its runs, or unticks them when all are,
+  e.g. to leave one arm out for a moment. Shown up to 60 runs (it reads their files).
 - **Live:** on, the page asks each cluster every 30 s which experiments are running,
   brings their results here, and redraws the open section in place.
 

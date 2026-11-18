@@ -282,3 +282,41 @@ async def test_a_page_left_during_the_read_loses_nothing(tmp_path, monkeypatch):
         await user.open("/")
         await tables[-1].load()
         assert tables[-1].selected == ["local/one/ppo_ctde_s0"]
+
+
+@pytest.mark.anyio
+async def test_an_arm_chip_ticks_and_unticks_all_its_runs(tmp_path):
+    for paradigm, seed in (("ctde", 0), ("ctde", 1), ("dtde", 0)):
+        folder = tmp_path / "exp" / f"ppo_{paradigm}_s{seed}"
+        folder.mkdir(parents=True)
+        record = {"algorithm": "ppo", "paradigm": paradigm, "seed": seed}
+        (folder / "run.json").write_text(json.dumps(record), encoding="utf-8")
+
+    found: dict = {}
+    service = ResultsService({"local": tmp_path})
+
+    def root() -> None:
+        async def changed() -> None:
+            pass
+
+        found["table"] = RunTable(service, changed, "test_arms", arms=service.arms)
+
+    async with user_simulation(root) as user:
+        await user.open("/")
+        table: RunTable = found["table"]
+        await table.load()
+        arms = {
+            a.name: [r.key for r in a.runs]
+            for a in service.arms([r["key"] for r in table.runs.rows])
+        }
+        ctde = next(keys for name, keys in arms.items() if len(keys) == 2)
+        chips = [c.text for c in table.arm_row.descendants() if hasattr(c, "text")]
+        assert any("0/2" in text for text in chips)
+
+        await table.tick_arm(ctde)
+        assert sorted(table.selected) == sorted(ctde)
+        chips = [c.text for c in table.arm_row.descendants() if hasattr(c, "text")]
+        assert any("2/2" in text for text in chips)
+
+        await table.tick_arm(ctde)
+        assert table.selected == []

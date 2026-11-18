@@ -69,7 +69,9 @@ class ResultsView:
 
         # The run table at the top, with a tick box per run: market runs only
         # (the RL probes' are on their own page)
-        self.table = RunTable(service, self.show, "results", kind="market")
+        self.table = RunTable(
+            service, self.show, "results", kind="market", arms=service.arms
+        )
 
         # Live row: switch | when it last read the runs
         with ui.row().classes("w-full items-center gap-3"):

@@ -42,6 +42,7 @@ RUN_COLUMNS = [
     ("money_net_position", "net position"),
 ]
 TOP_LEVEL = "(top level)"  # the Folder option of experiments in no folder
+ARM_RUNS = 60  # most runs grouped into arms for the Arms row (it reads their files)
 
 
 def folder_of(experiments: pd.Series) -> pd.Series:
@@ -101,6 +102,9 @@ class RunTable:
         read: The overview to show (default ``service.overview``).
         kind: Only runs of this kind (``results.run_kind``: ``"market"`` or
             ``"probe"``), and those whose kind nothing says yet; all without.
+        arms: With it, a row of the arms of the runs shown or ticked (``keys`` ->
+            ``comparison.Arm``s, e.g. ``ResultsService.arms``), each a chip that ticks
+            or unticks all its runs at once.
     """
 
     def __init__(
@@ -111,8 +115,11 @@ class RunTable:
         columns: list[tuple[str, str]] = RUN_COLUMNS,
         read: Optional[Callable[[], pd.DataFrame]] = None,
         kind: Optional[str] = None,
+        arms: Optional[Callable[[list[str]], list]] = None,
     ) -> None:
         self.service = service
+        self.arms = arms
+        self._arms: dict[frozenset, list] = {}  # the runs -> their arms, as grouped
         self.on_change = on_change
         self.memory = memory
         self._restored = False
@@ -127,32 +134,26 @@ class RunTable:
             ui.button("Refresh", icon="refresh", on_click=self.refresh).props(
                 "flat no-caps dense"
             )
-            self.target = (
-                checkboxes(
-                    ui.select(
-                        [],
-                        label="Targets",
-                        on_change=lambda _: self._fill(),
-                        multiple=True,
-                        clearable=True,
-                        value=[],
-                    )
+            self.target = checkboxes(
+                ui.select(
+                    [],
+                    label="Targets",
+                    on_change=lambda _: self._fill(),
+                    multiple=True,
+                    clearable=True,
+                    value=[],
                 )
-                .style("min-width: 140px")
-            )
-            self.folder = (
-                checkboxes(
-                    ui.select(
-                        [],
-                        label="Folders",
-                        on_change=lambda _: self._fill(),
-                        multiple=True,
-                        clearable=True,
-                        value=[],
-                    )
+            ).style("min-width: 140px")
+            self.folder = checkboxes(
+                ui.select(
+                    [],
+                    label="Folders",
+                    on_change=lambda _: self._fill(),
+                    multiple=True,
+                    clearable=True,
+                    value=[],
                 )
-                .style("min-width: 140px")
-            )
+            ).style("min-width: 140px")
             self.experiment = (
                 checkboxes(
                     ui.select(
@@ -190,9 +191,16 @@ class RunTable:
                 "Ticked only", on_change=lambda _: self._fill()
             )
 
+        # Arms row: a chip per arm, which ticks or unticks all its runs
+        self.arm_row = ui.row().classes("w-full items-center gap-1")
         self.note = ui.label().classes("mls-card-caption")
         self.runs = data_table(
-            [], columns, row_key="key", selection="multiple", on_select=self._selected, pagination=20
+            [],
+            columns,
+            row_key="key",
+            selection="multiple",
+            on_select=self._selected,
+            pagination=20,
         )
 
     async def load(self) -> None:
@@ -228,6 +236,7 @@ class RunTable:
     async def refresh(self) -> None:
         """Read every run again, and draw from what is read now."""
         self.service.refresh()
+        self._arms = {}
         await self.load()
         await self._selected()
 
@@ -338,6 +347,67 @@ class RunTable:
             )
 
         self.note.set_text(text)
+        self._fill_arms(table)
+
+    def _fill_arms(self, table: pd.DataFrame) -> None:
+        """A chip per arm of the runs shown or ticked: its name, how many of its runs
+        are ticked, and a click that ticks them all (or unticks them, when all are)."""
+        if self.arms is None:
+            return
+
+        shown = list(table.key) if len(table) else []
+        keys = list(dict.fromkeys([*shown, *self.selected]))
+        self.arm_row.clear()
+
+        if not keys:
+            return
+
+        with self.arm_row:
+            ui.label("Arms").classes("mls-card-caption q-mr-sm")
+
+            if len(keys) > ARM_RUNS:
+                ui.label(
+                    f"narrow the table to {ARM_RUNS} runs or fewer to tick by arm"
+                ).classes("mls-card-caption")
+                return
+
+            for arm in self._arms_of(keys):
+                mine = [ref.key for ref in arm.runs]
+                ticked = sum(k in self.selected for k in mine)
+                icon = (
+                    "check_box"
+                    if ticked == len(mine)
+                    else (
+                        "indeterminate_check_box"
+                        if ticked
+                        else "check_box_outline_blank"
+                    )
+                )
+                chip = ui.chip(
+                    f"{arm.name} · {ticked}/{len(mine)}",
+                    icon=icon,
+                    on_click=lambda mine=mine: self.tick_arm(mine),
+                ).props("clickable" + ("" if ticked else " outline"))
+                chip.tooltip("Tick all its runs, or untick them when all are ticked")
+
+    def _arms_of(self, keys: list[str]) -> list:
+        """The arms of ``keys``, grouped once per set of runs."""
+        found = frozenset(keys)
+
+        if found not in self._arms:
+            self._arms[found] = self.arms(keys)
+
+        return self._arms[found]
+
+    async def tick_arm(self, keys: list[str]) -> None:
+        """Tick an arm's runs, or untick them when all are ticked."""
+        if all(k in self.selected for k in keys):
+            self.selected = [k for k in self.selected if k not in keys]
+        else:
+            self.selected += [k for k in keys if k not in self.selected]
+
+        self._fill()
+        await self.on_change()
 
     async def _tests_changed(self) -> None:
         keep(f"{self.memory}_show_tests", bool(self.show_tests.value))
