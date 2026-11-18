@@ -185,6 +185,10 @@ def per_run(steps: int, arms: dict) -> pd.DataFrame:
     days["paradigm"] = days.run.str.split("_").str[1]
     days["seed"] = days.run.str.split("_s").str[1].str.split("_").str[0].astype(int)
     keys = ["experiment", "variant", "paradigm", "seed", "policy"]
+
+    if days.duplicated(keys + ["day", "indicator"]).any():
+        raise SystemExit("a run has an indicator twice for one day")
+
     table = days.pivot_table(index=keys + ["day"], columns="indicator", values="value")
     played = table.reset_index().groupby(keys).day.apply(lambda d: tuple(sorted(d)))
 
@@ -194,7 +198,7 @@ def per_run(steps: int, arms: dict) -> pd.DataFrame:
     groups = table.groupby(level=keys)
     totals = pd.concat(
         [
-            groups[[c for c in SUMMED if c in table]].sum(),
+            groups[[c for c in SUMMED if c in table]].sum(min_count=TEST_DAYS),
             groups[[c for c in HIGHEST if c in table]].max(),
             groups[[c for c in ("participants_better",) if c in table]].mean(),
         ],
@@ -204,7 +208,7 @@ def per_run(steps: int, arms: dict) -> pd.DataFrame:
     totals = totals.join(_vti(totals, "team_money").rename("vti_after_fees"))
     season = table.reset_index()
     season["season"] = pd.to_datetime(season.day).dt.month.map(SEASONS)
-    money = season.groupby(keys + ["season"])[["energy_money", "team_money"]].sum()
+    money = season.groupby(keys + ["season"])[["energy_money", "team_money"]].sum(min_count=TEST_DAYS // 4)
 
     for name in SEASONS.values():
         part = money.xs(name, level="season")
@@ -242,8 +246,11 @@ def check(runs: pd.DataFrame, arms: dict) -> None:
         if seeds != list(SEEDS):
             raise SystemExit(f"{arm}: seeds {seeds}, expected {list(SEEDS)}")
 
-    if runs[["vti", "vti_after_fees"]].isna().any().any():
-        raise SystemExit("a run lacks its references (VTI is NaN)")
+    # the ceiling has no money after fees (ceiling.py), so no VTI after fees
+    scored = runs[runs.policy != "ceiling"]
+
+    if scored[["vti", "vti_after_fees"]].isna().any().any() or runs.vti.isna().any():
+        raise SystemExit("a run lacks its references or a day (VTI is NaN)")
 
 
 def score(name: str) -> None:
