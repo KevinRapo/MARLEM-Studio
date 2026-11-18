@@ -69,6 +69,11 @@ SETS = {
         },
     ),
 }
+# Sets scored from each run's own end-of-training evaluation instead of a replay cut at
+# the budget (``analysis/heldout_at.py``): their runs were trained to exactly the budget,
+# and a replay of the saved policy matches that evaluation (thesis section 6.4: violation
+# hours identical, team return within 1.5e-4, for the 30 runs of the primary set)
+UNCUT = {"lr3e4"}
 STEP2 = ("base_step2",)
 SEASONS = {2: "winter", 5: "spring", 8: "summer", 11: "autumn"}  # the test weeks
 SUMMED = [
@@ -195,7 +200,11 @@ def compared(name: str) -> comparison.Comparison:
     refs = results.find_runs()
     arms = [
         comparison.Arm.of(
-            arm, refs, [f"{e}_at{steps}" for e in experiments], variant, paradigm
+            arm,
+            refs,
+            [e if name in UNCUT else f"{e}_at{steps}" for e in experiments],
+            variant,
+            paradigm,
         )
         for arm, (experiments, variant, paradigm) in arms_of_set.items()
     ]
@@ -240,7 +249,9 @@ def score(name: str) -> None:
     arms.to_csv(OUT / f"thesis_arms_{name}.csv", index=False)
     paired = found.paired(BASE, PAIRED)
     paired["per_seed"] = paired["values"].map(lambda v: " ".join(f"{d:.3f}" for d in v))
-    paired = paired.rename(columns={"mean": "mean_difference"}).drop(columns=["values", "same_world"])
+    paired = paired.rename(columns={"mean": "mean_difference"}).drop(
+        columns=["values", "same_world"]
+    )
     paired.to_csv(OUT / f"thesis_paired_{name}.csv", index=False)
     pd.set_option("display.width", 250)
     pd.set_option("display.max_columns", 40)
