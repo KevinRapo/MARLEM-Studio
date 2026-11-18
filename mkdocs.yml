@@ -243,6 +243,7 @@ nav:
   # the end; nothing outside this folder may depend on its pages.
   - Temp:
       - Work plan: temp/index.md
+      - Results page plan: temp/results-plan.md
       - Open items: temp/open.md
       - Decision log: temp/decisions.md
   # Filled in by hooks.py: one section per top-level folder, one page per module.
