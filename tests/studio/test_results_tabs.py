@@ -101,8 +101,11 @@ def test_participants_are_grouped_by_what_they_own():
 def test_a_participant_gains_its_bill_over_its_own(monkeypatch):
     """The gain is the trained bill minus the participant's non-P2P money."""
     alone = pd.DataFrame(
-        {"day": ["d1", "d2"] * 2, "agent": ["P1", "P1", "P2", "P2"],
-         "bill": [-4.0, -4.0, -2.0, -2.0]}
+        {
+            "day": ["d1", "d2"] * 2,
+            "agent": ["P1", "P1", "P2", "P2"],
+            "bill": [-4.0, -4.0, -2.0, -2.0],
+        }
     )
     monkeypatch.setattr(results, "non_p2p_of", lambda result: alone)
     bills = {"P1": (-1.0, -9.0), "P2": (-3.0, -9.0)}
@@ -254,7 +257,9 @@ def test_a_step_chart_draws_bars_with_the_compared_run_beside():
     from studio.pages.results.widgets.steps import StepChart
 
     rows = pd.DataFrame({"step": [0, 1], "a": [1.0, 2.0]})
-    fig = StepChart(rows=rows, other=rows, columns=["a"], title="t", kind="bars").figure()
+    fig = StepChart(
+        rows=rows, other=rows, columns=["a"], title="t", kind="bars"
+    ).figure()
     assert [t.type for t in fig.data] == ["bar", "bar"]
     assert fig.data[1].name == "a (compared)" and fig.data[1].opacity == 0.45
     line = StepChart(rows=rows, other=None, columns=["a"], title="t").figure()
@@ -292,7 +297,7 @@ async def test_the_day_selector_offers_the_mean_over_the_days():
         assert len(view.box.default_slot.children) == 1
 
 
-def test_a_version_pools_its_seeds_on_the_return_curve():
+def test_an_arm_pools_its_seeds_on_the_return_curve():
     from studio.pages.results.learning import CurveChart
 
     rows = [
@@ -314,11 +319,30 @@ def test_a_version_pools_its_seeds_on_the_return_curve():
     )
     own = CurveChart(**kept)
     assert [t.name for t in own.figure().data if t.name] == ["run 0", "run 1"]
-    pooled = CurveChart(**kept, by="version")
+    arm = dict(
+        by="arm", arm_of={"a0": "base ctde", "a1": "base ctde"}, arms=["base ctde"]
+    )
+    pooled = CurveChart(**kept, **arm)
     line = [t for t in pooled.figure().data if t.name][0]
-    assert line.name == "t/e/ctde/ (2 seeds)" and list(line.y) == [2.0, 4.0]
+    assert line.name == "base ctde (2 seeds)" and list(line.y) == [2.0, 4.0]
     band = [t for t in pooled.fig.data if t.fill == "toself"][0]
     assert max(band.y) == 6.0 and min(band.y) == 1.0
+    one = CurveChart(**kept, **arm, runs=["a1"])
+    line = [t for t in one.figure().data if t.name][0]
+    assert line.name == "base ctde (1 seed)" and list(line.y) == [3.0, 6.0]
+
+
+def test_the_filter_keeps_the_runs_of_every_dimension_picked():
+    from studio.pages.results.learning import shown_keys
+
+    found = {
+        "a": {"paradigm": "dtde", "seed": 0},
+        "b": {"paradigm": "ctde", "seed": 0},
+        "c": {"paradigm": "ctde", "seed": 1},
+    }
+    assert shown_keys(found, {"paradigm": [], "seed": []}) == ["a", "b", "c"]
+    assert shown_keys(found, {"paradigm": ["ctde"], "seed": []}) == ["b", "c"]
+    assert shown_keys(found, {"paradigm": ["ctde"], "seed": [0]}) == ["b"]
 
 
 @pytest.mark.anyio
@@ -360,7 +384,9 @@ async def test_the_replay_steps_through_a_day(monkeypatch):
         names = [t.name for t in view.chart.figure().data]
         assert "Peer trade" not in names  # no lines by default: the markers say it
         buyer = next(t for t in view.chart.fig.data if t.name == "Bought from peers")
-        assert list(buyer.text) == ["P1 buys 3.00 kWh: 3.00 with peers, 0.00 with the DSO"]
+        assert list(buyer.text) == [
+            "P1 buys 3.00 kWh: 3.00 with peers, 0.00 with the DSO"
+        ]
         view._focus("B")  # a click on P1's bus: its peer trades as lines
         assert "Peer trade" in [t.name for t in view.chart.fig.data]
         view._focus("B")  # again: off
@@ -585,14 +611,18 @@ def test_a_live_refresh_redraws_only_charts_whose_data_changed():
 
 
 # --- Evaluation periods: a week at a time -------------------------------------------
-WEEKS = [f"2016-01-{d}" for d in range(11, 18)] + [f"2016-04-{d}" for d in range(11, 15)]
+WEEKS = [f"2016-01-{d}" for d in range(11, 18)] + [
+    f"2016-04-{d}" for d in range(11, 15)
+]
 
 
 def test_the_test_days_come_in_periods_of_consecutive_dates():
     from studio.pages.results.common import period_labels, period_starts
 
     starts = period_starts(WEEKS + WEEKS)  # twice: a day of two runs is one day
-    assert set(starts[WEEKS[:7]]) == {"2016-01-11"} and set(starts[WEEKS[7:]]) == {"2016-04-11"}
+    assert set(starts[WEEKS[:7]]) == {"2016-01-11"} and set(starts[WEEKS[7:]]) == {
+        "2016-04-11"
+    }
     assert period_labels(WEEKS) == {
         "2016-01-11": "11 – 17 Jan 2016",
         "2016-04-11": "11 – 14 Apr 2016",
@@ -610,13 +640,53 @@ def test_the_trade_matrix_and_boxes_take_a_period():
 
     trades = pd.DataFrame(
         {
-            "policy": "trained", "stage": 2, "buyer": "P1", "seller": "P2",
-            "price": 0.2, "kwh": [1.0, 2.0], "day": ["2016-01-11", "2016-04-11"],
-            "key": "a", "band": 0.5,
+            "policy": "trained",
+            "stage": 2,
+            "buyer": "P1",
+            "seller": "P2",
+            "price": 0.2,
+            "kwh": [1.0, 2.0],
+            "day": ["2016-01-11", "2016-04-11"],
+            "key": "a",
+            "band": 0.5,
         }
     )
     assert trade_matrix(trades, "trained", "kwh").loc["P1", "P2"] == 3.0
-    assert trade_matrix(trades, "trained", "kwh", period="2016-04-11").loc["P1", "P2"] == 2.0
-    box = TradeBoxChart(trades=trades, metric="kwh", by="key", policy="trained",
-                        labels={"a": "a"}, period="2016-01-11").figure()
+    assert (
+        trade_matrix(trades, "trained", "kwh", period="2016-04-11").loc["P1", "P2"]
+        == 2.0
+    )
+    box = TradeBoxChart(
+        trades=trades,
+        metric="kwh",
+        by="key",
+        policy="trained",
+        labels={"a": "a"},
+        period="2016-01-11",
+    ).figure()
     assert list(box.data[0].y) == [1.0]
+
+
+@pytest.mark.anyio
+async def test_the_learning_filter_redraws_every_section(where):  # noqa: F811
+    service = ResultsService(where)
+    keys = ["local/grid/ppo_dtde_s0", "local/grid/ppo_dtde_s1"]
+    built = []
+
+    async def root() -> None:
+        shown = LearningTab(service, Selection(open=lambda label: None))
+        shown.build(keys, shown.read(keys))
+        built.append(shown)
+
+    async with user_simulation(root) as user:
+        await user.open("/")
+        tab = built[0]
+        assert "seed" in tab.picked and tab.shown == keys
+        tab.picked["seed"].value = [1]
+        await asyncio.sleep(0.1)
+        assert tab.shown == ["local/grid/ppo_dtde_s1"]
+        tab.lines.value = "key"
+        await asyncio.sleep(0.1)
+        tab.picked["seed"].value = []
+        await asyncio.sleep(0.1)
+        assert tab.shown == keys

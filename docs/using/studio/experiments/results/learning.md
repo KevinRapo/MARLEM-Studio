@@ -1,24 +1,37 @@
 # Learning
 
-**Can the numbers be trusted?** Did each arm learn, and was its budget enough? On top,
-per arm ([Arms](index.md#arms)):
+**Can the numbers be trusted?** Did each arm learn, and was its budget enough?
+
+On top, a **filter bar** picks the runs by their dimensions
+([How runs are compared](../../../../methodology/evaluation/comparison.md#the-dimensions-of-a-run)):
+one multiple choice each for *Algorithm*, *Paradigm*, *Variant* and *Seed*, shown when
+the ticked runs have more than one value of it; nothing picked in a dimension is every
+value of it. *Line per* says what a line is: an **arm** ([Arms](index.md#arms)), its
+seeds pooled (their mean, with a band of their min to max, in the arm's colour on every
+chart), or each **run**. Every section below follows both.
 
 - **Validation curves.** Each arm's trained policy on the validation days at every
   evaluation point (`comparison.validation_curves`, from each run's validation tables):
   the mean over its seeds thick, with *Each seed* every seed thin; *Show* VTI after
   fees, VTI or team money. A curve still rising at the end says the budget was short.
+- **Return** (panel 1 below), on the training days.
+- **Action parts** (panel 9 below), of an arm (the mean over its seeds: an agent is the
+  same participant in every seed) or of one run, with the heatmap of one statistic
+  agent by agent.
 - **Cost.** What a run of each arm took: the mean wall time from `run.json` and the
-  environment steps per second (`comparison.costs`). Runs on different machines are
-  not like for like; a run cut at a shorter budget keeps the hours of its full training.
+  environment steps per second (`comparison.costs`), over all the arm's runs. Runs on
+  different machines are not like for like; a run cut at a shorter budget keeps the
+  hours of its full training.
 
-Under them, collapsed, **Diagnostics: the single runs**, described below. Everything in
-the diagnostics is on the training days: it says whether training is healthy, not
-whether the policy is good, which is [Compare](compare.md).
+Under them, collapsed, **Diagnostics: the single runs**: the learner's metrics (panels
+2 to 8) and Timing. Everything but the validation curves is on the training days: it
+says whether training is healthy, not whether the policy is good, which is
+[Compare](compare.md).
 
 Source of the diagnostics: `metrics.csv`, read by `learner_metrics` in
 [`results.py`](../../../../../core/runner/results.py), drawn by
 [`learning.py`](../../../../../studio/pages/results/learning.py). Nothing here is specific to
-the market. The diagnostics have two panels: **Evaluation**, described below, and **Timing**
+the market. The diagnostics have two panels: **Learner**, described below, and **Timing**
 (last section), drawn by [`timing.py`](../../../../../studio/pages/results/widgets/timing.py), whose
 source is the timers of `metrics.csv` and the stages of `run.json`
 (`iteration_timing` and `run_timings`).
@@ -27,25 +40,31 @@ source is the timers of `metrics.csv` and the stages of `run.json`
 
 ```text
 Learning
-├── panel: Evaluation · Timing (Timing: the last section)
-│
-│   Evaluation
-├── switch: Mean over modules (on by default above 3 modules)
+├── filter: Algorithm · Paradigm · Variant · Seed · Line per (arm · run)
+├── Validation curves      show: VTI after fees · VTI · team money; Each seed
 ├── 1  Return              show: return · per participant · money
-├── 2  Policy loss          3  Value loss
-├── 4  Value fit            5  Entropy
-├── 6  Update size (KL)     7  Clip fraction
-├── 8  Gradient norm
-└── 9  Each action part (one run, picked)
-       ├── partner   entropy, top probability
-       ├── price     mean ± σ
-       ├── price     log σ, share outside the bounds
-       ├── quantity  mean ± σ
-       ├── quantity  log σ, share outside the bounds
-       └── side      entropy, top probability
+├── 9  Action parts (an arm or a run, picked)
+│      ├── partner   entropy, top probability
+│      ├── price     mean ± σ
+│      ├── price     log σ, share outside the bounds
+│      ├── quantity  mean ± σ
+│      ├── quantity  log σ, share outside the bounds
+│      ├── side      entropy, top probability
+│      └── heatmap   one part's statistic, agent by agent
+├── Cost
+└── Diagnostics: the single runs (collapsed)
+    ├── panel: Learner · Timing (Timing: the last section)
+    │
+    │   Learner
+    ├── switch: Mean over modules (on by default above 3 modules)
+    ├── 2  Policy loss          3  Value loss
+    ├── 4  Value fit            5  Entropy
+    ├── 6  Update size (KL)     7  Clip fraction
+    └── 8  Gradient norm
 ```
 
-A colour is a run. In panels 2 to 8 a line is a module: an agent, or the group in CTCE.
+In panel 1 a colour is an arm or a run (*Line per*). In panels 2 to 8 a colour is a run
+and a line a module: an agent, or the group in CTCE.
 
 ## How often
 

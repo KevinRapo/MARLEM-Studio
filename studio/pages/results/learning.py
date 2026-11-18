@@ -1,27 +1,32 @@
 """Results → Learning: can the numbers be trusted? Did each arm learn, and was its
 budget enough? (RP-7p)
 
-On top, per arm: the validation curves (the trained policy on the validation days at
+A filter bar on top picks the runs by their dimensions (algorithm, paradigm, variant,
+seed; ``comparison.md``) and what a line stands for: an arm, its seeds pooled (the
+mean with a band of their min to max), or each run. Every section follows it.
+
+Then, per arm: the validation curves (the trained policy on the validation days at
 every evaluation point, ``comparison.validation_curves``), the mean over the seeds and
-each seed, and what training cost (``comparison.costs``). Under them, collapsed, the
-diagnostics of single runs, all on the training days: the
-training return next to the periodic evaluation (on seeds training did not use), in
-return or money, with the baselines of step 0; from ``metrics.csv``
-(``core/runner/results.learner_metrics``), for any environment, per module the policy
-and value losses, the critic's explained variance, the entropy, the KL of each update
-and the gradient norm against the run's clip; and one run's action parts over training,
-over the agents and agent by agent. Its Timing panel (``timing.py``) shows where the
-time goes. Every chart follows the live view.
+each seed. On the training days: the training return next to the periodic evaluation
+(on seeds training did not use), in return or money, with the baselines of step 0; the
+action parts of an arm (its seeds' mean) or a run over training, over the agents and
+agent by agent; what training cost (``comparison.costs``). Collapsed under them, the
+diagnostics of single runs: from ``metrics.csv`` (``core/runner/results.
+learner_metrics``), for any environment, per module the policy and value losses, the
+critic's explained variance, the entropy, the KL of each update and the gradient norm
+against the run's clip; and the Timing panel (``timing.py``), where the time goes.
+Every chart follows the live view.
 """
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Callable, Optional, Sequence
 
 import numpy as np
 import pandas as pd
 from nicegui import run, ui
 
+from core.runner.results import RunResult
 from studio.components.cards import placeholder, section
 from studio.components.charts import SeriesChart
 from studio.components.memory import remember
@@ -30,6 +35,48 @@ from studio.components.tables import data_table
 from studio.pages.results.common import ArmTab, ParticipantChart, by_number
 from studio.pages.results.widgets.timing import build_timing
 from studio.theme import MUTED, SERIES
+
+# --------------------------------------------------------------------------------------
+# Which runs the tab shows: a filter by the dimensions of a run
+# --------------------------------------------------------------------------------------
+# A run's dimensions (docs: How runs are compared), one filter each
+DIMENSIONS = {
+    "algorithm": "Algorithm",
+    "paradigm": "Paradigm",
+    "variant": "Variant",
+    "seed": "Seed",
+}
+# What a line stands for
+LINES = {"arm": "Arm (seeds pooled)", "key": "Run"}
+
+
+def dimensions(results: Sequence[RunResult]) -> dict[str, dict[str, Any]]:
+    """Each run's dimensions, key -> {dimension: value}; no variant is ``base``."""
+    return {
+        r.key: {d: r.settings.get(d) for d in DIMENSIONS}
+        | {"variant": r.settings.get("variant") or "base"}
+        for r in results
+    }
+
+
+def shown_keys(
+    found: dict[str, dict[str, Any]], picked: dict[str, Sequence[Any]]
+) -> list[str]:
+    """The runs whose every dimension is among the values picked (none picked: any)."""
+    return [
+        key
+        for key, values in found.items()
+        if all(not chosen or values[d] in chosen for d, chosen in picked.items())
+    ]
+
+
+def _shown(rows: pd.DataFrame, keys: Optional[Sequence[str]]) -> pd.DataFrame:
+    """The rows of the runs ``keys`` (all with None)."""
+    if keys is None or rows.empty or "key" not in rows:
+        return rows
+
+    return rows[rows.key.isin(keys)]
+
 
 # --------------------------------------------------------------------------------------
 # Figures: the curve
@@ -53,7 +100,8 @@ ARM_CURVES = {
 class ArmCurveChart(SeriesChart):
     """Each arm's validation curve: the mean over its seeds (thick) and each seed
     (thin). Options: ``curves`` (``comparison.validation_curves``), ``arms`` (in
-    order), ``value`` (an ``ARM_CURVES`` column), ``seeds`` (draw each seed)."""
+    order: an arm's colour), ``value`` (an ``ARM_CURVES`` column), ``seeds`` (draw
+    each seed), ``runs`` (the runs shown)."""
 
     height = 380
     x_title = "environment steps"
@@ -65,11 +113,15 @@ class ArmCurveChart(SeriesChart):
         if curves is None or curves.empty or o.value not in curves:
             return
 
+        curves = _shown(curves, o.get("runs"))
         self.titles(y=f"validation {ARM_CURVES[o.value]}")
 
-        for i, arm in enumerate(a for a in o.arms if a in set(curves.arm)):
+        for i, arm in enumerate(o.arms):
             color = SERIES[i % len(SERIES)]
             rows = curves[curves.arm == arm]
+
+            if rows.empty:
+                continue
 
             if o.get("seeds"):
                 for seed, part in rows.groupby("seed"):
@@ -88,25 +140,30 @@ class ArmCurveChart(SeriesChart):
             self.line(mean.index, mean.values, arm, color, width=2.4)
 
 
-VERSION = ["target", "experiment", "paradigm", "variant"]  # what the seeds share
-LINES = {"key": "Run", "version": "Version (seeds pooled)"}
+def _units(
+    keys: Sequence[str],
+    labels: dict[str, str],
+    by: str,
+    arm_of: dict[str, str],
+    arms: Sequence[str],
+) -> dict[str, tuple[list, str]]:
+    """What a line stands for, name -> (its run keys, its colour): each run, or each
+    arm (its seeds pooled, in the arm's colour, as on the validation curves)."""
+    keys = list(dict.fromkeys(keys))
 
+    if by != "arm":
+        return {labels[k]: ([k], SERIES[i % len(SERIES)]) for i, k in enumerate(keys)}
 
-def _units(curves: pd.DataFrame, labels: dict[str, str], by: str) -> dict[str, list]:
-    """What a line stands for, name -> its run keys: each run, or each version."""
-    keys = list(dict.fromkeys(curves.key))
+    units = {}
 
-    if by == "key":
-        return {labels[k]: [k] for k in keys}
+    for i, arm in enumerate(arms):
+        mine = [k for k in keys if arm_of.get(k) == arm]
 
-    heads = curves.drop_duplicates("key").set_index("key")[VERSION].fillna("")
-    names = heads.agg("/".join, axis=1)
-    units: dict[str, list] = {}
+        if mine:
+            seeds = f"{len(mine)} seed{'s' if len(mine) > 1 else ''}"
+            units[f"{arm} ({seeds})"] = (mine, SERIES[i % len(SERIES)])
 
-    for key in keys:
-        units.setdefault(names[key], []).append(key)
-
-    return {f"{name} ({len(found)} seeds)": found for name, found in units.items()}
+    return units
 
 
 def _spread(rows: pd.DataFrame, value: str) -> pd.DataFrame:
@@ -115,14 +172,15 @@ def _spread(rows: pd.DataFrame, value: str) -> pd.DataFrame:
 
 
 class CurveChart(SeriesChart):
-    """Each run's (or version's) trained policy over environment steps, and its
+    """Each run's (or arm's) trained policy over environment steps, and its
     baselines at step 0, dashed in its colour (one grey level when every line has the
-    same); with ``train``, in return, its training return too, dotted. A version
-    pools its seeds: their mean with a band of their min to max.
+    same); with ``train``, in return, its training return too, dotted. An arm pools
+    its seeds: their mean with a band of their min to max.
 
     Options: ``curves``, ``training`` (``learning_curves`` / ``training_curves``),
     ``labels`` (run key -> name), ``value`` (a column of ``CURVES``), ``train``,
-    ``by`` (a key of ``LINES``).
+    ``by`` (a key of ``LINES``), ``arm_of`` (run key -> arm) and ``arms`` (in order),
+    ``runs`` (the runs shown).
     """
 
     height = 380
@@ -130,38 +188,44 @@ class CurveChart(SeriesChart):
 
     def draw(self) -> None:
         o = self.o
+        curves = _shown(o.curves, o.get("runs"))
 
-        if o.curves.empty or o.value not in o.curves:
+        if curves.empty or o.value not in curves:
             return
 
         self.titles(y=CURVES[o.value])
-        units = _units(o.curves, o.labels, o.get("by", "key"))
-        colors = {u: SERIES[i % len(SERIES)] for i, u in enumerate(units)}
+        units = _units(
+            curves.key,
+            o.labels,
+            o.get("by", "key"),
+            o.get("arm_of") or {},
+            o.get("arms") or [],
+        )
         training = o.training if o.value in o.training else None
 
-        for unit, keys in units.items():
-            rows = o.curves[o.curves.key.isin(keys) & (o.curves.policy == "trained")]
-            self._curve(rows, unit, colors[unit], markers=True)
+        for unit, (keys, color) in units.items():
+            rows = curves[curves.key.isin(keys) & (curves.policy == "trained")]
+            self._curve(rows, unit, color, markers=True)
 
             if o.train and training is not None and not training.empty:
                 own = training[training.key.isin(keys)]
-                self._curve(own, f"{unit} (training)", colors[unit], dash="dot")
+                self._curve(own, f"{unit} (training)", color, dash="dot")
 
-        start = o.curves[(o.curves.env_steps == 0) & (o.curves.policy != "trained")]
+        start = curves[(curves.env_steps == 0) & (curves.policy != "trained")]
 
         for policy, rows in start.groupby("policy"):
             if rows[o.value].round(9).nunique() == 1:  # the same for every line
                 self.level(rows[o.value].iloc[0], f"{policy} (step 0)", color=MUTED)
                 continue
 
-            for unit, keys in units.items():
+            for unit, (keys, color) in units.items():
                 own = rows[rows.key.isin(keys)][o.value]
-                end = o.curves[o.curves.key.isin(keys)].env_steps.max()
+                end = curves[curves.key.isin(keys)].env_steps.max()
                 self.line(
                     [0, end],
                     [own.mean()] * 2,
                     f"{unit}: {policy}",
-                    colors[unit],
+                    color,
                     dash="dash",
                     width=1,
                 )
@@ -188,7 +252,8 @@ class LearnerChart(SeriesChart):
     a level in its colour.
 
     Options: ``metrics`` (``learner_metrics``), ``names`` (the metrics),
-    ``labels``, ``mean`` (the mean over modules), ``clip`` (run key -> clip).
+    ``labels``, ``mean`` (the mean over modules), ``clip`` (run key -> clip),
+    ``runs`` (the runs shown).
     """
 
     x_title = "environment steps"
@@ -196,8 +261,9 @@ class LearnerChart(SeriesChart):
 
     def draw(self) -> None:
         o = self.o
-        keys = list(dict.fromkeys(o.metrics.key))
-        rows = o.metrics[(o.metrics.part == "") & o.metrics.metric.isin(o.names)]
+        metrics = _shown(o.metrics, o.get("runs"))
+        keys = list(dict.fromkeys(metrics.key))
+        rows = metrics[(metrics.part == "") & metrics.metric.isin(o.names)]
 
         for i, key in enumerate(keys):
             color = SERIES[i % len(SERIES)]
@@ -233,25 +299,28 @@ def _agent_part(module: str, part: str) -> tuple[str, str]:
     return module, part
 
 
-def _part_rows(metrics: pd.DataFrame, key: str) -> pd.DataFrame:
-    """Run ``key``'s action-part statistics, each row with its ``agent`` and ``base``,
-    the part's name (``_agent_part``)."""
-    rows = metrics[(metrics.key == key) & (metrics.part != "")]
+def _part_rows(metrics: pd.DataFrame, keys: Sequence[str]) -> pd.DataFrame:
+    """The action-part statistics of the runs ``keys`` (one run, or an arm's seeds),
+    each row with its ``agent`` and ``base``, the part's name (``_agent_part``)."""
+    rows = metrics[metrics.key.isin(keys) & (metrics.part != "")]
     names = [_agent_part(m, p) for m, p in zip(rows.module, rows.part)]
 
     return rows.assign(agent=[a for a, _ in names], base=[b for _, b in names])
 
 
 def _part_grid(rows: pd.DataFrame, part: str, metric: str) -> pd.DataFrame:
-    """One statistic of one part (from ``_part_rows``): environment steps × agents."""
+    """One statistic of one part (from ``_part_rows``): environment steps × agents,
+    the mean over the runs (an arm's seeds: an agent is the same participant in
+    every seed)."""
     found = rows[(rows.base == part) & (rows.metric == metric)]
 
     return found.pivot_table(index="env_steps", columns="agent", values="value")
 
 
-def part_statistics(metrics: pd.DataFrame, key: str) -> dict[str, list[str]]:
-    """Run ``key``'s action parts, each with the ``GRID_STATISTICS`` it has."""
-    rows = _part_rows(metrics, key)
+def part_statistics(metrics: pd.DataFrame, keys: Sequence[str]) -> dict[str, list[str]]:
+    """The action parts of the runs ``keys``, each with the ``GRID_STATISTICS`` it
+    has."""
+    rows = _part_rows(metrics, keys)
 
     return {
         part: [s for s in GRID_STATISTICS if s in set(found.metric)]
@@ -260,9 +329,9 @@ def part_statistics(metrics: pd.DataFrame, key: str) -> dict[str, list[str]]:
 
 
 class PartsChart(SeriesChart):
-    """Every action part of one run over environment steps, in panels stacked on
-    one time axis: each statistic's mean over the agents, with a band of their min to
-    max, a colour per statistic:
+    """Every action part of one run (or an arm, its seeds' mean) over environment
+    steps, in panels stacked on one time axis: each statistic's mean over the
+    agents, with a band of their min to max, a colour per statistic:
 
     - a continuous part: its mean (the bounds ±1 dashed), then its log σ (solid; σ
       itself in the hover) and the share of means outside [-1, 1] (dotted, right
@@ -270,7 +339,7 @@ class PartsChart(SeriesChart):
     - a categorical part: its entropy (solid) and its most likely category's
       probability (dashed).
 
-    Options: ``metrics``, ``key`` (the run), ``labels``.
+    Options: ``metrics``, ``runs`` (the run, or the arm's runs), ``title``.
     """
 
     TITLES = {
@@ -287,7 +356,11 @@ class PartsChart(SeriesChart):
     COLORS = dict(zip(("mean", "log_std", "outside", "entropy", "top"), SERIES))
 
     def draw(self) -> None:
-        rows = _part_rows(self.o.metrics, self.o.key)
+        rows = _part_rows(self.o.metrics, self.o.runs)
+
+        if rows.empty:
+            return
+
         panels = []  # (part, kind)
 
         for part, found in rows.groupby("base"):
@@ -301,9 +374,7 @@ class PartsChart(SeriesChart):
             right=[kind == "spread" for _, kind in panels],
         )
         self.height = 230 * len(panels) + 80
-        self.after(
-            title=dict(text=self.o.labels[self.o.key], font_size=13), showlegend=True
-        )
+        self.after(title=dict(text=self.o.title, font_size=13), showlegend=True)
         shown = set()  # statistics already in the legend
 
         for row, (part, kind) in enumerate(panels, start=1):
@@ -351,13 +422,14 @@ class PartsChart(SeriesChart):
 
 class PartGrid(ParticipantChart):
     """One statistic of one action part, agent by agent over training. Options:
-    ``metrics``, ``key`` (the run), ``part``, ``metric``."""
+    ``metrics``, ``runs`` (the run, or the arm's runs: their mean), ``part``,
+    ``metric``."""
 
     x_title = "environment steps"
 
     def draw(self) -> None:
         o = self.o
-        grid = _part_grid(_part_rows(o.metrics, o.key), o.part, o.metric).T
+        grid = _part_grid(_part_rows(o.metrics, o.runs), o.part, o.metric).T
         grid = grid.reindex(sorted(grid.index, key=by_number))
         o.update(
             rows=list(grid.index),
@@ -372,31 +444,39 @@ class PartGrid(ParticipantChart):
 # --------------------------------------------------------------------------------------
 # The tab
 # --------------------------------------------------------------------------------------
-PANELS = ("Evaluation", "Timing")
+PANELS = ("Learner", "Timing")
 
 
 class LearningTab(ArmTab):
-    """The arms over training (validation curves, cost), then the diagnostics in two
-    panels: Evaluation (the return and money curves, the learner's metrics, one
-    run's action parts) and Timing (where the time goes, ``timing.py``). Timing is
-    read and built when it is first opened; from then on the live refresh reads it
-    too (``timing_open``)."""
+    """The filter bar, then the arms over training (validation curves, return, action
+    parts, cost), then the diagnostics, collapsed, in two panels: Learner (the
+    learner's metrics) and Timing (where the time goes, ``timing.py``). Timing is read
+    and built when it is first opened; from then on the live refresh reads it too
+    (``timing_open``).
+
+    The filter keeps the runs shown in ``shown`` and the line choice in ``lines``;
+    every section adds what it redraws on a change to ``followers``."""
 
     label, icon = "Learning", "psychology"
     question = (
         "Can the numbers be trusted: did each arm learn, and was its budget enough? "
-        "The validation curves of the arms; the single runs' diagnostics under them."
+        "Pick the runs by their dimensions; a line is an arm (its seeds pooled) or a "
+        "run."
     )
     timing_open = False  # Timing has been opened: its data is read with the rest
 
     def read(self, keys: list[str]) -> dict[str, Any]:
         results = self.service.results(keys)
+        arms = self.service.arms(keys)
         curves, alike = self.service.arm_curves(keys)
         data = {
             "metrics": self.service.learner_metrics(keys),
             "clip": {r.key: r.settings.get("grad_clip") for r in results},
             "curves": self.service.learning_curves(keys),
             "training": self.service.training_curves(keys),
+            "arms": [arm.name for arm in arms],
+            "arm_of": {ref.key: arm.name for arm in arms for ref in arm.runs},
+            "dimensions": dimensions(results),
             "arm_curves": curves,
             "validated_alike": alike,
             "arm_costs": self.service.arm_costs(keys),
@@ -415,9 +495,70 @@ class LearningTab(ArmTab):
         return data["metrics"].empty and data["arm_curves"].empty
 
     def fill(self, data: dict[str, Any]) -> None:
-        """The arms' curves and cost, then the diagnostics, collapsed."""
-        arms = list(data["arm_costs"].arm) if len(data["arm_costs"]) else []
+        """The filter bar, the arms' sections, then the diagnostics, collapsed."""
+        self.followers: list[Callable[[], None]] = []
+        self._filter_bar(data)
+        self._validation(data)
+        self._return(data)
+        self._parts(data)
+        self._cost(data)
 
+        with ui.expansion("Diagnostics: the single runs", icon="troubleshoot").classes(
+            "w-full mls-card"
+        ):
+            ui.label(
+                "On the training days, run by run: the learner's losses, entropy and "
+                "KL, and where the time goes."
+            ).classes("mls-card-caption")
+            self._diagnostics(self.keys, data)
+
+    # --- The filter --------------------------------------------------------------------
+    def _filter_bar(self, data: dict[str, Any]) -> None:
+        """A multiple choice per dimension with more than one value, and what a line
+        stands for; sets ``shown`` and ``lines`` before the sections are built."""
+        found = self._found = data["dimensions"]
+        self.picked: dict[str, ui.select] = {}
+
+        with ui.row().classes("w-full items-center gap-3"):
+            for name, label in DIMENSIONS.items():
+                values = sorted({v[name] for v in found.values()}, key=str)
+
+                if len(values) < 2:
+                    continue
+
+                box = ui.select(values, multiple=True, value=[], label=label)
+                box.props("use-chips clearable").classes("min-w-40")
+                remember(
+                    box,
+                    f"results_Learning_{name}",
+                    lambda v, values=values: all(x in values for x in v or []),
+                )
+                box.on_value_change(self._refilter)
+                self.picked[name] = box
+
+            self.lines = ui.select(LINES, value="arm", label="Line per").classes("w-56")
+            remember(self.lines, "results_Learning_lines")
+            self.lines.on_value_change(self._refilter)
+
+        ui.label("Nothing picked in a dimension: every value of it.").classes(
+            "mls-card-caption"
+        )
+        self.shown = self._picked_keys(found)
+
+    def _picked_keys(self, found: dict[str, dict[str, Any]]) -> list[str]:
+        picked = {name: box.value or [] for name, box in self.picked.items()}
+
+        return shown_keys(found, picked)
+
+    def _refilter(self) -> None:
+        """The filter changed: every section shows the runs picked."""
+        self.shown = self._picked_keys(self._found)
+
+        for follow in self.followers:
+            follow()
+
+    # --- The arms' sections ------------------------------------------------------------
+    def _validation(self, data: dict[str, Any]) -> None:
         with section(
             "Validation curves",
             "Each arm's trained policy on the validation days at every evaluation "
@@ -428,35 +569,181 @@ class LearningTab(ArmTab):
             if data["arm_curves"].empty:
                 ui.label(
                     "No validation tables in these runs (they evaluated on training "
-                    "days only): see the diagnostics."
+                    "days only): see the return."
                 ).classes("mls-card-caption")
-            else:
-                if not data["validated_alike"]:
-                    ui.label(
-                        "These arms were validated on different days: each curve is "
-                        "right for its arm, but the curves do not compare."
-                    ).classes("text-warning")
+                return
 
-                controls = ui.row().classes("w-full items-center gap-3")
-                chart = ArmCurveChart(
-                    curves=data["arm_curves"], arms=arms, value="vti_after_fees"
+            if not data["validated_alike"]:
+                ui.label(
+                    "These arms were validated on different days: each curve is "
+                    "right for its arm, but the curves do not compare."
+                ).classes("text-warning")
+
+            controls = ui.row().classes("w-full items-center gap-3")
+            chart = ArmCurveChart(
+                curves=data["arm_curves"],
+                arms=data["arms"],
+                value="vti_after_fees",
+                runs=self.shown,
+            )
+            chart.memory = "results_Learning_arm_curves"
+            chart.show()
+            self.watch(chart, curves="arm_curves")
+            self.followers.append(lambda: chart.set(runs=self.shown))
+
+            with controls:
+                chart.select("value", ARM_CURVES, "Show").classes("w-72")
+                chart.switch("seeds", "Each seed")
+                chart.hover_select().classes("w-40")
+
+    def _return(self, data: dict[str, Any]) -> None:
+        with section(
+            "Return",
+            "On the training days: the periodic evaluation, on seeds training did not "
+            "use, next to the sampled episodes' return (with exploration, dotted), "
+            "which is lower while the policy still explores. The baselines at step 0, "
+            "dashed. An arm is the mean over its seeds, with a band of their min to "
+            "max.",
+            "show_chart",
+        ):
+            chart = CurveChart(
+                curves=data["curves"],
+                training=data["training"],
+                labels=labels_of(self.keys),
+                value="team_return_mean",
+                train=True,
+                by=self.lines.value,
+                arm_of=data["arm_of"],
+                arms=data["arms"],
+                runs=self.shown,
+            )
+            chart.memory = "results_Learning_return"
+            controls = ui.row().classes("items-center gap-4")
+            chart.show()
+            self.watch(chart, curves="curves", training="training")
+            self.followers.append(
+                lambda: chart.set(runs=self.shown, by=self.lines.value)
+            )
+
+            with controls:
+                chart.select("value", CURVES, "Show").classes("w-64")
+                chart.hover_select().classes("w-40")
+                chart.switch("train", "Training return")
+
+    def _parts(self, data: dict[str, Any]) -> None:
+        """An arm's (its seeds' mean) or a run's action parts, and one statistic agent
+        by agent under them."""
+        metrics, labels = data["metrics"], labels_of(self.keys)
+        with_parts = (
+            set(metrics[metrics.part != ""].key) if not metrics.empty else set()
+        )
+
+        def offered() -> dict[str, str]:
+            """The arms, then the runs, among those shown that have part statistics."""
+            mine = [k for k in self.keys if k in with_parts and k in self.shown]
+            choices = {}
+
+            for arm in data["arms"]:
+                seeds = [k for k in mine if data["arm_of"].get(k) == arm]
+
+                if seeds:
+                    s = "s" if len(seeds) > 1 else ""
+                    choices[f"arm:{arm}"] = f"{arm} (mean of {len(seeds)} seed{s})"
+
+            return choices | {k: labels[k] for k in mine}
+
+        def keys_of(choice: Optional[str]) -> list[str]:
+            if not choice or not choice.startswith("arm:"):
+                return [choice] if choice else []
+
+            arm = choice[len("arm:") :]
+
+            return [
+                k
+                for k in self.keys
+                if k in with_parts and k in self.shown and data["arm_of"].get(k) == arm
+            ]
+
+        with section(
+            "Action parts",
+            "Every action part, read in the same fixed states every report: the mean "
+            "over the agents, with a band of their min to max, of a continuous part's "
+            "mean (network units: ±1 are its bounds), its log σ and the share of means "
+            "outside the bounds; of a categorical part's entropy and its most likely "
+            "category's probability. Under it, one statistic agent by agent. An arm is "
+            "the mean over its seeds: an agent is the same participant in every seed.",
+            "tune",
+        ):
+            choices = offered()
+
+            if not with_parts:
+                ui.label("No per-part statistics in these runs.").classes(
+                    "mls-card-caption"
                 )
-                chart.memory = "results_Learning_arm_curves"
-                chart.show()
-                self.watch(chart, curves="arm_curves")
+                return
 
-                with controls:
-                    chart.select("value", ARM_CURVES, "Show").classes("w-72")
-                    chart.switch("seeds", "Each seed")
-                    chart.hover_select().classes("w-40")
+            picker = ui.select(
+                choices, value=next(iter(choices), None), label="Arm or run"
+            ).classes("w-full")
+            remember(picker, "results_Learning_parts_pick")
+            keys = keys_of(picker.value)
+            chart = PartsChart(
+                metrics=metrics, runs=keys, title=choices.get(picker.value, "")
+            ).show()
+            self.watch(chart, metrics="metrics")
+            found = part_statistics(metrics, keys)
 
+            # Selector row: part | statistic
+            with ui.row().classes("items-center gap-3"):
+                part = ui.select(
+                    list(found), value=next(iter(found), None), label="Part"
+                ).classes("w-40")
+                remember(part, "results_Learning_grid_part")
+                names = found.get(part.value, [])
+                statistic = ui.select(
+                    names, value=next(iter(names), None), label="Statistic"
+                ).classes("w-40")
+                remember(statistic, "results_Learning_grid_statistic")
+
+            grid = PartGrid(
+                metrics=metrics, runs=keys, part=part.value, metric=statistic.value
+            ).show()
+            self.watch(grid, metrics="metrics")
+
+        def follow() -> None:
+            choices = offered()
+
+            if picker.options != choices or picker.value not in choices:
+                kept = picker.value if picker.value in choices else None
+                picker.set_options(choices, value=kept or next(iter(choices), None))
+
+            keys = keys_of(picker.value)
+            parts = part_statistics(grid.o.metrics, keys)
+            kept = part.value if part.value in parts else next(iter(parts), None)
+            part.set_options(list(parts), value=kept)
+            names = parts.get(kept, [])
+            named = statistic.value if statistic.value in names else None
+            statistic.set_options(names, value=named or next(iter(names), None))
+            chart.set(runs=keys, title=choices.get(picker.value, ""))
+            grid.set(runs=keys, part=part.value, metric=statistic.value)
+
+        for field in (picker, part, statistic):
+            field.on_value_change(follow)
+
+        self.followers.append(follow)
+
+    def _cost(self, data: dict[str, Any]) -> None:
         with section(
             "Cost",
             "What a run of each arm took to train, from its record: the mean wall "
-            "time and the environment steps per second over its runs. Runs on "
+            "time and the environment steps per second over all its runs. Runs on "
             "different machines are not like for like.",
             "timer",
         ):
+            box = ui.column().classes("w-full")
+
+        def build() -> None:
+            shown = {data["arm_of"].get(k) for k in self.shown}
             costs = data["arm_costs"]
             rows = [
                 {
@@ -472,43 +759,42 @@ class LearningTab(ArmTab):
                     "rate": cell(row.get("steps_per_s")),
                 }
                 for i, row in enumerate(costs.to_dict("records"))
+                if row["arm"] in shown
             ]
-            data_table(
-                rows,
-                [
-                    ("arm", "Arm"),
-                    ("runs", "Runs"),
-                    ("hours", "Hours per run"),
-                    ("steps", "Environment steps"),
-                    ("rate", "Steps per second"),
-                ],
-                row_key="_row",
-                pagination=0,
-            )
+            box.clear()
 
-        with ui.expansion("Diagnostics: the single runs", icon="troubleshoot").classes(
-            "w-full mls-card"
-        ):
-            ui.label(
-                "On the training days, run by run: the return, the learner's losses, "
-                "entropy and KL, each action part, and where the time goes."
-            ).classes("mls-card-caption")
-            self._diagnostics(self.keys, data)
+            with box:
+                data_table(
+                    rows,
+                    [
+                        ("arm", "Arm"),
+                        ("runs", "Runs"),
+                        ("hours", "Hours per run"),
+                        ("steps", "Environment steps"),
+                        ("rate", "Steps per second"),
+                    ],
+                    row_key="_row",
+                    pagination=0,
+                )
 
+        build()
+        self.followers.append(build)
+
+    # --- The diagnostics ---------------------------------------------------------------
     def _diagnostics(self, keys: list[str], data: dict[str, Any]) -> None:
         if data["metrics"].empty:
             placeholder("The ticked runs have no metrics yet.", "hourglass_empty")
             return
 
         with ui.tabs().props("align=left no-caps dense").classes("w-full") as bar:
-            ui.tab("Evaluation", icon="show_chart")
+            ui.tab("Learner", icon="show_chart")
             ui.tab("Timing", icon="timer")
 
         remember(bar, "results_Learning_panel", PANELS)
 
         with ui.tab_panels(bar, value=bar.value).classes("w-full"):
-            with ui.tab_panel("Evaluation").classes("p-0 gap-4"):
-                self._evaluation(keys, data)
+            with ui.tab_panel("Learner").classes("p-0 gap-4"):
+                self._learner(keys, data)
 
             with ui.tab_panel("Timing").classes("p-0 gap-4"):
                 timing = ui.column().classes("w-full gap-4")
@@ -529,8 +815,8 @@ class LearningTab(ArmTab):
         bar.on_value_change(open_timing)
         ui.timer(0.01, open_timing, once=True)  # remembered on Timing: at once
 
-    def _evaluation(self, keys: list[str], data: dict[str, Any]) -> None:
-        """The first panel: the return, the learner's metrics, the action parts."""
+    def _learner(self, keys: list[str], data: dict[str, Any]) -> None:
+        """The first panel: the learner's metrics, a card per group."""
         metrics, labels = data["metrics"], labels_of(keys)
         modules = metrics[metrics.module != ""].module.nunique()
         mean = ui.switch("Mean over modules", value=modules > 3)
@@ -539,30 +825,6 @@ class LearningTab(ArmTab):
             "One colour per run, one line per module (agent, or the group in CTCE)."
         ).classes("mls-card-caption")
         charts = []  # the module charts, which the mean switch changes
-
-        with section(
-            "Return",
-            "The periodic evaluation on the training days, on seeds training did not "
-            "use, next to the sampled episodes' return (with exploration), which is "
-            "lower while the policy still explores. The baselines at step 0, dashed.",
-            "show_chart",
-        ):
-            chart = CurveChart(
-                curves=data["curves"],
-                training=data["training"],
-                labels=labels,
-                value="team_return_mean",
-                train=True,
-                by="key",
-            ).show()
-            self.watch(chart, curves="curves", training="training")
-            chart.memory = "results_Learning_return"
-
-            with ui.row().classes("items-center gap-4"):
-                chart.select("value", CURVES, "Show").classes("w-64")
-                chart.select("by", LINES, "Line per").classes("w-56")
-                chart.hover_select().classes("w-40")
-                chart.switch("train", "Training return")
 
         # Two columns of cards, one per group of learner metrics
         with ui.grid(columns=2).classes("w-full gap-4"):
@@ -581,72 +843,9 @@ class LearningTab(ArmTab):
                         labels=labels,
                         mean=mean.value,
                         clip=data["clip"] if gradient else None,
+                        runs=self.shown,
                     ).show()
                     charts.append(self.watch(chart, metrics="metrics"))
 
         mean.on_value_change(lambda e: [c.set(mean=e.value) for c in charts])
-        with_parts = list(dict.fromkeys(metrics[metrics.part != ""].key))
-        options = {k: labels[k] for k in with_parts}
-
-        with section(
-            "Each action part",
-            "Every action part of one run, read in the same fixed states every "
-            "report: the mean over the agents, with a band of their min to max, of a "
-            "continuous part's mean (network units: ±1 are its bounds), its log σ and "
-            "the share of means outside the bounds; of a categorical part's entropy "
-            "and its most likely category's probability. Under it, one statistic "
-            "agent by agent.",
-            "tune",
-        ):
-            if not options:
-                ui.label("No per-part statistics in these runs.").classes(
-                    "mls-card-caption"
-                )
-                return
-
-            # The run picker above the charts; it changes both charts' run
-            picker = ui.row().classes("w-full")
-            chart = PartsChart(
-                metrics=metrics, key=next(iter(options)), labels=labels
-            ).show()
-            self.watch(chart, metrics="metrics")
-            chart.memory = "results_Learning_parts"
-
-            with picker:
-                run_picker = chart.select("key", options, "Run").classes("w-full")
-
-            self._part_grid(metrics, run_picker)
-
-    def _part_grid(self, metrics: pd.DataFrame, run_picker: ui.select) -> None:
-        """The heatmap under the action parts and its selectors, for the picked run."""
-        found = part_statistics(metrics, run_picker.value)
-
-        # Selector row: part | statistic
-        with ui.row().classes("items-center gap-3"):
-            part = ui.select(list(found), value=next(iter(found)), label="Part")
-            part.classes("w-40")
-            remember(part, "results_Learning_grid_part")
-            choices = found[part.value]
-            statistic = ui.select(choices, value=choices[0], label="Statistic")
-            statistic.classes("w-40")
-            remember(statistic, "results_Learning_grid_statistic")
-
-        grid = PartGrid(
-            metrics=metrics,
-            key=run_picker.value,
-            part=part.value,
-            metric=statistic.value,
-        ).show()
-        self.watch(grid, metrics="metrics")
-
-        def follow() -> None:
-            parts = part_statistics(grid.o.metrics, run_picker.value)
-            kept = part.value if part.value in parts else next(iter(parts))
-            part.set_options(list(parts), value=kept)
-            names = parts[kept]
-            named = statistic.value if statistic.value in names else names[0]
-            statistic.set_options(names, value=named)
-            grid.set(key=run_picker.value, part=kept, metric=named)
-
-        for field in (run_picker, part, statistic):
-            field.on_value_change(follow)
+        self.followers.append(lambda: [c.set(runs=self.shown) for c in charts])
