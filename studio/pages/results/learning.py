@@ -11,7 +11,7 @@ each seed. On the training days: the training return next to the periodic evalua
 (on seeds training did not use), in return or money, with the baselines of step 0; the
 action parts of an arm (its seeds' mean) or a run over training, over the agents and
 agent by agent; what training cost (``comparison.costs``). Collapsed under them, the
-diagnostics of single runs: from ``metrics.csv`` (``core/runner/results.
+diagnostics: from ``metrics.csv`` (``core/runner/results.
 learner_metrics``), for any environment, per module the policy and value losses, the
 critic's explained variance, the entropy, the KL of each update and the gradient norm
 against the run's clip; and the Timing panel (``timing.py``), where the time goes.
@@ -247,13 +247,14 @@ GRID_STATISTICS = ("mean", "log_std", "entropy", "top")
 
 
 class LearnerChart(SeriesChart):
-    """Module metrics over environment steps: a colour per run, one line per module
-    (or their mean), a dash per metric; with ``clip``, each run's gradient clip as
-    a level in its colour.
+    """Module metrics over environment steps: a colour per run, or per arm (its
+    seeds' mean, in the arm's colour); one line per module, or their mean (an arm's
+    with a band of its seeds' min to max); a dash per metric. With ``clip``, each
+    run's (arm's) gradient clip as a level in its colour.
 
     Options: ``metrics`` (``learner_metrics``), ``names`` (the metrics),
     ``labels``, ``mean`` (the mean over modules), ``clip`` (run key -> clip),
-    ``runs`` (the runs shown).
+    ``runs`` (the runs shown), ``by`` (a key of ``LINES``), ``arm_of`` and ``arms``.
     """
 
     x_title = "environment steps"
@@ -262,31 +263,48 @@ class LearnerChart(SeriesChart):
     def draw(self) -> None:
         o = self.o
         metrics = _shown(o.metrics, o.get("runs"))
-        keys = list(dict.fromkeys(metrics.key))
         rows = metrics[(metrics.part == "") & metrics.metric.isin(o.names)]
+        units = _units(
+            metrics.key,
+            o.labels,
+            o.get("by", "key"),
+            o.get("arm_of") or {},
+            o.get("arms") or [],
+        )
 
-        for i, key in enumerate(keys):
-            color = SERIES[i % len(SERIES)]
-            own = rows[rows.key == key]
+        for unit, (keys, color) in units.items():
+            own = rows[rows.key.isin(keys)]
 
             for dash, name in zip(DASHES, o.names):
                 frame = own[own.metric == name]
                 suffix = "" if len(o.names) == 1 else f" {name}"
 
-                if o.mean:
-                    lines = {"mean": frame.groupby("env_steps").value.mean()}
-                else:
-                    lines = {
-                        m: f.set_index("env_steps").value
-                        for m, f in frame.groupby("module", observed=True)
-                    }
+                if o.mean:  # each run's mean over modules, then over the runs
+                    runs = frame.groupby(
+                        ["key", "env_steps"], observed=True
+                    ).value.mean()
+                    found = runs.groupby("env_steps").agg(["mean", "min", "max"])
+                    band = (found["min"], found["max"]) if len(keys) > 1 else None
+                    self.line(
+                        found.index,
+                        found["mean"],
+                        f"{unit} · mean{suffix}",
+                        color,
+                        dash=dash,
+                        width=1.5,
+                        band=band,
+                    )
+                    continue
 
-                for module, line in lines.items():
-                    name_ = f"{o.labels[key]} · {module}{suffix}"
+                for module, f in frame.groupby("module", observed=True):
+                    line = f.groupby("env_steps").value.mean()
+                    name_ = f"{unit} · {module}{suffix}"
                     self.line(line.index, line, name_, color, dash=dash, width=1.5)
 
-            if (o.get("clip") or {}).get(key) is not None:
-                self.level(o.clip[key], color=color)
+            clips = [(o.get("clip") or {}).get(k) for k in keys]
+
+            if clips and clips[0] is not None:
+                self.level(clips[0], color=color)
 
 
 def _agent_part(module: str, part: str) -> tuple[str, str]:
@@ -503,12 +521,12 @@ class LearningTab(ArmTab):
         self._parts(data)
         self._cost(data)
 
-        with ui.expansion("Diagnostics: the single runs", icon="troubleshoot").classes(
+        with ui.expansion("Diagnostics", icon="troubleshoot").classes(
             "w-full mls-card"
         ):
             ui.label(
-                "On the training days, run by run: the learner's losses, entropy and "
-                "KL, and where the time goes."
+                "On the training days: the learner's losses, entropy and KL, per arm "
+                "or run by run, and where the time goes."
             ).classes("mls-card-caption")
             self._diagnostics(self.keys, data)
 
@@ -819,12 +837,19 @@ class LearningTab(ArmTab):
         """The first panel: the learner's metrics, a card per group."""
         metrics, labels = data["metrics"], labels_of(keys)
         modules = metrics[metrics.module != ""].module.nunique()
-        mean = ui.switch("Mean over modules", value=modules > 3)
-        remember(mean, "results_Learning_mean")
+
+        with ui.row().classes("items-center gap-4"):
+            mean = ui.switch("Mean over modules", value=modules > 3)
+            remember(mean, "results_Learning_mean")
+            arms = ui.switch("Mean over seeds (per arm)", value=True)
+            remember(arms, "results_Learning_per_arm")
+
         ui.label(
-            "One colour per run, one line per module (agent, or the group in CTCE)."
+            "One colour per arm (its seeds' mean; with the mean over modules, a band "
+            "of its seeds' min to max) or per run; one line per module (agent, or the "
+            "group in CTCE) or their mean."
         ).classes("mls-card-caption")
-        charts = []  # the module charts, which the mean switch changes
+        charts = []  # the module charts, which the switches change
 
         # Two columns of cards, one per group of learner metrics
         with ui.grid(columns=2).classes("w-full gap-4"):
@@ -844,8 +869,14 @@ class LearningTab(ArmTab):
                         mean=mean.value,
                         clip=data["clip"] if gradient else None,
                         runs=self.shown,
+                        by="arm" if arms.value else "key",
+                        arm_of=data["arm_of"],
+                        arms=data["arms"],
                     ).show()
                     charts.append(self.watch(chart, metrics="metrics"))
 
         mean.on_value_change(lambda e: [c.set(mean=e.value) for c in charts])
+        arms.on_value_change(
+            lambda e: [c.set(by="arm" if e.value else "key") for c in charts]
+        )
         self.followers.append(lambda: [c.set(runs=self.shown) for c in charts])

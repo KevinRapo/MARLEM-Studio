@@ -23,7 +23,7 @@ chart), or each **run**. Every section below follows both.
   different machines are not like for like; a run cut at a shorter budget keeps the
   hours of its full training.
 
-Under them, collapsed, **Diagnostics: the single runs**: the learner's metrics (panels
+Under them, collapsed, **Diagnostics**: the learner's metrics (panels
 2 to 8) and Timing. Everything but the validation curves is on the training days: it
 says whether training is healthy, not whether the policy is good, which is
 [Compare](compare.md).
@@ -52,11 +52,11 @@ Learning
 │      ├── side      entropy, top probability
 │      └── heatmap   one part's statistic, agent by agent
 ├── Cost
-└── Diagnostics: the single runs (collapsed)
+└── Diagnostics (collapsed)
     ├── panel: Learner · Timing (Timing: the last section)
     │
     │   Learner
-    ├── switch: Mean over modules (on by default above 3 modules)
+    ├── switches: Mean over modules (on by default above 3 modules) · Mean over seeds (per arm, on)
     ├── 2  Policy loss          3  Value loss
     ├── 4  Value fit            5  Entropy
     ├── 6  Update size (KL)     7  Clip fraction
@@ -64,7 +64,8 @@ Learning
 ```
 
 In panel 1 a colour is an arm or a run (*Line per*). In panels 2 to 8 a colour is a run
-and a line a module: an agent, or the group in CTCE.
+and a line a module: an agent, or the group in CTCE; with *Mean over seeds* a colour is an
+arm, its seeds' mean (with the mean over modules, a band of its seeds' min to max).
 
 ## How often
 

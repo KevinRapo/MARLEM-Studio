@@ -47,7 +47,7 @@ the same way.
 | Section | Shows | Page |
 |---|---|---|
 | Compare | A row per arm: the headline indicators, mean over seeds with an interval, the difference from any arm; each seed; who gains; what the arms differ in | [Compare](compare.md) |
-| Learning | Each arm's validation curves and training cost; the single runs' diagnostics, collapsed | [Learning](learning.md) |
+| Learning | Each arm's validation curves and training cost; the diagnostics, collapsed | [Learning](learning.md) |
 | Days | One indicator per arm and evaluation day; the VTI per evaluation period | [Days](days.md) |
 | Inspect | One run, a day at a time: market, grid, a participant; participants per day; trades; the network replayed | [Inspect](inspect.md) |
 

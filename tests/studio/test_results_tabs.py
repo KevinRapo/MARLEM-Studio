@@ -690,3 +690,34 @@ async def test_the_learning_filter_redraws_every_section(where):  # noqa: F811
         tab.picked["seed"].value = []
         await asyncio.sleep(0.1)
         assert tab.shown == keys
+
+
+def test_an_arm_pools_its_seeds_and_modules_on_a_learner_chart():
+    from studio.pages.results.learning import LearnerChart
+
+    # Two seeds of one arm, two modules each: seed a0 at 1 and 3, seed a1 at 5 and 7
+    rows = [
+        (key, module, step, value + step)
+        for key, values in (("a0", (1.0, 3.0)), ("a1", (5.0, 7.0)))
+        for module, value in zip(("P1", "P2"), values)
+        for step in (0, 10)
+    ]
+    metrics = pd.DataFrame(rows, columns=["key", "module", "env_steps", "value"])
+    metrics = metrics.assign(part="", metric="entropy")
+    kept = dict(
+        metrics=metrics,
+        names=["entropy"],
+        labels={"a0": "run 0", "a1": "run 1"},
+        by="arm",
+        arm_of={"a0": "base dtde", "a1": "base dtde"},
+        arms=["base dtde"],
+    )
+    pooled = LearnerChart(**kept, mean=True)
+    line = [t for t in pooled.figure().data if t.name][0]
+    assert line.name == "base dtde (2 seeds) · mean" and list(line.y) == [4.0, 14.0]
+    band = [t for t in pooled.fig.data if t.fill == "toself"][0]
+    assert min(band.y) == 2.0 and max(band.y) == 16.0
+    modules = LearnerChart(**kept, mean=False)
+    names = [t.name for t in modules.figure().data if t.name]
+    assert names == ["base dtde (2 seeds) · P1", "base dtde (2 seeds) · P2"]
+    assert list(modules.fig.data[0].y) == [3.0, 13.0]
