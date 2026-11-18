@@ -218,12 +218,44 @@ class Chart:
                 ui.button("Cancel", on_click=self._dialog.close).props("flat no-caps")
                 ui.button("Apply", on_click=self._apply_ranges).props("no-caps")
 
-    def _open_ranges(self) -> None:
+    async def _open_ranges(self) -> None:
+        """The dialog, filled with the ranges the chart shows now (after a zoom, the
+        zoomed one); a range typed in before, where the browser does not say."""
+        shown = await self._shown_ranges()
+
         for axis, (low, high) in self._fields.items():
-            now = self.ranges.get(axis) or [None, None]
+            now = shown.get(axis) or self.ranges.get(axis) or [None, None]
             low.value, high.value = now
 
         self._dialog.open()
+
+    async def _shown_ranges(self) -> dict[str, list[float]]:
+        """The x and y ranges of the chart as the browser draws it (Plotly's own,
+        ``_fullLayout``); only numbers (a date or category axis gives none), rounded to
+        four significant digits."""
+        code = f"""
+            const el = document.getElementById("c{self.plot.id}");
+            const gd = el && (el._fullLayout ? el : el.querySelector(".js-plotly-plot"));
+            const layout = gd && gd._fullLayout;
+            return layout ? {{x: layout.xaxis.range, y: layout.yaxis.range}} : null;
+        """
+
+        try:
+            found = await ui.run_javascript(code, timeout=2.0)
+        except Exception:  # noqa: BLE001  no browser answer: the fields stay as kept
+            return {}
+
+        ranges = {}
+
+        for axis, pair in (found or {}).items():
+            if (
+                isinstance(pair, list)
+                and len(pair) == 2
+                and all(isinstance(v, (int, float)) for v in pair)
+            ):
+                ranges[axis] = [float(f"{v:.4g}") for v in pair]
+
+        return ranges
 
     def _apply_ranges(self) -> None:
         """The ranges typed in: an axis with both ends, the low below the high."""

@@ -197,7 +197,16 @@ async def test_axis_range_is_typed_in_kept_and_set_back_to_auto():
         await user.open("/")
         chart: TwoLines = found["chart"]
         assert not hasattr(found["map"], "_dialog")  # a map offers no range
-        chart._open_ranges()
+
+        async def shown() -> dict:  # what the browser would say the chart shows
+            return {"y": [0.123456, 30.98765]}
+
+        chart._shown_ranges = shown
+        await chart._open_ranges()
+        low, high = chart._fields["y"]
+        assert (low.value, high.value) == (0.123456, 30.98765)
+        x_low, x_high = chart._fields["x"]
+        assert (x_low.value, x_high.value) == (None, None)
         low, high = chart._fields["y"]
         low.value, high.value = 0, 1
         chart._apply_ranges()

@@ -50,7 +50,8 @@ button folds it away.
 ## Charts
 
 Every chart is a Plotly figure: drag to zoom, drag an axis end to stretch it,
-double-click to go back. **Right-click a chart → *Axis range…*** to type a fixed range
+double-click to go back. **Right-click a chart → *Axis range…*** (it opens with the
+range the chart shows now, zoom included) to type a fixed range
 for the y axis (a right axis keeps its own) or the x axis, e.g. a share from 0 to 1. It
 stays through redraws and live refreshes, on a chart whose controls are remembered also
 between visits; *Auto* lets Plotly choose again. Network maps have no range.
