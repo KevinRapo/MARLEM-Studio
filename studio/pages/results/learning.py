@@ -513,17 +513,27 @@ class LearningTab(ArmTab):
         return data["metrics"].empty and data["arm_curves"].empty
 
     def fill(self, data: dict[str, Any]) -> None:
-        """The filter bar, the arms' sections, then the diagnostics, collapsed."""
+        """The filter bar, then two collapsible parts, each remembered open or shut:
+        Overview (the arms' sections, open) and Diagnostics (shut)."""
         self.followers: list[Callable[[], None]] = []
         self._filter_bar(data)
-        self._validation(data)
-        self._return(data)
-        self._parts(data)
-        self._cost(data)
 
-        with ui.expansion("Diagnostics", icon="troubleshoot").classes(
-            "w-full mls-card"
-        ):
+        # Two parts, each collapsible, so a long page is quick to move through
+        overview = ui.expansion("Overview", icon="show_chart", value=True)
+        overview.classes("w-full mls-card")
+        remember(overview, "results_Learning_overview_open")
+
+        with overview:
+            self._validation(data)
+            self._return(data)
+            self._parts(data)
+            self._cost(data)
+
+        diagnostics = ui.expansion("Diagnostics", icon="troubleshoot")
+        diagnostics.classes("w-full mls-card")
+        remember(diagnostics, "results_Learning_diagnostics_open")
+
+        with diagnostics:
             ui.label(
                 "On the training days: the learner's losses, entropy and KL, per arm "
                 "or run by run, and where the time goes."
@@ -838,18 +848,14 @@ class LearningTab(ArmTab):
         metrics, labels = data["metrics"], labels_of(keys)
         modules = metrics[metrics.module != ""].module.nunique()
 
-        with ui.row().classes("items-center gap-4"):
-            mean = ui.switch("Mean over modules", value=modules > 3)
-            remember(mean, "results_Learning_mean")
-            arms = ui.switch("Mean over seeds (per arm)", value=True)
-            remember(arms, "results_Learning_per_arm")
-
+        mean = ui.switch("Mean over modules", value=modules > 3)
+        remember(mean, "results_Learning_mean")
         ui.label(
-            "One colour per arm (its seeds' mean; with the mean over modules, a band "
-            "of its seeds' min to max) or per run; one line per module (agent, or the "
-            "group in CTCE) or their mean."
+            "A colour per arm (its seeds' mean; with the mean over modules, a band of "
+            "its seeds' min to max) or per run, as Line per says; one line per module "
+            "(agent, or the group in CTCE) or their mean."
         ).classes("mls-card-caption")
-        charts = []  # the module charts, which the switches change
+        charts = []  # the module charts, which the switch and the filter change
 
         # Two columns of cards, one per group of learner metrics
         with ui.grid(columns=2).classes("w-full gap-4"):
@@ -869,14 +875,13 @@ class LearningTab(ArmTab):
                         mean=mean.value,
                         clip=data["clip"] if gradient else None,
                         runs=self.shown,
-                        by="arm" if arms.value else "key",
+                        by=self.lines.value,
                         arm_of=data["arm_of"],
                         arms=data["arms"],
                     ).show()
                     charts.append(self.watch(chart, metrics="metrics"))
 
         mean.on_value_change(lambda e: [c.set(mean=e.value) for c in charts])
-        arms.on_value_change(
-            lambda e: [c.set(by="arm" if e.value else "key") for c in charts]
+        self.followers.append(
+            lambda: [c.set(runs=self.shown, by=self.lines.value) for c in charts]
         )
-        self.followers.append(lambda: [c.set(runs=self.shown) for c in charts])

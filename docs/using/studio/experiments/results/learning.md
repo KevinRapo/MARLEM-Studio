@@ -23,10 +23,10 @@ chart), or each **run**. Every section below follows both.
   different machines are not like for like; a run cut at a shorter budget keeps the
   hours of its full training.
 
-Under them, collapsed, **Diagnostics**: the learner's metrics (panels
-2 to 8) and Timing. Everything but the validation curves is on the training days: it
-says whether training is healthy, not whether the policy is good, which is
-[Compare](compare.md).
+These four are in **Overview**, open by default; under it, shut by default,
+**Diagnostics**: the learner's metrics (panels 2 to 8) and Timing. Everything but the
+validation curves is on the training days: it says whether training is healthy, not
+whether the policy is good, which is [Compare](compare.md).
 
 Source of the diagnostics: `metrics.csv`, read by `learner_metrics` in
 [`results.py`](../../../../../core/runner/results.py), drawn by
@@ -41,31 +41,33 @@ source is the timers of `metrics.csv` and the stages of `run.json`
 ```text
 Learning
 ├── filter: Algorithm · Paradigm · Variant · Seed · Line per (arm · run)
-├── Validation curves      show: VTI after fees · VTI · team money; Each seed
-├── 1  Return              show: return · per participant · money
-├── 9  Action parts (an arm or a run, picked)
-│      ├── partner   entropy, top probability
-│      ├── price     mean ± σ
-│      ├── price     log σ, share outside the bounds
-│      ├── quantity  mean ± σ
-│      ├── quantity  log σ, share outside the bounds
-│      ├── side      entropy, top probability
-│      └── heatmap   one part's statistic, agent by agent
-├── Cost
+├── Overview (open)
+│   ├── Validation curves      show: VTI after fees · VTI · team money; Each seed
+│   ├── 1  Return              show: return · per participant · money
+│   ├── 9  Action parts (an arm or a run, picked)
+│   │      ├── partner   entropy, top probability
+│   │      ├── price     mean ± σ
+│   │      ├── price     log σ, share outside the bounds
+│   │      ├── quantity  mean ± σ
+│   │      ├── quantity  log σ, share outside the bounds
+│   │      ├── side      entropy, top probability
+│   │      └── heatmap   one part's statistic, agent by agent
+│   └── Cost
 └── Diagnostics (collapsed)
     ├── panel: Learner · Timing (Timing: the last section)
     │
     │   Learner
-    ├── switches: Mean over modules (on by default above 3 modules) · Mean over seeds (per arm, on)
+    ├── switch: Mean over modules (on by default above 3 modules)
     ├── 2  Policy loss          3  Value loss
     ├── 4  Value fit            5  Entropy
     ├── 6  Update size (KL)     7  Clip fraction
     └── 8  Gradient norm
 ```
 
-In panel 1 a colour is an arm or a run (*Line per*). In panels 2 to 8 a colour is a run
-and a line a module: an agent, or the group in CTCE; with *Mean over seeds* a colour is an
-arm, its seeds' mean (with the mean over modules, a band of its seeds' min to max).
+Both parts collapse, and the page remembers which are open. In panels 1 to 8 a colour
+is an arm or a run, as *Line per* says; an arm is its seeds' mean (with the mean over
+modules in panels 2 to 8, a band of its seeds' min to max). In panels 2 to 8 a line is a
+module, an agent or the group in CTCE, or their mean.
 
 ## How often
 
