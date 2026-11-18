@@ -721,3 +721,24 @@ def test_an_arm_pools_its_seeds_and_modules_on_a_learner_chart():
     names = [t.name for t in modules.figure().data if t.name]
     assert names == ["base dtde (2 seeds) · P1", "base dtde (2 seeds) · P2"]
     assert list(modules.fig.data[0].y) == [3.0, 13.0]
+
+
+def test_the_return_shows_the_evaluation_and_the_training_return_apart():
+    from studio.pages.results.learning import CurveChart
+
+    curves = pd.DataFrame(
+        {"key": "a0", "env_steps": [0, 100], "team_return_mean": [1.0, 2.0]}
+    ).assign(policy="trained")
+    training = pd.DataFrame(
+        {"key": "a0", "env_steps": [50, 100], "team_return_mean": [0.5, 1.5]}
+    )
+    kept = dict(curves=curves, training=training, labels={"a0": "run 0"})
+    kept |= dict(value="team_return_mean")
+
+    def names(**switches) -> list[str]:
+        chart = CurveChart(**kept, **switches)
+        return [t.name for t in chart.figure().data if t.name]
+
+    assert names(train=True) == ["run 0", "run 0 (training)"]
+    assert names(train=True, evaluation=False) == ["run 0 (training)"]
+    assert names(train=False, evaluation=True) == ["run 0"]

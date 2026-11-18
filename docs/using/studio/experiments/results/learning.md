@@ -43,7 +43,8 @@ Learning
 ├── filter: Algorithm · Paradigm · Variant · Seed · Line per (arm · run)
 ├── Overview (open)
 │   ├── Validation curves      show: VTI after fees · VTI · team money; Each seed
-│   ├── 1  Return              show: return · per participant · money
+│   ├── 1  Return              show: return · per participant · money;
+│   │                          Evaluation return · Training return
 │   ├── 9  Action parts (an arm or a run, picked)
 │   │      ├── partner   entropy, top probability
 │   │      ├── price     mean ± σ

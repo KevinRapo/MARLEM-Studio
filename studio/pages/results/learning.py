@@ -178,7 +178,8 @@ class CurveChart(SeriesChart):
     its seeds: their mean with a band of their min to max.
 
     Options: ``curves``, ``training`` (``learning_curves`` / ``training_curves``),
-    ``labels`` (run key -> name), ``value`` (a column of ``CURVES``), ``train``,
+    ``labels`` (run key -> name), ``value`` (a column of ``CURVES``), ``evaluation``
+    (the periodic evaluation, solid; default on), ``train``,
     ``by`` (a key of ``LINES``), ``arm_of`` (run key -> arm) and ``arms`` (in order),
     ``runs`` (the runs shown).
     """
@@ -204,8 +205,9 @@ class CurveChart(SeriesChart):
         training = o.training if o.value in o.training else None
 
         for unit, (keys, color) in units.items():
-            rows = curves[curves.key.isin(keys) & (curves.policy == "trained")]
-            self._curve(rows, unit, color, markers=True)
+            if o.get("evaluation", True):
+                rows = curves[curves.key.isin(keys) & (curves.policy == "trained")]
+                self._curve(rows, unit, color, markers=True)
 
             if o.train and training is not None and not training.empty:
                 own = training[training.key.isin(keys)]
@@ -639,6 +641,7 @@ class LearningTab(ArmTab):
                 training=data["training"],
                 labels=labels_of(self.keys),
                 value="team_return_mean",
+                evaluation=True,
                 train=True,
                 by=self.lines.value,
                 arm_of=data["arm_of"],
@@ -656,6 +659,7 @@ class LearningTab(ArmTab):
             with controls:
                 chart.select("value", CURVES, "Show").classes("w-64")
                 chart.hover_select().classes("w-40")
+                chart.switch("evaluation", "Evaluation return")
                 chart.switch("train", "Training return")
 
     def _parts(self, data: dict[str, Any]) -> None:
