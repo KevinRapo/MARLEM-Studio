@@ -207,9 +207,7 @@ class StepView:
 
         with self.box:
             if self.person_charts and people is not None:
-                ui.label("The whole community").classes(
-                    "text-body2 text-weight-medium"
-                )
+                ui.label("The whole community").classes("text-body2 text-weight-medium")
 
             for chart in self.charts:
                 if callable(chart):

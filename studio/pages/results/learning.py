@@ -1,4 +1,10 @@
-"""Results → Learning: did it learn? Everything here is on the training days. The
+"""Results → Learning: can the numbers be trusted? Did each arm learn, and was its
+budget enough? (RP-7p)
+
+On top, per arm: the validation curves (the trained policy on the validation days at
+every evaluation point, ``comparison.validation_curves``), the mean over the seeds and
+each seed, and what training cost (``comparison.costs``). Under them, collapsed, the
+diagnostics of single runs, all on the training days: the
 training return next to the periodic evaluation (on seeds training did not use), in
 return or money, with the baselines of step 0; from ``metrics.csv``
 (``core/runner/results.learner_metrics``), for any environment, per module the policy
@@ -19,9 +25,10 @@ from nicegui import run, ui
 from studio.components.cards import placeholder, section
 from studio.components.charts import SeriesChart
 from studio.components.memory import remember
-from studio.components.run_table import labels_of
-from studio.pages.results.common import ParticipantChart, Tab, by_number
-from studio.pages.results.timing import build_timing
+from studio.components.run_table import cell, labels_of
+from studio.components.tables import data_table
+from studio.pages.results.common import ArmTab, ParticipantChart, by_number
+from studio.pages.results.widgets.timing import build_timing
 from studio.theme import MUTED, SERIES
 
 # --------------------------------------------------------------------------------------
@@ -33,6 +40,52 @@ CURVES = {
     "per_participant": "return (per participant)",
     "team_money": "money (team, EUR per day)",
 }
+
+
+# What the arms' validation curves can show
+ARM_CURVES = {
+    "vti_after_fees": "VTI after fees",
+    "vti": "VTI on energy money",
+    "team_money": "team money (EUR, validation days)",
+}
+
+
+class ArmCurveChart(SeriesChart):
+    """Each arm's validation curve: the mean over its seeds (thick) and each seed
+    (thin). Options: ``curves`` (``comparison.validation_curves``), ``arms`` (in
+    order), ``value`` (an ``ARM_CURVES`` column), ``seeds`` (draw each seed)."""
+
+    height = 380
+    x_title = "environment steps"
+
+    def draw(self) -> None:
+        o = self.o
+        curves = o.curves
+
+        if curves is None or curves.empty or o.value not in curves:
+            return
+
+        self.titles(y=f"validation {ARM_CURVES[o.value]}")
+
+        for i, arm in enumerate(a for a in o.arms if a in set(curves.arm)):
+            color = SERIES[i % len(SERIES)]
+            rows = curves[curves.arm == arm]
+
+            if o.get("seeds"):
+                for seed, part in rows.groupby("seed"):
+                    part = part.sort_values("env_steps")
+                    self.line(
+                        part.env_steps,
+                        part[o.value],
+                        f"{arm} s{seed}",
+                        color,
+                        width=0.8,
+                        opacity=0.4,
+                        legend=False,
+                    )
+
+            mean = rows.groupby("env_steps")[o.value].mean()
+            self.line(mean.index, mean.values, arm, color, width=2.4)
 
 
 VERSION = ["target", "experiment", "paradigm", "variant"]  # what the seeds share
@@ -322,22 +375,31 @@ class PartGrid(ParticipantChart):
 PANELS = ("Evaluation", "Timing")
 
 
-class LearningTab(Tab):
-    """Two panels: Evaluation (the return and money curves, the learner's metrics, one
+class LearningTab(ArmTab):
+    """The arms over training (validation curves, cost), then the diagnostics in two
+    panels: Evaluation (the return and money curves, the learner's metrics, one
     run's action parts) and Timing (where the time goes, ``timing.py``). Timing is
     read and built when it is first opened; from then on the live refresh reads it
     too (``timing_open``)."""
 
     label, icon = "Learning", "psychology"
+    question = (
+        "Can the numbers be trusted: did each arm learn, and was its budget enough? "
+        "The validation curves of the arms; the single runs' diagnostics under them."
+    )
     timing_open = False  # Timing has been opened: its data is read with the rest
 
     def read(self, keys: list[str]) -> dict[str, Any]:
         results = self.service.results(keys)
+        curves, alike = self.service.arm_curves(keys)
         data = {
             "metrics": self.service.learner_metrics(keys),
             "clip": {r.key: r.settings.get("grad_clip") for r in results},
             "curves": self.service.learning_curves(keys),
             "training": self.service.training_curves(keys),
+            "arm_curves": curves,
+            "validated_alike": alike,
+            "arm_costs": self.service.arm_costs(keys),
         }
 
         return data | (self.read_timing(keys) if self.timing_open else {})
@@ -350,9 +412,90 @@ class LearningTab(Tab):
         }
 
     def empty(self, data: dict[str, Any]) -> bool:
-        return data["metrics"].empty
+        return data["metrics"].empty and data["arm_curves"].empty
 
-    def build(self, keys: list[str], data: dict[str, Any]) -> None:
+    def fill(self, data: dict[str, Any]) -> None:
+        """The arms' curves and cost, then the diagnostics, collapsed."""
+        arms = list(data["arm_costs"].arm) if len(data["arm_costs"]) else []
+
+        with section(
+            "Validation curves",
+            "Each arm's trained policy on the validation days at every evaluation "
+            "point: the mean over its seeds, thick; with Each seed, every seed thin. "
+            "A curve still rising at the end says the budget was short.",
+            "show_chart",
+        ):
+            if data["arm_curves"].empty:
+                ui.label(
+                    "No validation tables in these runs (they evaluated on training "
+                    "days only): see the diagnostics."
+                ).classes("mls-card-caption")
+            else:
+                if not data["validated_alike"]:
+                    ui.label(
+                        "These arms were validated on different days: each curve is "
+                        "right for its arm, but the curves do not compare."
+                    ).classes("text-warning")
+
+                controls = ui.row().classes("w-full items-center gap-3")
+                chart = ArmCurveChart(
+                    curves=data["arm_curves"], arms=arms, value="vti_after_fees"
+                )
+                chart.memory = "results_Learning_arm_curves"
+                chart.show()
+                self.watch(chart, curves="arm_curves")
+
+                with controls:
+                    chart.select("value", ARM_CURVES, "Show").classes("w-72")
+                    chart.switch("seeds", "Each seed")
+                    chart.hover_select().classes("w-40")
+
+        with section(
+            "Cost",
+            "What a run of each arm took to train, from its record: the mean wall "
+            "time and the environment steps per second over its runs. Runs on "
+            "different machines are not like for like.",
+            "timer",
+        ):
+            costs = data["arm_costs"]
+            rows = [
+                {
+                    "_row": i,
+                    "arm": row["arm"],
+                    "runs": row["runs"],
+                    "hours": cell(row.get("hours")),
+                    "steps": (
+                        f"{row['env_steps']:,.0f}"
+                        if pd.notna(row.get("env_steps"))
+                        else ""
+                    ),
+                    "rate": cell(row.get("steps_per_s")),
+                }
+                for i, row in enumerate(costs.to_dict("records"))
+            ]
+            data_table(
+                rows,
+                [
+                    ("arm", "Arm"),
+                    ("runs", "Runs"),
+                    ("hours", "Hours per run"),
+                    ("steps", "Environment steps"),
+                    ("rate", "Steps per second"),
+                ],
+                row_key="_row",
+                pagination=0,
+            )
+
+        with ui.expansion("Diagnostics: the single runs", icon="troubleshoot").classes(
+            "w-full mls-card"
+        ):
+            ui.label(
+                "On the training days, run by run: the return, the learner's losses, "
+                "entropy and KL, each action part, and where the time goes."
+            ).classes("mls-card-caption")
+            self._diagnostics(self.keys, data)
+
+    def _diagnostics(self, keys: list[str], data: dict[str, Any]) -> None:
         if data["metrics"].empty:
             placeholder("The ticked runs have no metrics yet.", "hourglass_empty")
             return

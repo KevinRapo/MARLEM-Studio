@@ -40,7 +40,8 @@ studio/
 ```
 
 **Pages** ([API](../../../api/studio/pages/index.md)): one module per page of the
-navigation; `pages/market/` and `pages/results/` hold a file per tab. Each module's
+navigation; `pages/market/` and `pages/results/` hold a file per tab, and
+`pages/results/widgets/` the building blocks its sections place. Each module's
 docstring says what the page shows.
 
 **Components** ([API](../../../api/studio/components/index.md))

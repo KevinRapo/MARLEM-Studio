@@ -1037,7 +1037,23 @@ def non_p2p_of(result: RunResult) -> Optional[pd.DataFrame]:
 # --------------------------------------------------------------------------------------
 # Validation: the scores that choose an experiment's settings (RP-7c)
 # --------------------------------------------------------------------------------------
+VALIDATION_TABLES = ("validation_agents", "validation_steps", "validation_agent_steps")
+
+
 def validation_scores(folder: str | Path) -> Optional[pd.DataFrame]:
+    """``_validation_scores``, kept while the run's validation tables and scenario
+    are unchanged: its reference programs take seconds per run, and the Studio's live
+    view asks again every 30 s."""
+    folder = Path(folder)
+    files = [_table_path(folder, n) for n in VALIDATION_TABLES]
+    files.append(folder / "scenario.json")
+    stamp = tuple(p.stat().st_mtime_ns if p.is_file() else 0 for p in files)
+
+    return _validation_scores(str(folder), stamp)
+
+
+@_latest(DAY_PATHS, DAY_MB)
+def _validation_scores(folder: str, stamp: tuple) -> Optional[pd.DataFrame]:
     """A run's validation days scored at every evaluation point: a row per
     ``env_steps``, policy and period (``all``: every validation day), with ``vti`` (on
     energy money, before fees), ``vti_after_fees`` (on team money, after fees and loss

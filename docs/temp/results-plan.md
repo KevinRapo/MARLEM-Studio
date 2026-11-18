@@ -1,7 +1,8 @@
 # Results page: plan
 
-The plan for reorganising the Studio's Results page (RP-7p, agreed 18 Nov 2026). It is
-carried out one stage at a time; each stage is agreed before it is built.
+The plan for reorganising the Studio's Results page (RP-7p, agreed 18 Nov 2026). All six
+stages were built on 18 Nov 2026: the page is described in
+[Results](../using/studio/experiments/results/index.md).
 
 ## Why
 

@@ -17,7 +17,7 @@ from typing import Optional
 
 import pandas as pd
 
-from core.runner import results
+from core.runner import comparison as arms, results
 from core.runner.results import LEARNER_GROUPS, RunResult
 
 
@@ -113,6 +113,31 @@ class ResultsService:
 
     def differing_settings(self, keys: list[str]) -> list[str]:
         return results.differing_settings([r.settings for r in self.results(keys)])
+
+    # --- Arms: the runs grouped by what they ran (core/runner/comparison.py) -------
+    def arms(self, keys: list[str]) -> list[arms.Arm]:
+        """The runs ``keys`` grouped into arms by their settings."""
+        return arms.arms_by_content([r.ref for r in self.results(keys)])
+
+    def comparison(self, keys: list[str]) -> arms.Comparison:
+        """The arms of ``keys`` compared on their evaluation days; raises
+        ``ComparisonError`` when they cannot be."""
+        return arms.Comparison.load(self.arms(keys))
+
+    def arm_differences(self, keys: list[str]) -> pd.DataFrame:
+        """What the arms of ``keys`` differ in (``comparison.differences``)."""
+        return arms.differences(self.arms(keys))
+
+    def arm_curves(self, keys: list[str]) -> tuple[pd.DataFrame, bool]:
+        """The validation curves of the arms of ``keys``, and whether the arms were
+        validated on the same days (``comparison.validation_alike``)."""
+        found = self.arms(keys)
+
+        return arms.validation_curves(found), arms.validation_alike(found)
+
+    def arm_costs(self, keys: list[str]) -> pd.DataFrame:
+        """What the arms of ``keys`` cost to train (``comparison.costs``)."""
+        return arms.costs(self.arms(keys))
 
     # --- One run ---------------------------------------------------------------------
     def result(self, key: str) -> RunResult:

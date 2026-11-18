@@ -16,6 +16,7 @@ flowchart LR
   main["__main__.py"]:::code --> targets["targets.py"]:::code
   main --> launch["launch.py"]:::code
   main --> registry["registry.py"]:::code
+  comparison["comparison.py"]:::code --> results
   results["results.py"]:::code --> targets
   results --> registry
   targets --> launch
@@ -46,5 +47,6 @@ flowchart LR
 | Module | What it is |
 |---|---|
 | [`results`](../../../api/runner/results.md) | Runs read from their folders, for the Results page and the notebooks |
+| [`comparison`](../../../api/runner/comparison.md) | Arms of runs compared on the same evaluation days: totals per run, the mean over seeds with its interval, paired differences, and what it refuses (RP-7p) |
 | `indicators`, `ceiling` | Moved to [`core/market`](market.md): the indicators and the references are market scoring; `results` reads them |
 | [`probe_runs`](../../../api/runner/probe_runs.md) | The RL probe runs: what each probe is and what it scored |

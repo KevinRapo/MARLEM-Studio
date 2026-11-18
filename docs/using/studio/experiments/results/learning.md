@@ -1,13 +1,25 @@
 # Learning
 
-**Did it learn?** Everything here is on the training days. It says whether training is
-healthy, not whether the policy is good: that is [Validation](validation.md).
+**Can the numbers be trusted?** Did each arm learn, and was its budget enough? On top,
+per arm ([Arms](index.md#arms)):
 
-Source: `metrics.csv`, read by `learner_metrics` in
+- **Validation curves.** Each arm's trained policy on the validation days at every
+  evaluation point (`comparison.validation_curves`, from each run's validation tables):
+  the mean over its seeds thick, with *Each seed* every seed thin; *Show* VTI after
+  fees, VTI or team money. A curve still rising at the end says the budget was short.
+- **Cost.** What a run of each arm took: the mean wall time from `run.json` and the
+  environment steps per second (`comparison.costs`). Runs on different machines are
+  not like for like; a run cut at a shorter budget keeps the hours of its full training.
+
+Under them, collapsed, **Diagnostics: the single runs**, described below. Everything in
+the diagnostics is on the training days: it says whether training is healthy, not
+whether the policy is good, which is [Compare](compare.md).
+
+Source of the diagnostics: `metrics.csv`, read by `learner_metrics` in
 [`results.py`](../../../../../core/runner/results.py), drawn by
 [`learning.py`](../../../../../studio/pages/results/learning.py). Nothing here is specific to
-the market. The tab has two panels: **Evaluation**, described below, and **Timing**
-(last section), drawn by [`timing.py`](../../../../../studio/pages/results/timing.py), whose
+the market. The diagnostics have two panels: **Evaluation**, described below, and **Timing**
+(last section), drawn by [`timing.py`](../../../../../studio/pages/results/widgets/timing.py), whose
 source is the timers of `metrics.csv` and the stages of `run.json`
 (`iteration_timing` and `run_timings`).
 

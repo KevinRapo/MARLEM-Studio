@@ -30,8 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs/using/studio/experiments/results/img"
 PORT = 8097
 # The tabs, and the panels some tabs switch between.
-TABS = {"Validation": [None], "Learning": ["Evaluation", "Timing"], "Market": [None],
-        "Grid": [None]}
+TABS = {"Compare": [None], "Learning": [None], "Days": [None], "Inspect": [None]}
 
 
 def slug(text: str) -> str:

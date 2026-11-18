@@ -11,16 +11,15 @@ from nicegui.testing import user_simulation
 from core.grid.contract import BranchView, BusView, TopologyView
 from core.runner import results
 from studio.adapters.results_service import ResultsService
-from studio.pages.results import validation
-from studio.pages.results.common import DayChart, Selection
-from studio.pages.results.grid import GridTab
+from studio.pages.results.common import Selection
+from studio.pages.results.compare import CompareTab
+from studio.pages.results.days import DaysTab
 from studio.pages.results.learning import LearningTab
-from studio.pages.results.market import MarketTab
-from studio.pages.results.steps import StepView
-from studio.pages.results.validation import ValidationTab
-from tests.runner.test_results import make_run, where  # noqa: F401 (the fixture)
+from studio.pages.results.inspect import InspectTab
+from studio.pages.results.widgets.steps import StepView
+from tests.runner.test_results import where  # noqa: F401 (the fixture)
 
-TABS = (ValidationTab, LearningTab, MarketTab, GridTab)
+TABS = (CompareTab, LearningTab, DaysTab, InspectTab)
 
 
 @pytest.fixture
@@ -45,96 +44,6 @@ async def test_a_tab_draws_a_run_from_before_the_step_tables(tab, where):  # noq
         assert built
 
 
-def overview_table() -> pd.DataFrame:
-    rows = []
-
-    for key, seed, reward, money in (
-        ("a", 0, "bill", 1.0),
-        ("b", 1, "bill", 3.0),
-        ("c", 2, "bill", 5.0),
-        ("d", 0, "salazar", -9.0),
-    ):
-        for indicator in validation.HEADLINES:
-            for policy, value in (("trained", money), ("net_position", -5.0)):
-                rows.append(
-                    {
-                        "key": key,
-                        "seed": seed,
-                        "policy": policy,
-                        "day": "d1",
-                        "indicator": indicator,
-                        "value": value,
-                        "experiment": "x",
-                        "variant": reward,
-                        "paradigm": "ctde",
-                        "reward": reward,
-                        "observation": "paper",
-                        "prices": "p",
-                        "peer_charge": 0.0,
-                        "network": "n",
-                        "test_days": "d",
-                        "participants": 13,
-                        "participant_set": "13 (abc123)",
-                        "batteries": 5,
-                    }
-                )
-
-    return pd.DataFrame(rows)
-
-
-def test_a_row_stands_for_what_differs():
-    assert validation.row_columns(overview_table()) == ["reward"]
-    assert validation.row_columns(
-        overview_table().assign(reward="bill", variant="v")
-    ) == ["key"]
-
-
-def test_the_indices_per_day_are_metrics_of_the_test_days():
-    names = {i.name for i in validation.INDICATORS}
-    assert set(validation.PER_DAY) <= names
-    headline = set(validation.HEADLINES)
-    assert {"vti", "pi", "ei", "energy_balance_index_period"} <= headline
-    assert not headline & {"vti_day", "pi_day", "ei_day", "energy_balance_index"}
-
-
-def test_the_baselines_are_listed_from_the_ceiling_down():
-    assert validation.SHOWN == ("ceiling", "net_position", "non_p2p")
-    assert "zero" not in validation.SHOWN  # not a row of the overview
-    frame = pd.DataFrame({"a": [1.0, None], "b": ["x", "y"]})
-    assert validation.records_of(frame) == [
-        {"_row": 0, "a": "1.0", "b": "x"},
-        {"_row": 1, "a": "", "b": "y"},
-    ]
-
-
-def test_a_cell_shows_the_mean_with_its_seeds_or_interval():
-    assert validation.number(pd.Series({"mean": 1.0, "values": [1.0]})) == "1.0"
-    both = pd.Series({"mean": 1.5, "values": [1.0, 2.0]})
-    assert validation.number(both) == "1.5 (1.0, 2.0)"
-    interval = pd.Series({"mean": 1.5, "low": 1.0, "high": 2.0})
-    assert validation.number(interval) == "1.5 [1.0, 2.0]"
-
-
-@pytest.mark.anyio
-async def test_a_row_opens_on_its_median_seed():
-    opened = []
-    tab = SimpleNamespace(selection=Selection(open=opened.append))
-    views = []
-
-    async def root() -> None:
-        views.append(validation.Overview(overview_table(), tab))
-
-    async with user_simulation(root) as user:
-        await user.open("/")
-        view = views[0]
-        assert view.closer.options == ["bill", "salazar"]
-        view.closer.value = "bill"
-        view.open("Market")
-        assert opened == ["Market"] and tab.selection.run == "b"
-        view.reference.value = "bill"
-        view.view.value = "net_position"
-
-
 @pytest.mark.anyio
 @pytest.mark.parametrize("tab", TABS)
 async def test_a_live_refresh_reaches_the_charts(tab, where):  # noqa: F811
@@ -151,39 +60,6 @@ async def test_a_live_refresh_reaches_the_charts(tab, where):  # noqa: F811
     async with user_simulation(root) as user:
         await user.open("/")
         assert done
-
-
-def test_a_missing_value_is_no_point_on_the_chart():
-    table = pd.DataFrame(
-        {
-            "metric": ["m", "m"],
-            "policy": ["trained"] * 2,
-            "day": ["d1", "d2"],
-            "value": [1.0, float("nan")],
-            "key": ["a", "a"],
-        }
-    )
-    chart = DayChart(
-        table=table, metric="m", by="key", policy="trained", band=False, labels={}
-    )
-    assert np.isnan(list(chart.figure().data[0].y)[1])
-
-
-@pytest.mark.anyio
-async def test_one_row_has_nothing_to_differ_from():
-    table = overview_table()
-    tab = SimpleNamespace(selection=Selection(open=lambda label: None))
-    views = []
-
-    async def root() -> None:
-        views.append(validation.Overview(table[table.key == "a"], tab))
-
-    async with user_simulation(root) as user:
-        await user.open("/")
-        view = views[0]
-        view.reference.set_options({"": "Nothing", "a": "a"}, value="a")
-        view.draw()
-        await user.should_see("Nothing to compare it with.")
 
 
 PEOPLE = [
@@ -294,7 +170,7 @@ def trade_rows() -> pd.DataFrame:
 
 
 def test_the_matrix_sums_the_peer_trades_of_a_policy():
-    from studio.pages.results.trades import trade_matrix
+    from studio.pages.results.widgets.trades import trade_matrix
 
     kwh = trade_matrix(trade_rows(), "trained", "kwh")
     assert list(kwh.index) == ["P1", "P2", "P3", "P10"]  # P2 before P10
@@ -308,7 +184,7 @@ def test_the_matrix_sums_the_peer_trades_of_a_policy():
 
 
 def test_a_box_per_run_or_version_of_the_peer_trades():
-    from studio.pages.results.trades import TradeBoxChart
+    from studio.pages.results.widgets.trades import TradeBoxChart
 
     trades = trade_rows().assign(variant="v")
     chart = TradeBoxChart(
@@ -342,7 +218,7 @@ def test_the_network_colours_its_lines_and_links_its_trades():
 
 
 def test_a_step_view_row_is_the_mean_over_the_days():
-    from studio.pages.results.steps import StepView, with_peer_share
+    from studio.pages.results.widgets.steps import StepView, with_peer_share
 
     steps = pd.DataFrame(
         {
@@ -365,7 +241,7 @@ def test_a_step_view_row_is_the_mean_over_the_days():
 
 def test_a_column_of_nothing_is_not_drawn():
     from studio.pages.results.common import has
-    from studio.pages.results.steps import StepChart
+    from studio.pages.results.widgets.steps import StepChart
 
     rows = pd.DataFrame({"step": [0, 1], "a": [1.0, 2.0], "b": [np.nan, np.nan]})
     assert has(rows, "a") and not has(rows, "b") and not has(rows, "c")
@@ -375,7 +251,7 @@ def test_a_column_of_nothing_is_not_drawn():
 
 
 def test_a_step_chart_draws_bars_with_the_compared_run_beside():
-    from studio.pages.results.steps import StepChart
+    from studio.pages.results.widgets.steps import StepChart
 
     rows = pd.DataFrame({"step": [0, 1], "a": [1.0, 2.0]})
     fig = StepChart(rows=rows, other=rows, columns=["a"], title="t", kind="bars").figure()
@@ -447,7 +323,7 @@ def test_a_version_pools_its_seeds_on_the_return_curve():
 
 @pytest.mark.anyio
 async def test_the_replay_steps_through_a_day(monkeypatch):
-    from studio.pages.results import replay
+    from studio.pages.results.widgets import replay
 
     grid = pd.DataFrame(
         {
@@ -511,7 +387,7 @@ async def test_the_replay_steps_through_a_day(monkeypatch):
 
 @pytest.mark.anyio
 async def test_the_replay_of_an_old_run_is_a_caption():
-    from studio.pages.results import replay
+    from studio.pages.results.widgets import replay
 
     class Tables:
         def table(self, key, name):
@@ -575,7 +451,7 @@ async def test_the_live_view_follows_a_finished_experiment_once_more_and_builds_
 
     async def root() -> None:
         view = ResultsView(service, Runs())
-        view.tabs = {"Validation": tab}
+        view.tabs = {view.bar.value: tab}  # the open tab
         view.live.value = True
         views.append(view)
 
@@ -604,44 +480,15 @@ async def test_the_live_view_follows_a_finished_experiment_once_more_and_builds_
         assert tab.updated == 1
 
 
-def test_learning_and_validation_wait_for_their_data():
-    from studio.pages.results.learning import LearningTab
-    from studio.pages.results.validation import ValidationTab
-
+def test_the_arm_tabs_wait_for_their_data_but_not_for_a_refusal():
     service = ResultsService({})
     tab = Selection(open=print)
-    assert LearningTab(service, tab).empty({"metrics": pd.DataFrame()})
-    assert not LearningTab(service, tab).empty({"metrics": pd.DataFrame({"a": [1]})})
-    assert ValidationTab(service, tab).empty({"table": pd.DataFrame()})
-
-
-@pytest.mark.anyio
-async def test_the_overview_comes_back_with_the_rows_kept_from_the_last_visit():
-    from nicegui import app
-
-    views = []
-    tab = SimpleNamespace(selection=Selection(open=lambda label: None))
-
-    async def root() -> None:
-        app.storage.user["results_rows"] = ["variant"]  # a list: what a multi-select keeps
-        views.append(validation.Overview(overview_table(), tab))
-        app.storage.user["results_rows"] = ["no_such_column"]
-        views.append(validation.Overview(overview_table(), tab))
-
-    async with user_simulation(root) as user:
-        await user.open("/")
-        assert views[0].rows.value == ["variant"]
-        assert views[1].rows.value == ["reward"]  # one it cannot use is left out
-        assert views[1].box.default_slot.children  # and the table is drawn
-
-
-def test_a_run_setting_is_shown_in_full_and_says_when_it_is_not_set():
-    assert validation.setting(0.0003) == "0.0003"  # not rounded to 0.0
-    assert validation.setting(1000000.0) == "1000000.0"
-    assert validation.setting(None) == "not set"
-    assert validation.setting([]) == "none"
-    assert validation.setting([256, 256]) == "256, 256"
-    assert validation.setting(False) == "False"
+    nothing, some = pd.DataFrame(), pd.DataFrame({"a": [1]})
+    assert LearningTab(service, tab).empty({"metrics": nothing, "arm_curves": nothing})
+    assert not LearningTab(service, tab).empty({"metrics": some, "arm_curves": nothing})
+    assert CompareTab(service, tab).empty({"runs": nothing, "error": None})
+    assert not CompareTab(service, tab).empty({"runs": nothing, "error": "refused"})
+    assert DaysTab(service, tab).empty({"days": nothing, "error": None})
 
 
 @pytest.mark.anyio
@@ -666,7 +513,7 @@ async def test_the_selection_comes_back_on_the_next_visit():
 
 @pytest.mark.anyio
 async def test_the_timing_panel_draws_and_follows_a_live_refresh():
-    from studio.pages.results import timing
+    from studio.pages.results.widgets import timing
 
     def frame(steps: int) -> pd.DataFrame:
         n = np.arange(1, steps + 1)
@@ -758,35 +605,8 @@ def test_the_test_days_come_in_periods_of_consecutive_dates():
     assert period_labels([]) == {}
 
 
-def day_rows(days, value=1.0):
-    return pd.DataFrame(
-        {
-            "metric": "m", "policy": "trained", "key": "a",
-            "day": days, "value": [value + i for i in range(len(days))],
-        }
-    )
-
-
-def test_the_day_chart_shows_one_period_with_a_tick_per_day():
-    table = day_rows(WEEKS)
-    chart = DayChart(table=table, metric="m", by="key", policy="trained", band=False,
-                     labels={}, period="2016-04-11")
-    fig = chart.figure()
-    assert list(fig.data[0].x) == WEEKS[7:]
-    assert fig.layout.xaxis.dtick == 86_400_000 and "%a" in fig.layout.xaxis.tickformat
-
-    every = DayChart(table=table, metric="m", by="key", policy="trained", band=False,
-                     labels={}, period="all").figure()
-    assert list(every.data[0].x) == WEEKS and every.layout.xaxis.dtick is None
-
-    # a period the table does not have (another run's) shows everything, not nothing
-    gone = DayChart(table=table, metric="m", by="key", policy="trained", band=False,
-                    labels={}, period="2015-01-01").figure()
-    assert list(gone.data[0].x) == WEEKS
-
-
 def test_the_trade_matrix_and_boxes_take_a_period():
-    from studio.pages.results.trades import TradeBoxChart, trade_matrix
+    from studio.pages.results.widgets.trades import TradeBoxChart, trade_matrix
 
     trades = pd.DataFrame(
         {

@@ -89,7 +89,7 @@ def test_runs_of_two_targets_keep_their_target_in_the_labels():
 def test_the_heatmap_shows_every_participant_or_the_filtered():
     import pandas as pd
 
-    from studio.pages.results.market import shown_participants
+    from studio.pages.results.inspect import shown_participants
 
     table = pd.DataFrame(
         {

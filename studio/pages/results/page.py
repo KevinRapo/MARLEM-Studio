@@ -1,13 +1,15 @@
-"""Results: the runs ticked in the table, in four tabs, live while they train.
+"""Results: the runs ticked in the table, in four sections, live while they train
+(RP-7p, ``docs/temp/results-plan.md``). Each answers one question at one level:
 
-    Validation   how good is each version? any runs side by side, on the test days
-    Learning     did it learn? training, on the training days
-    Market       what did the market do? per test day, per participant, step by step
-    Grid         what did the grid do? per test day, step by step
+    Compare   which configuration is better, and by how much? arms over seeds
+    Learning  can the numbers be trusted? the arms over training, the runs' diagnostics
+    Days      where does an arm win or lose? one indicator per arm and day
+    Inspect   what exactly happened? one run, a day at a time
 
 The runs are those of this PC and of each cluster's mirror, read from their
 folders (``core/runner/results.py``, the notebook ``notebooks/runner/results.ipynb``
-reads the same). Only the open tab is built. With *Live* on, at once and then
+reads the same); an arm is grouped and compared by ``core/runner/comparison.py``.
+Only the open tab is built. With *Live* on, at once and then
 every 30 s, each cluster is asked which of its experiments have runs queued or
 running, and the mirror of each is brought up to date (``Target.follow``: only
 what training wrote since; an experiment new here appears in the table); the runs
@@ -33,10 +35,10 @@ from studio.components.memory import remember
 from studio.components.run_table import RunTable
 from studio.layout import shell
 from studio.pages.results.common import Selection, Tab
-from studio.pages.results.grid import GridTab
+from studio.pages.results.compare import CompareTab
+from studio.pages.results.days import DaysTab
 from studio.pages.results.learning import LearningTab
-from studio.pages.results.market import MarketTab
-from studio.pages.results.validation import ValidationTab
+from studio.pages.results.inspect import InspectTab
 from studio.state import services
 
 LIVE_S = 30  # seconds between live refreshes
@@ -57,7 +59,7 @@ class ResultsView:
         selection = Selection.recalled(self._open, "results_selection")
         self.tabs: dict[str, Tab] = {
             tab.label: tab(service, selection)
-            for tab in (ValidationTab, LearningTab, MarketTab, GridTab)
+            for tab in (CompareTab, LearningTab, DaysTab, InspectTab)
         }
         self._drawn = 0  # the latest draw: an older one that finishes later stops
         self._ticking = False
@@ -77,7 +79,7 @@ class ResultsView:
             self.note = ui.label().classes("mls-card-caption")
 
         # Tab bar; only the open tab is built, into the box under it
-        with ui.tabs(value="Validation").props("align=left no-caps").classes(
+        with ui.tabs(value="Compare").props("align=left no-caps").classes(
             "w-full"
         ) as self.bar:
             for label, tab in self.tabs.items():

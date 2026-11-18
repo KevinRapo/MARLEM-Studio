@@ -34,13 +34,12 @@ sys.path.insert(0, str(ROOT))
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from core.runner import results  # noqa: E402
+from core.runner import comparison, results  # noqa: E402
 
 RATES = {"lr3e4": 3e-4, "lr1e3": 1e-3}
 RISE = 0.01  # RP-6d: "rises by less than 0.01 ..."
 WINDOW = 480_000  # "... over the next 480k steps"
 LAST = 1_920_000
-SEED_BOOTSTRAPS = 10_000
 SEEDS = range(5)  # every arm's training seeds
 TEST_DAYS = 28
 BASE = "base (DTDE, paper, bill)"
@@ -136,14 +135,18 @@ def select() -> None:
         rows.append(part)
 
     table = pd.concat(rows)
-    seeds = table[table.policy == "trained"].groupby(["rate", "env_steps"]).seed.nunique()
+    seeds = (
+        table[table.policy == "trained"].groupby(["rate", "env_steps"]).seed.nunique()
+    )
 
     if (seeds != 3).any():
         raise SystemExit(f"Step 2 is incomplete: {seeds[seeds != 3].to_dict()}")
     OUT.mkdir(exist_ok=True)
     table.to_csv(OUT / f"step2_curves{SUFFIX}.csv", index=False)
     trained = table[table.policy == "trained"]
-    curves = trained.groupby(["rate", "env_steps"]).vti_after_fees.agg(["mean", "count"])
+    curves = trained.groupby(["rate", "env_steps"]).vti_after_fees.agg(
+        ["mean", "count"]
+    )
     print(curves.unstack("rate").round(3).to_string())
     rule = table[table.policy == "net_position"].vti_after_fees.mean()
     print(f"\nnet_position on the validation days: VTI after fees {rule:.3f}")
@@ -166,160 +169,78 @@ def select() -> None:
 
 
 # --------------------------------------------------------------------------------------
-# The arms on the test weeks
+# The arms on the test weeks: through the core's comparison (core/runner/comparison.py)
 # --------------------------------------------------------------------------------------
-def _vti(totals: pd.DataFrame, money: str) -> pd.Series:
-    played = totals[money].unstack("policy")
-    refs = totals["energy_money"].unstack("policy")
-    gap = refs["ceiling"] - refs["non_p2p"]
-
-    return played.sub(refs["non_p2p"], axis=0).div(gap, axis=0).stack()
-
-
-def per_run(steps: int, arms: dict) -> pd.DataFrame:
-    """A row per run and policy over the 28 test days."""
-    names = {f"{_name(e)}_at{steps}" for arm in arms.values() for e in arm[0]}
-    refs = [r for r in results.find_runs() if r.experiment in names]
-    loaded = results.load_runs(refs)
-    days = results.day_indicators(loaded)
-    days["paradigm"] = days.run.str.split("_").str[1]
-    days["seed"] = days.run.str.split("_s").str[1].str.split("_").str[0].astype(int)
-    keys = ["experiment", "variant", "paradigm", "seed", "policy"]
-
-    if days.duplicated(keys + ["day", "indicator"]).any():
-        raise SystemExit("a run has an indicator twice for one day")
-
-    table = days.pivot_table(index=keys + ["day"], columns="indicator", values="value")
-    played = table.reset_index().groupby(keys).day.apply(lambda d: tuple(sorted(d)))
-
-    if played.nunique() != 1 or len(played.iloc[0]) != TEST_DAYS:
-        raise SystemExit(f"not every run and policy has the same {TEST_DAYS} test days")
-
-    groups = table.groupby(level=keys)
-    totals = pd.concat(
-        [
-            groups[[c for c in SUMMED if c in table]].sum(min_count=TEST_DAYS),
-            groups[[c for c in HIGHEST if c in table]].max(),
-            groups[[c for c in ("participants_better",) if c in table]].mean(),
-        ],
-        axis=1,
-    )
-    totals = totals.join(_vti(totals, "energy_money").rename("vti"))
-    totals = totals.join(_vti(totals, "team_money").rename("vti_after_fees"))
-    season = table.reset_index()
-    season["season"] = pd.to_datetime(season.day).dt.month.map(SEASONS)
-    money = season.groupby(keys + ["season"])[["energy_money", "team_money"]].sum(min_count=TEST_DAYS // 4)
-
-    for name in SEASONS.values():
-        part = money.xs(name, level="season")
-        totals[f"vti_after_fees_{name}"] = _vti(part, "team_money")
-
-    return totals.reset_index()
+SHOWN = [
+    "vti_after_fees",
+    "vti",
+    "team_money",
+    "energy_money",
+    "fees",
+    "participants_better",
+    "hours_over_limit",
+    "hours_loading_limit",
+    "hours_voltage_limit",
+    "highest_trafo_loading",
+    "highest_voltage",
+    "p2p_kwh",
+] + [f"vti_after_fees_{s}" for s in SEASONS.values()]
+PAIRED = ["vti_after_fees", "vti", "team_money", "hours_over_limit"]
 
 
-def arm_of(row, arms: dict) -> str | None:
-    for arm, (experiments, variant, paradigm) in arms.items():
-        base = row.experiment.rsplit("_at", 1)[0]
+def compared(name: str) -> comparison.Comparison:
+    """The set ``name``'s arms, cut at its budget, compared on the test days; every
+    arm must have the trained policy of seeds 0-4 (RP-6d)."""
+    steps, arms_of_set = SETS[name]
+    refs = results.find_runs()
+    arms = [
+        comparison.Arm.of(
+            arm, refs, [f"{e}_at{steps}" for e in experiments], variant, paradigm
+        )
+        for arm, (experiments, variant, paradigm) in arms_of_set.items()
+    ]
+    found = comparison.Comparison.load(arms)
+    trained = found.runs[found.runs.policy == "trained"]
 
-        if base in {_name(e) for e in experiments} and row.variant == variant and row.paradigm == paradigm:
-            return arm
-
-    return None
-
-
-def bootstrap(values: np.ndarray, seed: int = 0) -> tuple[float, float]:
-    """A 95 % percentile interval of the mean over seeds."""
-    rng = np.random.default_rng(seed)
-    means = rng.choice(values, (SEED_BOOTSTRAPS, len(values))).mean(axis=1)
-
-    return float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
-
-
-def check(runs: pd.DataFrame, arms: dict) -> None:
-    """Every arm has the trained policy of seeds 0-4, once each, and every run its
-    references; else no score (RP-6d)."""
-    trained = runs[runs.policy == "trained"]
-
-    for arm in arms:
+    for arm in arms_of_set:
         seeds = sorted(trained[trained.arm == arm].seed)
 
         if seeds != list(SEEDS):
             raise SystemExit(f"{arm}: seeds {seeds}, expected {list(SEEDS)}")
 
-    # the ceiling has no money after fees (ceiling.py), so no VTI after fees
-    scored = runs[runs.policy != "ceiling"]
+    if len(set(found.runs.days)) != 1 or found.runs.days.iloc[0] != TEST_DAYS:
+        raise SystemExit(f"not every run has the {TEST_DAYS} test days")
 
-    if scored[["vti", "vti_after_fees"]].isna().any().any() or runs.vti.isna().any():
-        raise SystemExit("a run lacks its references or a day (VTI is NaN)")
+    return found
 
 
 def score(name: str) -> None:
-    steps, arms_of_set = SETS[name]
-    runs = per_run(steps, arms_of_set)
-    runs["arm"] = runs.apply(arm_of, axis=1, arms=arms_of_set)
-    runs = runs[runs.arm.notna()]
-    check(runs, arms_of_set)
+    found = compared(name)
     OUT.mkdir(exist_ok=True)
-    runs.to_csv(OUT / f"thesis_runs_{name}.csv", index=False)
-    shown = [
-        "vti_after_fees",
-        "vti",
-        "team_money",
-        "energy_money",
-        "fees",
-        "participants_better",
-        "hours_over_limit",
-        "hours_loading_limit",
-        "hours_voltage_limit",
-        "highest_trafo_loading",
-        "highest_voltage",
-        "p2p_kwh",
-    ] + [f"vti_after_fees_{s}" for s in SEASONS.values()]
-    shown = [c for c in shown if c in runs]
+    found.runs.to_csv(OUT / f"thesis_runs_{name}.csv", index=False)
+    table = found.table([c for c in SHOWN if c in found.runs])
     arms = []
 
-    for (arm, policy), part in runs.groupby(["arm", "policy"]):
-        row = {"arm": arm, "policy": policy, "seeds": len(part)}
+    for (arm, policy), part in table.groupby(["arm", "policy"], sort=False):
+        row = {"arm": arm, "policy": policy, "seeds": int(part.seeds.iloc[0])}
 
-        for column in shown:
-            values = part[column].to_numpy(dtype=float)
-            row[column] = values.mean()
+        for item in part.itertuples():
+            row[item.indicator] = item.mean
 
-            if policy == "trained" and column in ("vti_after_fees", "vti"):
-                row[f"{column}_low"], row[f"{column}_high"] = bootstrap(values)
-                row[f"{column}_seeds"] = " ".join(f"{v:.3f}" for v in values)
+            if policy == "trained" and item.indicator in ("vti_after_fees", "vti"):
+                row[f"{item.indicator}_low"] = item.low
+                row[f"{item.indicator}_high"] = item.high
+                row[f"{item.indicator}_seeds"] = " ".join(
+                    f"{v:.3f}" for v in item.values
+                )
 
         arms.append(row)
 
     arms = pd.DataFrame(arms)
     arms.to_csv(OUT / f"thesis_arms_{name}.csv", index=False)
-    trained = runs[runs.policy == "trained"].set_index(["arm", "seed"])
-    base = trained.xs(BASE, level="arm")
-    paired = []
-
-    for arm in arms_of_set:
-        if arm == BASE or arm not in trained.index.get_level_values("arm"):
-            continue
-
-        mine = trained.xs(arm, level="arm")
-        seeds = mine.index.intersection(base.index)
-
-        for column in ("vti_after_fees", "vti", "team_money", "hours_over_limit"):
-            diff = (mine.loc[seeds, column] - base.loc[seeds, column]).to_numpy(float)
-            low, high = bootstrap(diff)
-            paired.append(
-                {
-                    "arm": arm,
-                    "indicator": column,
-                    "seeds": len(seeds),
-                    "mean_difference": diff.mean(),
-                    "low": low,
-                    "high": high,
-                    "per_seed": " ".join(f"{d:.3f}" for d in diff),
-                }
-            )
-
-    paired = pd.DataFrame(paired)
+    paired = found.paired(BASE, PAIRED)
+    paired["per_seed"] = paired["values"].map(lambda v: " ".join(f"{d:.3f}" for d in v))
+    paired = paired.rename(columns={"mean": "mean_difference"}).drop(columns=["values", "same_world"])
     paired.to_csv(OUT / f"thesis_paired_{name}.csv", index=False)
     pd.set_option("display.width", 250)
     pd.set_option("display.max_columns", 40)
@@ -350,7 +271,12 @@ def curves(name: str) -> None:
     table = pd.concat(rows)
     OUT.mkdir(exist_ok=True)
     table.to_csv(OUT / f"thesis_curves_{name}.csv", index=False)
-    print(table.groupby(["arm", "env_steps"]).vti_after_fees.mean().unstack("arm").round(3))
+    print(
+        table.groupby(["arm", "env_steps"])
+        .vti_after_fees.mean()
+        .unstack("arm")
+        .round(3)
+    )
 
 
 if __name__ == "__main__":

@@ -181,6 +181,7 @@ nav:
       - Evaluation:
           - methodology/evaluation/index.md
           - Metrics: methodology/evaluation/metrics.md
+          - How runs are compared: methodology/evaluation/comparison.md
           - What a run saves: methodology/evaluation/files.md
       - Validation:
           - methodology/validation/index.md
@@ -227,10 +228,10 @@ nav:
               - Runs: using/studio/experiments/runs.md
               - Results:
                   - using/studio/experiments/results/index.md
-                  - Validation: using/studio/experiments/results/validation.md
+                  - Compare: using/studio/experiments/results/compare.md
                   - Learning: using/studio/experiments/results/learning.md
-                  - Market: using/studio/experiments/results/market.md
-                  - Grid: using/studio/experiments/results/grid.md
+                  - Days: using/studio/experiments/results/days.md
+                  - Inspect: using/studio/experiments/results/inspect.md
           - Settings: using/studio/settings.md
   - Experiments:
       - experiments/index.md

@@ -1,20 +1,22 @@
 # Results
 
-**Read runs, finished or still training.** Tick runs in the table; four tabs show
-them. What the numbers mean and what a run is compared against:
-[Evaluation](../../../../methodology/evaluation/index.md).
-
-![The Results page](img/page.png)
+**Read runs, finished or still training.** Tick runs in the table; four sections show
+them, each answering one question at one level, in the order they are read. What the
+numbers mean and what a run is compared against:
+[Evaluation](../../../../methodology/evaluation/index.md). Why the page is laid out this
+way: [Results page plan](../../../../temp/results-plan.md) (RP-7p).
 
 ```text
 Results
 ├── run table        tick the runs to compare; Live follows running ones
-└── tabs             share what is selected (run, day, policy, participant)
-    ├── Validation   how good is each version on the test days?     (opens first)
-    ├── Learning     did it learn?
-    ├── Market       what did the market do?
-    └── Grid         what did the grid do?
+└── sections         share what is selected (arms, run, day, policy, participant)
+    ├── Compare      which configuration is better, and by how much?   (opens first)
+    ├── Learning     can the numbers be trusted?
+    ├── Days         where does an arm win or lose?
+    └── Inspect      what exactly happened?
 ```
+
+The workflow: **Compare → Learning (check) → Days (locate) → Inspect (explain)**.
 
 ## The run table
 
@@ -27,21 +29,30 @@ The same table picks runs on Results and on [RL probes](../../validate/rl-probes
 - **Ticking:** *Tick shown* ticks every run the filters show, *Untick all* clears,
   *Ticked only* hides the rest. *Refresh* reads every run again.
 - **Live:** on, the page asks each cluster every 30 s which experiments are running,
-  brings their results here, and redraws the open tab in place.
+  brings their results here, and redraws the open section in place.
 
-Ticks, filters, the open tab and each tab's controls are remembered between visits.
+Ticks, filters, the open section and each section's controls are remembered between
+visits.
 
-## The tabs
+## Arms
 
-| Tab | Shows | Page |
+Compare, Learning and Days group the ticked runs into **arms**: one version of a
+configuration, its runs differing only in the seed. Runs are grouped by what they ran,
+their saved settings, not by their experiment or variant names; what two arms differ in
+decides what compares between them. Both are explained in
+[How runs are compared](../../../../methodology/evaluation/comparison.md), and come
+from [`comparison.py`](../../../../../core/runner/comparison.py), which a notebook calls
+the same way.
+
+| Section | Shows | Page |
 |---|---|---|
-| Validation | Each version on the test days: the indices, money against the baselines, per day and per participant | [Validation](validation.md) |
-| Learning | Training on the training days: return, losses, entropy, KL, each action part; where the time went | [Learning](learning.md) |
-| Market | Trades, prices and money per test day, per participant, and one day step by step | [Market](market.md) |
-| Grid | Line loading, voltages and exchange per test day, and one day replayed on the network | [Grid](grid.md) |
+| Compare | A row per arm: the headline indicators, mean over seeds with an interval, the difference from any arm; each seed; who gains; what the arms differ in | [Compare](compare.md) |
+| Learning | Each arm's validation curves and training cost; the single runs' diagnostics, collapsed | [Learning](learning.md) |
+| Days | One indicator per arm and evaluation day; the VTI per evaluation period | [Days](days.md) |
+| Inspect | One run, a day at a time: market, grid, a participant; participants per day; trades; the network replayed | [Inspect](inspect.md) |
 
-Picking a row in Validation and pressing *Market* or *Grid* opens that tab on it.
-Charts along an axis have a *Hover* control: all series at the pointer in one
+A click on a cell of Days opens Inspect on that day, on the arm's median seed by team
+money. Charts along an axis have a *Hover* control: all series at the pointer in one
 label, or only the nearest one.
 
 The notebook [`results.ipynb`](../../../../../notebooks/runner/results.ipynb) reads the
