@@ -36,6 +36,15 @@ against the run's own references on that day (the ceiling and `non_p2p`).
 ## From runs to arms
 
 An **arm** is one version of a configuration: runs that differ only in their seed.
+
+$$
+\text{run} \;=\; \text{seed} \times
+\underbrace{\text{algorithm} \times \text{paradigm} \times \text{variant}}_{\text{arm}}
+$$
+
+Here *variant* stands for everything else the run ran: its experiment's settings, its
+scenario and the budget evaluated, not the variant's name.
+
 Runs are grouped into arms by **what they ran, not by what they are called**: two runs
 are in one arm when their settings are the same, whatever their experiment or variant
 name ([`run_content`](../../../core/runner/comparison.py)). A run's settings are read
