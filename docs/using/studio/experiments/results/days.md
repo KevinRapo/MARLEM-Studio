@@ -12,8 +12,9 @@ Days
 
 ## Panels
 
-**1 Each day.** A row per arm, a column per evaluation day, a line between two
-evaluation periods; a cell is the mean over the arm's seeds. Indicators whose sign says
+**1 Each day.** A row per arm, a column per evaluation day, an empty column between two
+evaluation periods and each period named above its days (as the runs name it, e.g.
+winter; else by its dates); a cell is the mean over the arm's seeds. Indicators whose sign says
 better or worse (money, gains, the VTI of a day) are coloured around 0, the others on a
 plain scale; *Difference from* an arm subtracts its row. **A click on a cell opens
 [Inspect](inspect.md) on that day**, on the arm's median seed by team money.

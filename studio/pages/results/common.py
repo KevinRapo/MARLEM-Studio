@@ -281,6 +281,7 @@ class ParticipantChart(Chart):
             x=list(o.columns),
             y=list(o.rows),
             colorbar=dict(title=o.title),
+            hoverongaps=False,
             **scale,
         )
         # Grid lines on the cells' edges, not through their middles, drawn over them

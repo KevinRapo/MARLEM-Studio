@@ -742,3 +742,29 @@ def test_the_return_shows_the_evaluation_and_the_training_return_apart():
     assert names(train=True) == ["run 0", "run 0 (training)"]
     assert names(train=True, evaluation=False) == ["run 0 (training)"]
     assert names(train=False, evaluation=True) == ["run 0"]
+
+
+def test_the_day_grid_leaves_a_named_gap_between_two_periods():
+    from studio.pages.results.days import DayGrid
+
+    days = ["2016-02-15", "2016-02-16", "2016-05-16", "2016-05-17"]
+    grid = DayGrid(
+        rows=["base dtde"],
+        days=days,
+        numbers=np.array([[1.0, 2.0, 3.0, 4.0]]),
+        periods={"2016-02-15": "winter", "2016-05-16": "spring"},
+        title="x",
+    )
+    heat = grid.figure().data[0]
+    assert list(heat.x) == [
+        "2016-02-15",
+        "2016-02-16",
+        "gap 2",
+        "2016-05-16",
+        "2016-05-17",
+    ]
+    assert np.isnan(heat.z[0][2]) and heat.z[0][3] == 3.0
+    assert [a.text for a in grid.fig.layout.annotations] == [
+        "<b>winter</b>",
+        "<b>spring</b>",
+    ]

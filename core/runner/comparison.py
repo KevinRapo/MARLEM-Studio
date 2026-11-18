@@ -411,11 +411,14 @@ class Comparison:
         days: The day values the totals are made of: a row per arm, seed, policy,
             run ``key``, ``day`` and ``indicator``, with ``value`` (None when the
             comparison was made from totals alone).
+        periods: Each evaluation day's period, day -> name (``heldout_episodes``;
+            empty when the runs name none).
     """
 
     arms: list[Arm]
     runs: pd.DataFrame
     days: Optional[pd.DataFrame] = None
+    periods: Mapping[str, str] = field(default_factory=dict)
 
     @classmethod
     def load(cls, arms: Sequence[Arm], periods: bool = True) -> "Comparison":
@@ -473,7 +476,7 @@ class Comparison:
         totals = run_totals(days, named)
         totals["budget"] = totals.arm.map(budgets)
 
-        return cls(arms, totals, days)
+        return cls(arms, totals, days, named)
 
     def per_day(self, indicator: str, policy: str = TRAINED) -> pd.DataFrame:
         """``indicator`` of ``policy`` on every evaluation day, the mean over each

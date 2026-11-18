@@ -1,7 +1,8 @@
 """Results → Days: where does an arm win or lose? (RP-7p)
 
 The one place for values per evaluation day: one indicator as a grid of the arms
-(rows) by the days (columns, the evaluation periods apart), each cell the mean over
+(rows) by the days (columns, a gap between two evaluation periods, each named above
+its days), each cell the mean over
 the arm's seeds (``Comparison.per_day``), as values or as the difference from one arm.
 A click on a cell opens that day in Inspect, on the arm's median seed by team money
 (``Comparison.median_run``). Under it the VTI after fees per evaluation period.
@@ -20,8 +21,12 @@ from core.runner.comparison import Comparison, ComparisonError
 from studio.components.cards import section
 from studio.components.memory import remember
 from studio.components.tables import data_table
-from studio.pages.results.common import ArmTab, ParticipantChart, period_starts
-from studio.theme import MUTED
+from studio.pages.results.common import (
+    ArmTab,
+    ParticipantChart,
+    period_labels,
+    period_starts,
+)
 
 LABELS = {i.name: i for i in INDICATORS}
 # What a day can show, in the order offered: the day's own indices first, then the
@@ -63,25 +68,66 @@ def titled(name: str) -> str:
     return f"{found.label} ({found.unit})" if found.unit else found.label
 
 
+GAP = "gap "  # an empty column between two periods: ``gap 1``, ``gap 2``, ...
+
+
+def with_gaps(days: list[str], values: np.ndarray) -> tuple[list[str], np.ndarray]:
+    """The days with an empty column (``GAP``, all NaN) between two evaluation
+    periods, and the values with it."""
+    starts = period_starts(days)
+    columns, cells = [], []
+
+    for i, day in enumerate(days):
+        if i and starts[day] != starts[days[i - 1]]:
+            columns.append(f"{GAP}{len(columns)}")
+            cells.append(np.full(values.shape[0], np.nan))
+
+        columns.append(day)
+        cells.append(values[:, i])
+
+    return columns, np.column_stack(cells) if cells else values
+
+
 class DayGrid(ParticipantChart):
-    """The arms by the evaluation days, a line between two evaluation periods and the
-    days named by weekday and date. Options as ``ParticipantChart``."""
+    """The arms by the evaluation days: a gap between two evaluation periods, each
+    period named above its days, the days by weekday and date. Options: ``rows``,
+    ``days``, ``numbers`` (rows × days), ``periods`` (day -> name; else a period is
+    named by its dates), ``title``, ``centred``."""
 
     def draw(self) -> None:
-        super().draw()
-        days = list(self.o.columns)
+        o = self.o
+        days = list(o.days)
 
         if not days:
             return
 
-        self.height = max(220, 34 * len(self.o.rows) + 140)
+        columns, cells = with_gaps(days, np.asarray(o.numbers, dtype=float))
+        o.update(columns=columns, cells=cells)
+        super().draw()
+        self.height = max(240, 34 * len(o.rows) + 170)
+        names = [
+            "" if c.startswith(GAP) else pd.Timestamp(c).strftime("%a %d %b")
+            for c in columns
+        ]
+        self.fig.update_xaxes(tickvals=columns, ticktext=names, tickangle=-60)
+        self.fig.update_xaxes(showgrid=False)
         starts = period_starts(days)
-        names = [pd.Timestamp(d).strftime("%a %d %b") for d in days]
-        self.fig.update_xaxes(tickvals=days, ticktext=names, tickangle=-60)
+        dates = period_labels(days)
 
-        for i in range(1, len(days)):
-            if starts[days[i]] != starts[days[i - 1]]:
-                self.fig.add_vline(x=i - 0.5, line_color=MUTED, line_width=2)
+        for first in dict.fromkeys(starts[d] for d in days):
+            mine = [d for d in days if starts[d] == first]
+            name = (o.get("periods") or {}).get(mine[0]) or dates[first]
+            self.fig.add_annotation(
+                x=mine[len(mine) // 2],
+                y=1,
+                yref="paper",
+                yanchor="bottom",
+                text=f"<b>{name}</b>",
+                showarrow=False,
+                font_size=12,
+            )
+
+        self.after(margin_t=40)
 
 
 class DaysTab(ArmTab):
@@ -103,6 +149,7 @@ class DaysTab(ArmTab):
                 "arm_list": [],
                 "runs": pd.DataFrame(),
                 "days": pd.DataFrame(),
+                "periods": {},
             }
 
         return {
@@ -111,6 +158,7 @@ class DaysTab(ArmTab):
             "arm_list": found.arms,
             "runs": found.runs,
             "days": found.days,
+            "periods": dict(found.periods),
         }
 
     def empty(self, data: dict[str, Any]) -> bool:
@@ -129,7 +177,9 @@ class DaysTab(ArmTab):
             )
             return
 
-        found = Comparison(data["arm_list"], data["runs"], data["days"])
+        found = Comparison(
+            data["arm_list"], data["runs"], data["days"], data["periods"]
+        )
         present = set(data["days"].indicator)
         worlds = found.worlds()
 
@@ -143,8 +193,9 @@ class DaysTab(ArmTab):
 
         with section(
             "Each day",
-            "A row per arm, a column per evaluation day (a line between two periods); "
-            "a cell is the mean over the arm's seeds. Click one to inspect that day.",
+            "A row per arm, a column per evaluation day (a gap between two periods, "
+            "each named above its days); a cell is the mean over the arm's seeds. "
+            "Click one to inspect that day.",
             "calendar_view_month",
         ):
             # Controls: indicator | show
@@ -185,8 +236,9 @@ class DaysTab(ArmTab):
 
                     chart = DayGrid(
                         rows=list(table.index),
-                        columns=list(table.columns),
-                        cells=table.to_numpy(float),
+                        days=[str(d) for d in table.columns],
+                        numbers=table.to_numpy(float),
+                        periods=data["periods"],
                         title=titled(indicator.value),
                         centred=centred,
                     ).show()
@@ -212,9 +264,9 @@ class DaysTab(ArmTab):
         if not points:
             return
 
-        arm, day = points[0].get("y"), points[0].get("x")
+        arm, day = points[0].get("y"), str(points[0].get("x"))
 
-        if arm not in {a.name for a in found.arms}:
+        if arm not in {a.name for a in found.arms} or day.startswith(GAP):
             return
 
         self.selection.run = found.median_run(arm)
