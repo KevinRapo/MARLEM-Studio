@@ -348,7 +348,7 @@ def _period_scores(
     and loss charge (the references are programs on energy). ``vti_after_fees`` is the
     same with the policy's ``team_money``, after fees, in the numerator and the same
     references: the difference is what the fees and the loss charge take off, in
-    shares of the gap. Without ``energy_money`` in ``out`` the VTI is on ``team_money``.
+    shares of the gap. The references' own rows stay NaN: they define the scale. Without ``energy_money`` in ``out`` the VTI is on ``team_money``.
     PI: the share of participants whose money over the period beats their own non-P2P
     money (``own.bill``, after the fees ``alone_days`` charges it). EI: how evenly the
     gains over their own non-P2P money are shared (``equality``)."""
@@ -382,6 +382,9 @@ def _period_scores(
 
     scores["pi"] = pi.stack().reindex(at).to_numpy()
     scores["ei"] = ei.stack().reindex(at).to_numpy()
+    # The references are the scale's 0 and 1, not scores (as in ``_day_scores``)
+    reference = out.index.get_level_values("policy").isin([CEILING, NON_P2P])
+    scores.loc[reference] = np.nan
 
     return scores
 

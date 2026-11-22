@@ -379,14 +379,17 @@ def _check_references(totals: pd.DataFrame) -> None:
 
 def _vti(totals: pd.DataFrame, money: str) -> pd.Series:
     """``money`` against each run's own references, before fees (``indicators.py``):
-    (money - non_p2p) / (ceiling - non_p2p), on the energy money of the references."""
+    (money - non_p2p) / (ceiling - non_p2p), on the energy money of the references.
+    The references themselves have none: they are the scale's 0 and 1, not scores."""
     by = [k for k in totals.index.names if k != "policy"]
     refs = totals["energy_money"].unstack("policy")
     floor = refs[NON_P2P].rename("floor")
     gap = (refs[CEILING] - refs[NON_P2P]).rename("gap")
     joined = totals[[money]].join(floor, on=by).join(gap, on=by)
+    vti = (joined[money] - joined.floor) / joined.gap
+    reference = totals.index.get_level_values("policy").isin([CEILING, NON_P2P])
 
-    return (joined[money] - joined.floor) / joined.gap
+    return vti.where(~reference)
 
 
 # --------------------------------------------------------------------------------------

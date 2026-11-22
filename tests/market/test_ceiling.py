@@ -190,7 +190,9 @@ def test_vti_and_pi_over_the_period():
     assert scores.vti[("trained", "d1")] == pytest.approx((-1.1 + 1.3) / 3.0)
     assert scores.vti[("trained", "d2")] == scores.vti[("trained", "d1")]  # per period
     assert scores.vti[("net_position", "d1")] == pytest.approx((-1.5 + 1.3) / 3.0)
-    assert scores.vti[(POLICY, "d1")] == 1.0 and scores.vti[(indicators.NON_P2P, "d1")] == 0
+    # The references define the scale (0 and 1): no score of their own
+    assert np.isnan(scores.vti[(POLICY, "d1")])
+    assert np.isnan(scores.vti[(indicators.NON_P2P, "d1")])
     # P1 beats its -0.3 on its own with 0; P2's -1.1 does not beat -1.0.
     assert scores.pi[("trained", "d1")] == 0.5
     assert scores.pi[("net_position", "d1")] == 0.0  # equal is not better
@@ -230,8 +232,8 @@ def test_vti_on_energy_money_and_after_fees():
     assert scores.vti[("trained", "d1")] - scores.vti_after_fees[("trained", "d1")] == (
         pytest.approx(0.2 / reach)
     )
-    assert scores.vti[(POLICY, "d1")] == 1.0 and np.isnan(scores.vti_after_fees[(POLICY, "d1")])
-    assert scores.vti[(indicators.NON_P2P, "d1")] == 0.0
+    assert np.isnan(scores.vti[(POLICY, "d1")])
+    assert np.isnan(scores.vti_after_fees[(indicators.NON_P2P, "d1")])
 
 
 def test_the_per_day_scores_are_on_energy_money_too():
