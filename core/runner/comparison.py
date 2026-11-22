@@ -19,7 +19,8 @@ may be compared between them (RP-7q, ``SETTING_CLASSES``):
 A **comparison** puts arms side by side on the same evaluation days:
 
     Arm(name, runs, content)         one arm: its name, runs (``RunRef``), settings
-    arms_by_content(refs)            the runs grouped into arms by their settings
+    arms_by_content(refs)            the runs that trained, grouped into arms by their
+                                     settings
     differences(arms)                what the arms differ in, setting by setting
     Comparison.load(arms)            read the runs, total each over its days, check
     comparison.runs                  a row per arm, seed and policy: the totals
@@ -228,10 +229,17 @@ def arms_by_content(refs: Sequence[RunRef]) -> list[Arm]:
     """``refs`` grouped into arms by what they ran (``run_content``), in the order of
     their first run. An arm is named by its runs' variant names and paradigm (the
     algorithm first when there are several); two arms that would share a name add
-    their experiments."""
+    their experiments.
+
+    A run that never trained (no ``metrics.csv``: stopped before its first progress
+    report) is in no arm: it has nothing to show, and left in, it would take a seed
+    from the run that replaced it. A run still training is in its arm."""
     groups: dict[str, list] = {}
 
     for result in results.load_runs(refs):
+        if not result.has("metrics"):
+            continue
+
         content = run_content(result)
         key = json.dumps(content, sort_keys=True)
         groups.setdefault(key, [content, []])[1].append(result)

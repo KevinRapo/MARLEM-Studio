@@ -277,8 +277,11 @@ def test_the_median_run_and_the_values_per_day():
 # --------------------------------------------------------------------------------------
 # Arms by what the runs ran (RP-7q)
 # --------------------------------------------------------------------------------------
-def saved_run(experiment, seed, variant=None, lr=1e-3, prices="p", algorithm="ppo"):
-    """A run as the reader gives it, with the files ``run_content`` reads."""
+def saved_run(
+    experiment, seed, variant=None, lr=1e-3, prices="p", algorithm="ppo", trained=True
+):
+    """A run as the reader gives it, with the files ``run_content`` reads; one that
+    has not ``trained`` has no ``metrics`` table."""
     ref = RunRef(
         "t",
         experiment,
@@ -303,7 +306,15 @@ def saved_run(experiment, seed, variant=None, lr=1e-3, prices="p", algorithm="pp
         },
         "scenario.json": {"name": experiment, "dso": {"prices": prices}},
     }
-    return SimpleNamespace(ref=ref, key=ref.key, settings=settings, files=files)
+    tables = {"metrics"} if trained else set()
+
+    return SimpleNamespace(
+        ref=ref,
+        key=ref.key,
+        settings=settings,
+        files=files,
+        has=lambda name: name in tables,
+    )
 
 
 @pytest.fixture()
@@ -351,6 +362,20 @@ def test_runs_that_ran_the_same_are_one_arm_whatever_their_names(runs_saved):
     found = {a.name: len(a.runs) for a in comparison.arms_by_content(refs)}
 
     assert found == {"lr1e3 / lr1e3_again dtde": 3, "slow dtde": 1}
+
+
+def test_a_run_that_never_trained_is_in_no_arm(runs_saved):
+    # The old run of seed 0, stopped before training, and the run that replaced it
+    # in another experiment, with the same settings: one arm, seed 0 once.
+    refs = runs_saved(
+        saved_run("old", 0, "x", trained=False),
+        saved_run("new", 0, "x"),
+        saved_run("new", 1, "x"),
+    )
+    (arm,) = comparison.arms_by_content(refs)
+
+    assert [r.experiment for r in arm.runs] == ["new", "new"]
+    assert arm.name == "x dtde"
 
 
 def test_one_name_for_two_contents_is_two_arms_told_apart_by_experiment(runs_saved):

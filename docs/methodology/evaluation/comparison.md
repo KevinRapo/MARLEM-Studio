@@ -62,6 +62,11 @@ gives two arms (named with their experiments). An arm is named by its runs' vari
 names and paradigm, the algorithm first when there are several. A run saved without its
 arm's experiment (older runs) is told apart by its variant's name.
 
+A run that never trained (no `metrics.csv`: stopped before its first progress report) is
+in no arm. Re-running an experiment's runs under a new experiment would otherwise put
+both the stopped run and its replacement in one arm, with their seed twice. A run still
+training is in its arm, so its validation curve shows while it trains.
+
 ```text
 ticked runs ──group──► arms ──total over days──► a number per run (seed)
                                                      │

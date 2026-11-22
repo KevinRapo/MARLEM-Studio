@@ -291,6 +291,7 @@ async def test_an_arm_chip_ticks_and_unticks_all_its_runs(tmp_path):
         folder.mkdir(parents=True)
         record = {"algorithm": "ppo", "paradigm": paradigm, "seed": seed}
         (folder / "run.json").write_text(json.dumps(record), encoding="utf-8")
+        (folder / "metrics.csv").write_text("env_steps\n100\n", encoding="utf-8")
 
     found: dict = {}
     service = ResultsService({"local": tmp_path})
