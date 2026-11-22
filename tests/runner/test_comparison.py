@@ -54,8 +54,7 @@ def test_a_run_is_summed_over_its_days_and_its_vti_is_a_ratio_of_sums():
     assert totals.loc["trained", "days"] == 2
     assert totals.loc["trained", "vti"] == pytest.approx(0.6)
     assert totals.loc["trained", "vti_after_fees"] == pytest.approx(0.5)
-    assert np.isnan(totals.loc["ceiling", "vti"])  # the scale's 1, not a score
-    assert np.isnan(totals.loc["non_p2p", "vti"])  # the scale's 0
+    assert totals.loc["ceiling", "vti"] == pytest.approx(1.0)
 
 
 def test_money_a_reference_does_not_have_stays_undefined_not_zero():
@@ -63,6 +62,8 @@ def test_money_a_reference_does_not_have_stays_undefined_not_zero():
 
     assert np.isnan(totals.loc["ceiling", "team_money"])
     assert np.isnan(totals.loc["ceiling", "vti_after_fees"])
+    assert totals.loc["non_p2p", "vti"] == pytest.approx(0.0)
+    assert np.isnan(totals.loc["non_p2p", "vti_after_fees"])
 
 
 def test_the_vti_is_given_per_period():
