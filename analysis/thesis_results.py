@@ -6,6 +6,10 @@
                                                       primary; lr3e4, the secondary) cut
                                                       at its budget: per run, per arm,
                                                       paired differences
+    python analysis/thesis_results.py community <set> the other headline indicators
+                                                      (participation, equality,
+                                                      self-sufficiency, peak-to-average,
+                                                      gain over the rule) per arm
 
 ``select`` reads the synced ``base_step2`` runs' validation tables
 (``results.validation_scores``), prints each rate's mean curve of the validation VTI
@@ -34,6 +38,7 @@ sys.path.insert(0, str(ROOT))
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
+from core.market import indicators  # noqa: E402
 from core.runner import comparison, results  # noqa: E402
 
 RATES = {"lr3e4": 3e-4, "lr1e3": 1e-3}
@@ -259,6 +264,170 @@ def score(name: str) -> None:
     print(paired.round(3).to_string())
 
 
+# --------------------------------------------------------------------------------------
+# The other headline indicators (thesis tab:indicators), pooled over the 28 test days
+# --------------------------------------------------------------------------------------
+COMMUNITY = [
+    "participation",
+    "equality",
+    "self_sufficiency",
+    "peak_to_average",
+    "gain_over_rule",
+]
+
+
+def _technical(use: pd.Series, made: pd.Series) -> dict:
+    """Self-sufficiency and peak-to-average of the community's net consumption
+    n_t = use_t - made_t over every test step (``indicators._technical``, pooled over
+    the test days instead of per day or week)."""
+    net = use - made
+
+    return {
+        "self_sufficiency": 1.0 - net.clip(lower=0.0).sum() / use.sum(),
+        "peak_to_average": net.abs().max() / net.abs().mean(),
+    }
+
+
+def _reference_flows(result: results.RunResult) -> dict[str, dict]:
+    """The ceiling's and ``non_p2p``'s community flows, from the same programs the
+    references solve (``ceiling._ceiling``, ``ceiling._alone``), without the power flow:
+    self-sufficiency and peak-to-average only."""
+    from core.market.ceiling import _periods, optimise
+
+    folder = result.ref.folder
+    scenario = results._scenario(folder)
+    daily = results._daily(folder)
+    hours = float(scenario.get("grid", {}).get("step_hours", 1.0))
+    agent_steps = result.table("heldout_agent_steps")
+    steps = result.table("heldout_steps")
+    flows = {"ceiling": ([], []), "non_p2p": ([], [])}
+
+    for days, part, prices, stores in _periods(agent_steps, steps, scenario, daily):
+        at = pd.MultiIndex.from_frame(part[["_d", "step"]].drop_duplicates())
+        gen = part.groupby(["_d", "step"]).generation_kwh.sum().reindex(at)
+        dem = part.groupby(["_d", "step"]).demand_kwh.sum().reindex(at)
+        fit, util = prices.feed_in_tariff.to_numpy(), prices.utility_price.to_numpy()
+        plan = optimise(
+            (gen - dem).to_numpy(), fit, util, list(stores.values()), hours,
+            keep_end=not daily,
+        )
+        flows["ceiling"][0].append(dem.to_numpy() + plan.charge.sum(axis=1).to_numpy())
+        flows["ceiling"][1].append(gen.to_numpy() + plan.discharge.sum(axis=1).to_numpy())
+        charge = np.zeros(len(at))
+        discharge = np.zeros(len(at))
+
+        for agent, own in part.groupby("agent", sort=False):
+            if agent not in stores:
+                continue
+
+            own_at = pd.MultiIndex.from_frame(own[["_d", "step"]])
+            mine = optimise(
+                (own.generation_kwh - own.demand_kwh).to_numpy(),
+                prices.feed_in_tariff.reindex(own_at).to_numpy(),
+                prices.utility_price.reindex(own_at).to_numpy(),
+                [stores[agent]],
+                hours,
+                keep_end=not daily,
+            )
+            place = at.get_indexer(own_at)
+            charge[place] += mine.charge.iloc[:, 0].to_numpy()
+            discharge[place] += mine.discharge.iloc[:, 0].to_numpy()
+
+        flows["non_p2p"][0].append(dem.to_numpy() + charge)
+        flows["non_p2p"][1].append(gen.to_numpy() + discharge)
+
+    return {
+        policy: _technical(pd.Series(np.concatenate(use)), pd.Series(np.concatenate(made)))
+        for policy, (use, made) in flows.items()
+    }
+
+
+def _run_community(result: results.RunResult) -> list[dict]:
+    """One run's indicators over its test days, a row per policy. Participation and
+    equality on each participant's gain x_i: its money after fees summed over the test
+    days, minus its ``non_p2p`` money after fees over the same days (the ``x_i`` of
+    tab:indicators; ``indicators._period_scores`` does the same per test week)."""
+    agents = result.table("heldout_agents")
+    agent_steps = result.table("heldout_agent_steps")
+    alone = results.non_p2p_of(result)
+    own = alone.groupby("agent").bill.sum()
+    filled = agent_steps.fillna({"charge_kwh": 0.0, "discharge_kwh": 0.0})
+    filled = filled.assign(
+        use=filled.demand_kwh + filled.charge_kwh,
+        made=filled.generation_kwh + filled.discharge_kwh,
+    )
+    rows = []
+
+    for policy, part in agents.groupby("policy", sort=False):
+        gain = part.groupby("agent").bill.sum()
+        gain = gain - own.reindex(gain.index)
+        step = filled[filled.policy == policy].groupby(["day", "step"])[["use", "made"]]
+        step = step.sum()
+        rows.append(
+            {
+                "policy": policy,
+                "participation": float((gain > 0).mean()),
+                "equality": indicators.equality(gain.to_numpy()),
+                "worst_gain": float(gain.min()),
+                **_technical(step.use, step.made),
+            }
+        )
+
+    for policy, found in _reference_flows(result).items():
+        rows.append({"policy": policy, **found})
+
+    seed = result.settings["seed"]
+
+    return [{"key": result.key, "seed": seed, **row} for row in rows]
+
+
+def community(name: str) -> None:
+    """The set ``name``'s arms on the other headline indicators, pooled over the test
+    days -> ``out/thesis_community_<set>.csv`` (a row per arm and policy: the mean over
+    seeds, with a 95 % bootstrap interval for the trained policy) and
+    ``out/thesis_community_runs_<set>.csv`` (a row per run and policy)."""
+    found = compared(name)
+    money = found.runs.pivot_table(index=["arm", "seed"], columns="policy",
+                                   values="team_money")
+    rows = []
+
+    for arm in found.arms:
+        for result in results.load_runs(arm.runs):
+            for row in _run_community(result):
+                rows.append({"arm": arm.name, **row})
+
+    runs = pd.DataFrame(rows)
+    rule = runs.set_index(["arm", "seed"]).index.map(money["net_position"])
+    mine = [
+        money.at[(a, s), p] if p in money else np.nan
+        for a, s, p in zip(runs.arm, runs.seed, runs.policy)
+    ]
+    runs["gain_over_rule"] = np.asarray(mine, dtype=float) - np.asarray(rule, dtype=float)
+    OUT.mkdir(exist_ok=True)
+    runs.to_csv(OUT / f"thesis_community_runs_{name}.csv", index=False)
+    shown = COMMUNITY + ["worst_gain"]
+    arms = []
+
+    for (arm, policy), part in runs.groupby(["arm", "policy"], sort=False):
+        part = part.sort_values("seed")
+        row = {"arm": arm, "policy": policy, "seeds": len(part)}
+
+        for column in shown:
+            values = part[column].to_numpy(dtype=float)
+            row[column] = np.nanmean(values) if not np.isnan(values).all() else np.nan
+
+            if policy == indicators.TRAINED and not np.isnan(values).any():
+                row[f"{column}_low"], row[f"{column}_high"] = comparison.bootstrap(values)
+
+        arms.append(row)
+
+    arms = pd.DataFrame(arms)
+    arms.to_csv(OUT / f"thesis_community_{name}.csv", index=False)
+    pd.set_option("display.width", 250)
+    pd.set_option("display.max_columns", 40)
+    print(arms[["arm", "policy", *shown]].round(3).to_string())
+
+
 def curves(name: str) -> None:
     """Each arm's validation curve (mean VTI after fees over the validation days at
     every evaluation point), per seed -> ``out/thesis_curves_<set>.csv``. A learning
@@ -295,5 +464,7 @@ if __name__ == "__main__":
         select()
     elif sys.argv[1] == "curves":
         curves(sys.argv[2])
+    elif sys.argv[1] == "community":
+        community(sys.argv[2])
     else:
         score(sys.argv[2])
