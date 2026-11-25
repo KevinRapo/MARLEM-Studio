@@ -33,9 +33,10 @@ references) and writes ``out/input_ablation_vti.csv``, ``_money.csv`` (per seed 
 condition), ``_actions.csv`` (the action changes) and ``_inputs.csv`` (each replaced
 input as the actor sees it, scaled).
 
-Result (22 Nov 2026): kpi_mean 0.500 against 0.501 unmodified (per seed −0.055 to
-+0.036), although about 11 % of the agent-steps change side; kpi_shuffled −0.063 and
-market_mean −0.223, in every seed.
+Result (22 Nov 2026), the VTI after fees: kpi_mean 0.500 against 0.501 unmodified
+(change per seed −0.055 to +0.036), although about 11 % of the agent-steps change
+side; the change from unmodified is −0.063 on average for kpi_shuffled and −0.223 for
+market_mean (−0.17 to −0.25 per seed), negative in every seed.
 """
 
 from __future__ import annotations
