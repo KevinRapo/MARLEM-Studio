@@ -4,9 +4,9 @@ reader's tables on as they are, and reads again after ``refresh``."""
 
 from __future__ import annotations
 
-from core.runner import results
+from core.evaluation import results
 from studio.adapters.results_service import ResultsService
-from tests.runner.test_results import make_run, where  # noqa: F401 (the fixture)
+from tests.evaluation.test_results import make_run, where  # noqa: F401 (the fixture)
 
 
 def test_the_tables_are_the_readers(where):  # noqa: F811

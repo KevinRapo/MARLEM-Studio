@@ -64,9 +64,10 @@ from typing import Mapping, Optional, Sequence
 import numpy as np
 import pandas as pd
 
+from core.evaluation import results
+from core.evaluation.results import RunRef
 from core.market.indicators import CEILING, NON_P2P, TRAINED
-from core.runner import registry, results
-from core.runner.results import RunRef
+from core.runner import registry
 
 BOOTSTRAPS = 10_000
 # How a run's day values become one number

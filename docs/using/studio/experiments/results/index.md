@@ -44,7 +44,7 @@ configuration, its runs differing only in the seed. Runs are grouped by what the
 their saved settings, not by their experiment or variant names; what two arms differ in
 decides what compares between them. Both are explained in
 [How runs are compared](../../../../methodology/evaluation/comparison.md), and come
-from [`comparison.py`](../../../../../core/runner/comparison.py), which a notebook calls
+from [`comparison.py`](../../../../../core/evaluation/comparison.py), which a notebook calls
 the same way.
 
 | Section | Shows | Page |
@@ -59,4 +59,4 @@ money. Charts along an axis have a *Hover* control: all series at the pointer in
 label, or only the nearest one.
 
 The notebook [`results.ipynb`](../../../../../notebooks/runner/results.ipynb) reads the
-same tables through [`core/runner/results.py`](../../../../../core/runner/results.py).
+same tables through [`core/evaluation/results.py`](../../../../../core/evaluation/results.py).

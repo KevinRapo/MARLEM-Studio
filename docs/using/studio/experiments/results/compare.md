@@ -3,7 +3,7 @@
 **Which configuration is better, and by how much?** The section that opens first. The
 ticked runs as arms ([Arms](index.md#arms)), each over its seeds, on the same evaluation
 days. Drawn by [`compare.py`](../../../../../studio/pages/results/compare.py) from
-[`Comparison`](../../../../../core/runner/comparison.py).
+[`Comparison`](../../../../../core/evaluation/comparison.py).
 
 ```text
 Compare

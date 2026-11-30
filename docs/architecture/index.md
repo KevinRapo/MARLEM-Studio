@@ -31,6 +31,9 @@ marlem-v2/
 │  ├─ runner/                      experiments: start, watch, stop, sync
 │  │  ├─ spec.py
 │  │  └─ …
+│  ├─ evaluation/                  finished runs: read, compared over seeds
+│  │  ├─ results.py
+│  │  └─ …
 │  ├─ settings.py                  this machine's settings (.env)
 │  └─ …                            files.py, env_defaults.py, rl_defaults.py
 ├─ studio/                         the NiceGUI interface
@@ -45,7 +48,7 @@ marlem-v2/
 │  ├─ experiments/                 experiment specs: which runs to train (JSON)
 │  └─ scenarios/                   saved scenarios (JSON)
 ├─ notebooks/                      market/, rl/, runner/; they call core/ only
-├─ tests/                          market/, rl/, runner/, studio/
+├─ tests/                          market/, rl/, runner/, evaluation/, studio/
 ├─ hpc/                            where experiments run (targets.toml), the cluster jobs
 ├─ docs/                           this documentation (Markdown)
 ├─ docs_site/                      builds the website from docs/
@@ -78,6 +81,7 @@ flowchart TB
     direction TB
     c0["shared helpers"]:::code ~~~ c1["config/"]:::code ~~~ c2["grid/"]:::code ~~~ c3["market/"]:::code
     c3 ~~~ c4["env/"]:::code ~~~ c5["rl/"]:::code ~~~ c6["runner/"]:::code
+    c6 ~~~ c7["evaluation/"]:::code
   end
 
   click c0 href "#shared-helpers" _self
@@ -87,6 +91,7 @@ flowchart TB
   click c4 href "packages/env/" _self
   click c5 href "packages/rl/" _self
   click c6 href "packages/runner/" _self
+  click c7 href "packages/evaluation/" _self
   click f1 href "around/#config-settings-and-data" _self
   click f2 href "around/#config-settings-and-data" _self
   click f3 href "around/#config-settings-and-data" _self
@@ -110,7 +115,8 @@ Green holds code, blue holds data and settings. Click a folder to open its page.
 | `core/market/` | The MARLEM market: participants, DSO, clearing, fees, reputation, signals | [Market](packages/market.md) |
 | `core/env/` | The market as a multi-agent RL environment: actions, observations, rewards | [Environment](packages/env.md) |
 | `core/rl/` | The learning layer: PPO in three paradigms on RLlib | [RL](packages/rl.md) |
-| `core/runner/` | Experiments: starting, watching and reading runs, here or on a cluster | [Runner](packages/runner.md) |
+| `core/runner/` | Experiments: starting and watching runs, here or on a cluster | [Runner](packages/runner.md) |
+| `core/evaluation/` | Finished runs: their tables read, arms compared over seeds, the probe runs' scores | [Evaluation](packages/evaluation.md) |
 | `studio/` | The NiceGUI interface | [Studio](packages/studio.md) |
 | `config/`, `notebooks/`, `tests/`, the rest | Data and settings, notebooks, tests, cluster helpers, docs | [Around the code](around.md) |
 
@@ -123,10 +129,14 @@ An arrow means "imports"; only the main imports are drawn.
 flowchart LR
   ui["studio/pages/<br/>components/"]:::code --> ad["studio/adapters/"]:::code
   nb["notebooks/"]:::code --> runner
+  nb --> evaluation
   nb --> rl
   nb --> market
   ad --> runner["core/runner/"]:::code
+  ad --> evaluation["core/evaluation/"]:::code
   ad --> market["core/market/"]:::code
+  evaluation --> runner
+  evaluation --> market
   runner --> env["core/env/"]:::code
   runner --> rl["core/rl/"]:::code
   env --> market
@@ -136,7 +146,7 @@ flowchart LR
   classDef data fill:#dbeafe,stroke:#1d4ed8,color:#111
 ```
 
-Four rules keep the layers apart:
+Five rules keep the layers apart:
 
 - **`core/` never imports `studio/` or `notebooks/`.** Anything that looks wrong in
   the Studio can be reproduced in a notebook, which tells a core problem from a UI
@@ -145,6 +155,9 @@ Four rules keep the layers apart:
   the RL probes test the learner alone.
 - **`core/runner/` is the one place that knows both** the environment and the
   learner, and it loads them only inside a training job.
+- **`core/evaluation/` only reads what the runner wrote.** It imports the runner and
+  the market's scoring, never the environment or the learner, and the runner never
+  imports it.
 - **`core/grid/` is the only place that imports pandapower and SimBench.** It hands
   out plain records, never pandapower objects.
 

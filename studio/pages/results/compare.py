@@ -2,11 +2,12 @@
 
 The section opened first. The ticked runs are grouped into arms (an arm: one version,
 its runs differing only in the seed) and compared on their evaluation days by the
-core (``core/runner/comparison.py``): a row per arm with the mean over its seeds and a
-95 % interval, each seed's value on demand, the difference from any arm chosen as the
-reference (seed by seed, or against a policy it played such as ``net_position``),
-the references (``ceiling``, ``net_position``, ``non_p2p``) only when asked for. Under
-it one indicator per seed, who gains per participant and what the arms differ in.
+core (``core/evaluation/comparison.py``): a row per arm with the mean over its seeds
+and a 95 % interval, each seed's value on demand, the difference from any arm chosen
+as the reference (seed by seed, or against a policy it played such as
+``net_position``), the references (``ceiling``, ``net_position``, ``non_p2p``) only
+when asked for. Under it one indicator per seed, who gains per participant and what
+the arms differ in.
 
 Runs that cannot be compared (other evaluation days, mixed budgets, a run without
 its evaluation, ...) are not compared: the section says which and why.
@@ -20,8 +21,8 @@ import numpy as np
 import pandas as pd
 from nicegui import ui
 
+from core.evaluation.comparison import Comparison, ComparisonError, bootstrap
 from core.market.indicators import INDICATORS
-from core.runner.comparison import Comparison, ComparisonError, bootstrap
 from studio.components.cards import section
 from studio.components.charts import Chart
 from studio.components.memory import remember

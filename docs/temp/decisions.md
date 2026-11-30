@@ -31,7 +31,7 @@ Energy left in a battery at midnight is **worth nothing**: every day, in trainin
 
 **Evidence.** Discussion of 17 Nov 2026 (the thesis's base configuration); `tests/market/test_ceiling.py::test_daily_references_play_each_day_on_its_own_and_may_empty_the_battery`, `tests/runner/test_runner.py::test_test_periods_leave_training_and_carry_only_when_asked`
 
-**Implemented in.** [`ceiling.py`](../../core/market/ceiling.py) (`daily`, `day_references(keep_end)`), [`results._references`](../../core/runner/results.py) (reads `heldout_carry` from the run's `experiment.json`; a run saved before the field carried), [`spec.py`](../../core/runner/spec.py) (`heldout_carry`, `heldout_options`)
+**Implemented in.** [`ceiling.py`](../../core/market/ceiling.py) (`daily`, `day_references(keep_end)`), [`results._references`](../../core/evaluation/results.py) (reads `heldout_carry` from the run's `experiment.json`; a run saved before the field carried), [`spec.py`](../../core/runner/spec.py) (`heldout_carry`, `heldout_options`)
 
 ### MP-1e: Energy no trade covers is settled at retail
 
@@ -336,7 +336,7 @@ PPO's training settings: learning rate 3e-4, batch 500 environment steps, miniba
 
 **Evidence.** The thesis's experiment design (17 Nov 2026), reviewed with Codex ([discussion](../discussions/2026-11-17-experiment-plan-review.md))
 
-**Implemented in.** [`spec.py`](../../core/runner/spec.py) (`validation_periods`), [`train.py`](../../core/rl/train.py) (`validation`), [`results.validation_scores`](../../core/runner/results.py); `config/experiments/base_step2.json`
+**Implemented in.** [`spec.py`](../../core/runner/spec.py) (`validation_periods`), [`train.py`](../../core/rl/train.py) (`validation`), [`results.validation_scores`](../../core/evaluation/results.py); `config/experiments/base_step2.json`
 
 ### RP-7n: The VTI two ways: on energy money and after fees
 
@@ -360,4 +360,4 @@ The references run on the market's own **power flow**, and the non-P2P reference
 
 **Evidence.** Without batteries the non-P2P reference reproduces the market with nobody ordering to the cent, in fees, loss charge, losses and bills (`tests/market/test_reference_flows.py`); the references use the evaluation's days, participants and battery start states, and the batteries end at least as full as they started where the evaluation lets them end anywhere
 
-**Implemented in.** [`ceiling.py`](../../core/market/ceiling.py), `LocalEnergyMarket.assess_outcomes`, [`results.py`](../../core/runner/results.py) (`_references`); [The ceiling](../methodology/evaluation/index.md#the-ceiling)
+**Implemented in.** [`ceiling.py`](../../core/market/ceiling.py), `LocalEnergyMarket.assess_outcomes`, [`results.py`](../../core/evaluation/results.py) (`_references`); [The ceiling](../methodology/evaluation/index.md#the-ceiling)

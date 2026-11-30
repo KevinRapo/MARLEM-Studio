@@ -230,6 +230,7 @@ nav:
           - Environment: architecture/packages/env.md
           - RL: architecture/packages/rl.md
           - Runner: architecture/packages/runner.md
+          - Evaluation: architecture/packages/evaluation.md
           - Studio: architecture/packages/studio.md
       - Development:
           - Adding an option: architecture/development/options.md

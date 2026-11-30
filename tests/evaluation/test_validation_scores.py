@@ -5,7 +5,7 @@ import json
 import pandas as pd
 import pytest
 
-from core.runner.results import validation_scores
+from core.evaluation.results import validation_scores
 
 
 def test_the_validation_vti_divides_sums_over_days_against_each_days_references(

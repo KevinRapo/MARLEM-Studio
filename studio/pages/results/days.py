@@ -16,8 +16,8 @@ import numpy as np
 import pandas as pd
 from nicegui import ui
 
+from core.evaluation.comparison import Comparison, ComparisonError
 from core.market.indicators import INDICATORS
-from core.runner.comparison import Comparison, ComparisonError
 from studio.components.cards import section
 from studio.components.memory import remember
 from studio.components.tables import data_table

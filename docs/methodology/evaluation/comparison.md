@@ -2,7 +2,7 @@
 
 How the Studio's Results page and the notebooks put runs side by side: what a run is
 made of, how runs become **arms**, what is computed, and which comparisons are refused.
-The code is [`comparison.py`](../../../core/runner/comparison.py); the page is
+The code is [`comparison.py`](../../../core/evaluation/comparison.py); the page is
 [Results](../../using/studio/experiments/results/index.md); why it is laid out this way:
 the [Results page plan](../../temp/results-plan.md) (RP-7p).
 
@@ -47,7 +47,7 @@ scenario and the budget evaluated, not the variant's name.
 
 Runs are grouped into arms by **what they ran, not by what they are called**: two runs
 are in one arm when their settings are the same, whatever their experiment or variant
-name ([`run_content`](../../../core/runner/comparison.py)). A run's settings are read
+name ([`run_content`](../../../core/evaluation/comparison.py)). A run's settings are read
 from its own folder:
 
 | From | Settings |

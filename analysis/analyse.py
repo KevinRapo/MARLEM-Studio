@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT))
 import pandas as pd  # noqa: E402
 
 import core.market.ceiling as ceiling  # noqa: E402
-from core.runner import results  # noqa: E402
+from core.evaluation import results  # noqa: E402
 
 # --------------------------------------------------------------------------------------
 # What is summed, what is the maximum, and what is printed

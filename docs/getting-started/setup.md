@@ -113,11 +113,11 @@ Every key is listed in the [HPC setup](hpc-setup.md#this-machines-settings-env).
 
 | Folder | Holds |
 |---|---|
-| `core/` | Everything that computes. `grid/` (SimBench, power flow), `market/`, `env/` (the market as an RL environment), `rl/` (PPO), `runner/` (experiments, results) |
+| `core/` | Everything that computes. `grid/` (SimBench, power flow), `market/`, `env/` (the market as an RL environment), `rl/` (PPO), `runner/` (experiments), `evaluation/` (their results) |
 | `config/` | `scenarios/` (a network, day, participants, market settings), `experiments/` (training runs), `data/` (price files) |
 | `studio/` | The Studio. It shows what `core/` computes |
 | `notebooks/` | Validation and analysis, calling `core/` |
-| `tests/` | `market/`, `rl/`, `runner/`, `studio/` |
+| `tests/` | `market/`, `rl/`, `runner/`, `evaluation/`, `studio/` |
 | `runs/` | Every training run and its results. Created on the first run; not committed |
 | `docs/` | These pages |
 

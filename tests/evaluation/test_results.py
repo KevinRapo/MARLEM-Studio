@@ -1,4 +1,4 @@
-"""The results reader (``core/runner/results.py``) over hand-written run folders: no
+"""The results reader (``core/evaluation/results.py``) over hand-written run folders: no
 training, no cluster. Two seeds of one configuration on this PC, one run in a
 cluster's mirror, and an older run with only its means."""
 
@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from core.runner import results
+from core.evaluation import results
 
 DAYS = ["2016-07-01", "2016-07-02"]
 

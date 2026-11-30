@@ -5,7 +5,7 @@ A thin wrapper over two parts of the core:
 - the market probes (``core/market/probes.py``), played once
   and kept until played again (about 10 s, most of it the first power flow);
 - the RL probes' runs: for the runs of ``ResultsService``, which probe each is and
-  what it scored (``core/runner/probe_runs.py``, which does not load Ray).
+  what it scored (``core/evaluation/probe_runs.py``, which does not load Ray).
 
 The pages call it through ``run.io_bound``.
 """
@@ -19,7 +19,7 @@ import pandas as pd
 
 from core.market import probes
 from core.market.probes import ProbeRun
-from core.runner.probe_runs import ProbeRunInfo, read_probe_run
+from core.evaluation.probe_runs import ProbeRunInfo, read_probe_run
 from studio.adapters.results_service import ResultsService
 
 

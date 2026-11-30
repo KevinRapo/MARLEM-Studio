@@ -46,7 +46,8 @@ document$.subscribe(() => { MathJax.typesetPromise && MathJax.typesetPromise() }
 # package (documented recursively: subpackages become subsections) or a module.
 API_SECTIONS = [
     # In the order data flows: the scenario, the network, the market on it, the
-    # environment and the learner on top, the runner around them, then the Studio.
+    # environment and the learner on top, the runner around them, the evaluation of
+    # what it wrote, then the Studio.
     # The last field is the section's page under Architecture.
     ("Config: the scenario", "config", ["core.config"], "packages/config.md"),
     ("Grid: SimBench networks", "grid", ["core.grid"], "packages/grid.md"),
@@ -54,6 +55,7 @@ API_SECTIONS = [
     ("Environment: market to RL", "env", ["core.env"], "packages/env.md"),
     ("RL: the learning layer", "rl", ["core.rl"], "packages/rl.md"),
     ("Runner: local and Slurm experiments", "runner", ["core.runner"], "packages/runner.md"),
+    ("Evaluation: reading finished runs", "evaluation", ["core.evaluation"], "packages/evaluation.md"),
     ("Studio: pages, components, adapters", "studio", ["studio"], "packages/studio.md"),
     (
         "Shared helpers",

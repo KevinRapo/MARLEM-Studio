@@ -20,7 +20,7 @@ flowchart LR
   layout --> state
   components --> adapters["adapters/"]:::code
   state --> adapters
-  adapters --> core["core/config/ · grid/<br/>market/ · runner/"]:::code
+  adapters --> core["core/config/ · grid/ · market/<br/>runner/ · evaluation/"]:::code
   pages -.-> core
   components -.-> core
 

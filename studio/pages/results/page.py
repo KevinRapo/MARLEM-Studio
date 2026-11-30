@@ -7,8 +7,8 @@
     Inspect   what exactly happened? one run, a day at a time
 
 The runs are those of this PC and of each cluster's mirror, read from their
-folders (``core/runner/results.py``, the notebook ``notebooks/runner/results.ipynb``
-reads the same); an arm is grouped and compared by ``core/runner/comparison.py``.
+folders (``core/evaluation/results.py``, the notebook ``notebooks/runner/results.ipynb``
+reads the same); an arm is grouped and compared by ``core/evaluation/comparison.py``.
 Only the open tab is built. With *Live* on, at once and then
 every 30 s, each cluster is asked which of its experiments have runs queued or
 running, and the mirror of each is brought up to date (``Target.follow``: only
@@ -27,7 +27,7 @@ import time
 
 from nicegui import run, ui
 
-from core.runner.results import LOCAL
+from core.evaluation.results import LOCAL
 from studio.adapters.results_service import ResultsService
 from studio.adapters.run_service import RunService
 from studio.components.cards import fill, placeholder

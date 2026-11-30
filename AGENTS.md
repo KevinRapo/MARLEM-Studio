@@ -28,13 +28,16 @@ core/        the MARLEM functionality: everything a notebook can call
   rl/          the RL layer (paradigms on RLlib), with envs/ (the probe
                environments) and scripts/ (the probe check)
   runner/      experiments: start, watch, stop and sync training runs
+  evaluation/  finished runs: their tables read, arms compared over seeds, the RL
+               probe runs' scores (the Results page, notebooks and analysis/ read
+               runs through it)
   settings.py  this machine's settings (.env)
 config/      experiments/: experiment specs (JSON, tracked), which runs to train;
              scenarios/: saved scenarios (JSON, the Studio's format)
 notebooks/   call core/ only: market/, rl/, runner/
 analysis/    working scripts that compare synced runs (the experiment diary's tables;
              README.md); trial, not yet decided whether it stays
-tests/       market/, rl/, runner/
+tests/       market/, rl/, runner/, evaluation/, studio/
 studio/      the NiceGUI Studio: pages/ and components/ on top of adapters/
 docs/        the documentation (Markdown); docs_site/ builds the website from it
 hpc/         targets.toml: where experiments run (local, TalTech); the Jupyter job
@@ -78,6 +81,8 @@ core/  <-  studio/adapters/  <-  studio/pages/, studio/components/
   - `env` imports the market, never `rl`.
   - `runner` is the one place that knows both `env` and `rl`, and imports them
     only inside a job, so reading status stays fast. Neither imports the runner.
+  - `evaluation` only reads what the runner wrote: it imports `runner` and the
+    market's scoring, never `env` or `rl`, and the runner never imports it.
   - `settings.py` imports nothing from the project, so anything may use it.
 - **`notebooks/`** import `core/` only. They find the repository root from wherever
   they run and write runs to `<root>/runs/`.

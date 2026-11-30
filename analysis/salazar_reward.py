@@ -41,7 +41,7 @@ sys.path.insert(0, str(ROOT))
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from core.runner import results  # noqa: E402
+from core.evaluation import results  # noqa: E402
 
 # The runs, cut at the budget (analysis/heldout_at.py), as in analysis/thesis_results.py
 ARMS = {

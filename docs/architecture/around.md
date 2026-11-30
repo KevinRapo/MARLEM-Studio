@@ -31,7 +31,8 @@ checks and how long it takes: [Validation](../methodology/validation/index.md).
 |---|---|
 | [`tests/market/`](../../tests/market/) | The market, the environment, the grid methods, the signals, the market probes |
 | [`tests/rl/`](../../tests/rl/) | The probe environments, the paradigms' structure, mixed actions, same seed same run, evaluation tables |
-| [`tests/runner/`](../../tests/runner/) | Specs, run states, targets, SLURM and SSH without a cluster, results and indicators |
+| [`tests/runner/`](../../tests/runner/) | Specs, run states, targets, SLURM and SSH without a cluster, the Studio's run and results services |
+| [`tests/evaluation/`](../../tests/evaluation/) | Reading run folders, arms compared over seeds, validation scores, probe runs |
 | [`tests/studio/`](../../tests/studio/) | Charts and pages, driven by a simulated user |
 
 ## Everything else

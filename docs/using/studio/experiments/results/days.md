@@ -2,7 +2,7 @@
 
 **Where does an arm win or lose?** The one place for values per evaluation day. Drawn
 by [`days.py`](../../../../../studio/pages/results/days.py) from
-[`Comparison.per_day`](../../../../../core/runner/comparison.py).
+[`Comparison.per_day`](../../../../../core/evaluation/comparison.py).
 
 ```text
 Days

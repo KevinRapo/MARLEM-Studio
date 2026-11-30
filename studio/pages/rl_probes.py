@@ -6,7 +6,7 @@ probe and its result. For the ticked probe runs, a summary (probe × paradigm, e
 run's result: PASS or FAIL with its worst error over its tolerance, or 8b's share
 of coordinating pairs), then one probe run at a time: what the probe tests, its
 setup, the exact answer, what a correct learner shows, the market feature it
-stands for (``core/runner/probe_runs.py``), and its checks (``checks.csv``:
+stands for (``core/evaluation/probe_runs.py``), and its checks (``checks.csv``:
 expected against what the trained networks give). A run is scored by
 ``probe_check.score_to_file``. How any run's learner behaved is on Results →
 Learning.
@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from nicegui import ui
 
-from core.runner.probe_runs import ProbeRunInfo
+from core.evaluation.probe_runs import ProbeRunInfo
 from studio.adapters.results_service import ResultsService
 from studio.adapters.validation_service import ValidationService
 from studio.components.cards import fill, key_values, placeholder, section

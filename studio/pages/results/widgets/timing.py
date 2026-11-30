@@ -1,7 +1,7 @@
-"""Results → Learning → Timing: where a run's time goes. From ``metrics.csv`` (RLlib's
-timers per progress report, ``core/runner/results.iteration_timing``) and ``run.json``
-(the run's stages, ``core/runner/results.run_timings``): one training call split into
-sampling in the env runners, the sampling overhead, the learner update and the rest;
+"""Results → Learning → Timing: where a run's time goes. From ``metrics.csv``
+(RLlib's timers per progress report, ``core/evaluation/results.iteration_timing``) and
+``run.json`` (the run's stages, ``core/evaluation/results.run_timings``): one training
+call split into sampling in the env runners, the sampling overhead, the learner update and the rest;
 each timer over training, run against run; the throughput; and each run's total time
 by stage. RLlib's timers are smoothed means, so a call's parts are close, not exact.
 """

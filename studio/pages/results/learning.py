@@ -11,7 +11,7 @@ each seed. On the training days: the training return next to the periodic evalua
 (on seeds training did not use), in return or money, with the baselines of step 0; the
 action parts of an arm (its seeds' mean) or a run over training, over the agents and
 agent by agent; what training cost (``comparison.costs``). Collapsed under them, the
-diagnostics: from ``metrics.csv`` (``core/runner/results.
+diagnostics: from ``metrics.csv`` (``core/evaluation/results.
 learner_metrics``), for any environment, per module the policy and value losses, the
 critic's explained variance, the entropy, the KL of each update and the gradient norm
 against the run's clip; and the Timing panel (``timing.py``), where the time goes.
@@ -26,7 +26,7 @@ import numpy as np
 import pandas as pd
 from nicegui import run, ui
 
-from core.runner.results import RunResult
+from core.evaluation.results import RunResult
 from studio.components.cards import placeholder, section
 from studio.components.charts import SeriesChart
 from studio.components.memory import remember

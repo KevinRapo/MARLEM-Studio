@@ -29,7 +29,7 @@ validation curves is on the training days: it says whether training is healthy, 
 whether the policy is good, which is [Compare](compare.md).
 
 Source of the diagnostics: `metrics.csv`, read by `learner_metrics` in
-[`results.py`](../../../../../core/runner/results.py), drawn by
+[`results.py`](../../../../../core/evaluation/results.py), drawn by
 [`learning.py`](../../../../../studio/pages/results/learning.py). Nothing here is specific to
 the market. The diagnostics have two panels: **Learner**, described below, and **Timing**
 (last section), drawn by [`timing.py`](../../../../../studio/pages/results/widgets/timing.py), whose

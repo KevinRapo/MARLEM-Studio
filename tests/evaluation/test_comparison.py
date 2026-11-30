@@ -1,4 +1,4 @@
-"""The comparison of arms (core/runner/comparison.py, RP-7p): how a run is totalled
+"""The comparison of arms (core/evaluation/comparison.py, RP-7p): how a run is totalled
 over its days, and every refusal."""
 
 from pathlib import Path
@@ -8,9 +8,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from core.runner import comparison
-from core.runner.comparison import Arm, Comparison, ComparisonError, run_totals
-from core.runner.results import RunRef
+from core.evaluation import comparison
+from core.evaluation.comparison import Arm, Comparison, ComparisonError, run_totals
+from core.evaluation.results import RunRef
 
 DAYS = ("2016-02-15", "2016-02-16")
 # A day's energy money per policy (the ceiling the most, non_p2p the least)

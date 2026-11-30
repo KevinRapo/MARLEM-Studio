@@ -9,7 +9,7 @@ import sys
 
 import pandas as pd
 
-from core.runner import probe_runs
+from core.evaluation import probe_runs
 from core.rl.scripts.probe_check import PROBES
 from studio.adapters.results_service import ResultsService
 from studio.adapters.validation_service import ValidationService
@@ -22,7 +22,7 @@ def test_every_probe_is_described_under_its_own_name():
 
 def test_the_studio_reads_it_without_loading_ray():
     code = (
-        "import sys; import core.runner.probe_runs; "
+        "import sys; import core.evaluation.probe_runs; "
         "import studio.adapters.validation_service; print('ray' in sys.modules)"
     )
     found = subprocess.run(

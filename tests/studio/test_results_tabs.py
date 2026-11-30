@@ -8,8 +8,8 @@ import pandas as pd
 import pytest
 from nicegui.testing import user_simulation
 
+from core.evaluation import results
 from core.grid.contract import BranchView, BusView, TopologyView
-from core.runner import results
 from studio.adapters.results_service import ResultsService
 from studio.pages.results.common import Selection
 from studio.pages.results.compare import CompareTab
@@ -17,7 +17,7 @@ from studio.pages.results.days import DaysTab
 from studio.pages.results.learning import LearningTab
 from studio.pages.results.inspect import InspectTab
 from studio.pages.results.widgets.steps import StepView
-from tests.runner.test_results import where  # noqa: F401 (the fixture)
+from tests.evaluation.test_results import where  # noqa: F401 (the fixture)
 
 TABS = (CompareTab, LearningTab, DaysTab, InspectTab)
 

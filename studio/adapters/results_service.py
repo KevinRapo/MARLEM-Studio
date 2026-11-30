@@ -1,6 +1,6 @@
 """ResultsService: what the Results page reads about runs.
 
-A thin wrapper over ``core/runner/results.py``: the runs of this PC and of each
+A thin wrapper over ``core/evaluation/results.py``: the runs of this PC and of each
 cluster's mirror (filled by Sync results on the Runs page, or kept up to date by
 the Results page's live view), found once and kept until ``refresh``, and the
 reader's tables for the runs the page names by their key
@@ -17,8 +17,8 @@ from typing import Optional
 
 import pandas as pd
 
-from core.runner import comparison as arms, results
-from core.runner.results import LEARNER_GROUPS, RunResult
+from core.evaluation import comparison as arms, results
+from core.evaluation.results import LEARNER_GROUPS, RunResult
 
 
 class ResultsService:
@@ -114,7 +114,7 @@ class ResultsService:
     def differing_settings(self, keys: list[str]) -> list[str]:
         return results.differing_settings([r.settings for r in self.results(keys)])
 
-    # --- Arms: the runs grouped by what they ran (core/runner/comparison.py) -------
+    # --- Arms: the runs grouped by what they ran (core/evaluation/comparison.py) -----
     def arms(self, keys: list[str]) -> list[arms.Arm]:
         """The runs ``keys`` grouped into arms by their settings."""
         return arms.arms_by_content([r.ref for r in self.results(keys)])

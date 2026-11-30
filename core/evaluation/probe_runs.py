@@ -1,7 +1,7 @@
 """The RL probe runs: what each probe is, and what a probe run scored.
 
-Plain data and file reading, next to the runner's other readers, so the Studio (the
-Validate → RL probes page) reads it without loading Ray: everything under
+Plain data and file reading, next to the other readers of run folders, so the Studio
+(the Validate → RL probes page) reads it without loading Ray: everything under
 ``core/rl/`` imports Ray and torch. The probes themselves are in
 ``core/rl/envs/probes.py``, their procedure in ``core/rl/scripts/probe_check.py``,
 the prose in ``docs/methodology/validation/probes.md``.

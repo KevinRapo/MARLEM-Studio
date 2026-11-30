@@ -23,7 +23,7 @@ changes:
 ``runs/input_ablation/checkpoints/<run>/`` (8.4 MB each). The run records are the
 mirror's ``<experiment>_at1920000`` folders. It writes
 ``runs/input_ablation/<condition>/<run>`` (the records and the held-out tables, so
-``core.runner.results`` reads each condition as an experiment), and per run the
+``core.evaluation.results`` reads each condition as an experiment), and per run the
 unmodified inputs (``inputs_<run>.npz``) and how far each change moves the actions
 (``actions_<run>.json``).
 
@@ -57,7 +57,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from core.env.market_env import KPI_OBS, MARKET_OBS, PUBLIC_OBS  # noqa: E402
-from core.runner import comparison, results  # noqa: E402
+from core.evaluation import comparison, results  # noqa: E402
 from core.runner.spec import runs_root  # noqa: E402
 
 STEPS = 1_920_000

@@ -38,8 +38,8 @@ sys.path.insert(0, str(ROOT))
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
+from core.evaluation import comparison, results  # noqa: E402
 from core.market import indicators  # noqa: E402
-from core.runner import comparison, results  # noqa: E402
 
 RATES = {"lr3e4": 3e-4, "lr1e3": 1e-3}
 RISE = 0.01  # RP-6d: "rises by less than 0.01 ..."
@@ -179,7 +179,7 @@ def select() -> None:
 
 
 # --------------------------------------------------------------------------------------
-# The arms on the test weeks: through the core's comparison (core/runner/comparison.py)
+# The arms on the test weeks: through core/evaluation/comparison.py
 # --------------------------------------------------------------------------------------
 SHOWN = [
     "vti_after_fees",
