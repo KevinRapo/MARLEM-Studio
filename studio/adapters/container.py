@@ -36,7 +36,7 @@ class Services:
         grid: Network catalog.
         profiles: SimBench profiles of networks and the catalogue.
         scenario: The scenario being edited.
-        market: The market built from it, stepped by the Step page.
+        market: The market built from it, stepped by the Market page's Step tab.
         runs: The training experiments on this PC and on a cluster, and starting
             them (the Runs page).
         results: The finished runs, to compare (the Results page).

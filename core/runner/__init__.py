@@ -1,4 +1,5 @@
-"""The runner: start, inspect, stop and sync local or Slurm experiments.
+"""The runner: start, inspect, stop and sync local or Slurm experiments, and read
+their results.
 
 The one place that knows both ``core.env`` (the market as an environment) and
 ``core.rl`` (the training); both are imported only when a job trains, so reading
@@ -16,6 +17,12 @@ the Studio or the Claude session.
     remote.py     the cluster over SSH from another machine (``Remote``); import it
                   where it is used, it loads asyncssh
     __main__.py   ``python -m core.runner start | status | stop | sync | check``
+
+Reading results (nothing here starts a run or connects to a cluster):
+
+    results.py     the runs' saved tables (``find_runs``, ``load_runs``, ``RunResult``)
+    comparison.py  arms of runs compared on the same evaluation days (``Comparison``)
+    probe_runs.py  the RL probe runs: what each probe is and what it scored
 """
 
 from core.runner import targets

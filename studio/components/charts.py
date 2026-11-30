@@ -618,7 +618,7 @@ class TradedChart(SeriesChart):
     """A day's energy traded per step, stacked: peer to peer (with its stage-1 part,
     the partner preferences, apart when known) and with the DSO; the peer price on the
     right, no point in a step without peer trades. The Market page's day and the
-    Results page's Market tab.
+    Results page's Inspect tab.
 
     Options: ``x`` (the steps), ``p2p`` and ``dso`` (kWh per step), ``price``,
     ``stage1`` (kWh per step, part of ``p2p``; or None), ``compared`` (another run's

@@ -1,9 +1,9 @@
 """The Studio plays the same market as the core: the reference scenario
 (``config/scenarios/validate_market.json``, the market notebooks' scenario),
-read the way the Studio reads it and stepped the way the Step page steps it, gives
-the same day as ``LocalEnergyMarket`` called directly.
+read the way the Studio reads it and stepped the way the Market page's Step tab steps
+it, gives the same day as ``LocalEnergyMarket`` called directly.
 
-    python -m pytest tests            # or: python tests/test_studio_matches_core.py
+    python -m pytest tests            # or: python tests/market/test_studio_matches_core.py
 """
 
 from __future__ import annotations

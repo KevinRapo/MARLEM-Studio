@@ -279,7 +279,7 @@ def _open(scenario: Scenario, source: str, path: Optional[Path] = None) -> None:
     """Make ``scenario`` the Studio's, on every page, and start the pages again."""
     s = services()
     s.scenario.open(scenario, source, path)
-    s.market.clear()  # the Step page's market was built from the old scenario
+    s.market.clear()  # the Step tab's market was built from the old scenario
     s.runs.play_active()
     ui.notify(f"Opened {source}: {_summary(scenario)}")
     ui.navigate.reload()
@@ -294,8 +294,8 @@ def _open_dialog() -> None:
         ui.label(
             "Replaces the active scenario on every page: network, day, participants, "
             "market and DSO. The file itself is not changed: edits stay in the active "
-            "scenario, marked unsaved. The Step page starts again from the opened "
-            "scenario."
+            "scenario, marked unsaved. The Market page's Step tab starts again from "
+            "the opened scenario."
         ).classes("mls-card-caption")
         files = s.files()
 

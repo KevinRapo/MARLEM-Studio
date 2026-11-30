@@ -1,6 +1,6 @@
-"""One run's test days step by step, shared by the Market and Grid tabs: which run, day
-and policy, optionally a second run drawn dotted over it, and the charts the tab asks
-for (``heldout_steps.csv``, ``heldout_agent_steps.csv``).
+"""One run's test days step by step, in the Inspect tab: which run, day and policy,
+optionally a second run drawn dotted over it, and the charts the tab asks for
+(``heldout_steps.csv``, ``heldout_agent_steps.csv``).
 """
 
 from __future__ import annotations

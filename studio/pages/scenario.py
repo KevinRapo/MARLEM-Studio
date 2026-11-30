@@ -49,8 +49,8 @@ def page() -> None:
         "Scenario",
         "Build the scenario here, or open a file and change it: the network and the "
         "day, the participants, the market and the DSO. Changes are saved at once; the "
-        "Step page builds the market from them (press Reset there to play with new "
-        "settings).",
+        "Market page's Step tab builds the market from them (press Reset there to play "
+        "with new settings).",
     ):
         # Top card, full width: the scenario's name and saving it as a file
         with section(
@@ -302,11 +302,11 @@ def _save_as() -> None:
 
 
 # --------------------------------------------------------------------------------------
-# Grid settings: day, step length, background, limits, grid method
+# Grid settings: day, step length, background, limits, scaling
 # --------------------------------------------------------------------------------------
 def _grid_settings(on_change=None) -> None:
-    """Day, step length, background, limits and grid method, saved on every change;
-    then ``on_change()``, if given."""
+    """Day, step length, background, limits and scaling factors, saved on every
+    change; then ``on_change()``, if given."""
     s = services()
     g = s.scenario.current().grid
 

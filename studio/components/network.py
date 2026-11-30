@@ -1,4 +1,4 @@
-"""Network building blocks shared by the Grid and Inspect pages.
+"""Network building blocks shared by the Inspect and Scenario pages.
 
 Each block builds its own controls and fills itself through the services; pages
 only place the blocks and connect them (e.g. "when the picker changes, load the

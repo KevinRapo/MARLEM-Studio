@@ -1,4 +1,5 @@
-"""MarketService: the market built from the scenario, stepped by the Step page.
+"""MarketService: the market built from the scenario, stepped by the Market page's
+Step tab.
 
 The only place that builds and holds the ``LocalEnergyMarket``. The Studio asks it to
 build the market from the current scenario and to step it; pages read the manager's

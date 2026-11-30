@@ -1,4 +1,4 @@
-"""The network replay of the Grid tab: one run's test day on its network, a step at a
+"""The network replay of the Inspect tab: one run's test day on its network, a step at a
 time, with a slider and a play button (``heldout_grid.csv.gz`` and
 ``heldout_trades.csv.gz``).
 """

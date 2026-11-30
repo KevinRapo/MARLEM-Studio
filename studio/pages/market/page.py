@@ -3,9 +3,9 @@
 Step (``step.py``): play the scenario's market one clearing stage at a time and
 watch the network. Baseline (``baseline.py``): the scenario played with the bidding
 rule over a window of days, before learning, with an optional sweep of a scaling
-factor. Probes (``probes.py``): tiny scripted cases whose outcome is known by hand,
-played on both grid methods. Each tab's content is in its own file
-in this folder; this file only puts them side by side.
+factor. Probes (``probes.py``): tiny scripted cases whose outcome is known by hand.
+Each tab's content is in its own file in this folder; this file only puts them side
+by side.
 """
 
 from __future__ import annotations

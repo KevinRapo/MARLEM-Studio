@@ -1,6 +1,6 @@
-"""What the Market tab shows of the trades (``heldout_trades.csv.gz``, the peer ones): a
-box per run or version of the trades' size and of their price's place in the band, and
-who traded with whom in one run, as a matrix.
+"""What the Inspect tab shows of the trades (``heldout_trades.csv.gz``, the peer
+ones): a box per run or version of the trades' size and of their price's place in the
+band, and who traded with whom in one run, as a matrix.
 """
 
 from __future__ import annotations
