@@ -141,10 +141,10 @@ That happened on 19 October: a nine-run experiment with `max_parallel: 9`,
 `num_env_runners: 3` and 6 CPUs per run put all nine tasks on green31 (54 of 78
 CPUs). Four failed in their first minute; five ran.
 
-On `short`, a task can also land on blackwell1, amp or ada (128–512 hardware
-threads). Far more tasks fit there by CPU, so the thread limit decides alone. With
-`resources.node` all of an experiment's runs go to that one node: on blackwell1,
-`max_parallel` is the only guard.
+On `short`, a task can also land on amp or ada (128–256 hardware threads, and
+blackwell1's 512 until November 2026). Far more tasks fit there by CPU, so the thread
+limit decides alone. With `resources.node` all of an experiment's runs go to that one
+node: on a large node, `max_parallel` is the only guard.
 
 ### Sizing an experiment
 
@@ -195,7 +195,7 @@ experiment:
 | `resources.cpus` | 4 | SLURM CPUs per run; creates no extra samplers |
 | `resources.mem_gb` | 4 | Memory per run (not per CPU) |
 | `resources.minutes` | 120 | Wall time per run, evaluation and saving included |
-| `resources.node` | null | One node by name (`"blackwell1"`, `"green24"`); null: any node of the partition |
+| `resources.node` | null | One node by name (`"green5"`, `"amp1"`); null: any node of the partition |
 | `torch_threads` | 1 | `torch.set_num_threads` in each run |
 | `num_env_runners` | 0 | Remote sampling processes per run; zero samples locally |
 | `ray_thread_caps` | true | Ray's thread pools at one thread each ([why](#capping-rays-thread-pools)) |
@@ -204,10 +204,11 @@ At the defaults three runs take 12 CPUs and 12 GB. On this PC `resources` is
 ignored (no reservation, no time limit); `max_parallel`, `torch_threads` and
 `num_env_runners` apply.
 On the cluster the runner takes the first partition in `targets.toml` whose limit
-allows `minutes`: `short` up to 240, then `common` up to 11,520; longer is refused.
-With `node`, only the partitions that contain that node count: `blackwell1` is only
-in `short`, so its runs must fit in 240 minutes. All runs of the experiment then
-wait for that one node.
+allows `minutes`: `short` up to 240, then `common` and `green-ib` up to 11,520;
+longer is refused. With `node`, only the partitions that contain that node count:
+green4–7 are in `short` and `green-ib`, so a long run pinned there goes to
+`green-ib`. All runs of the experiment then wait for that one node. Which node is in
+which partition: [the cluster](performance.md#the-cluster).
 
 The target's `check` lists the cluster's nodes and their partitions (`sinfo`, in
 the report's `nodes`), and a check with an experiment refuses one the cluster

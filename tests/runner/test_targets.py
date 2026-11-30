@@ -85,6 +85,7 @@ def test_the_repository_targets_file():
     assert [(p["name"], p["max_minutes"]) for p in cluster["partitions"]] == [
         ("short", 240),
         ("common", 11520),
+        ("green-ib", 11520),
     ]
 
 

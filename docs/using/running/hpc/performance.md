@@ -5,16 +5,40 @@ runner's settings that follow from it are in [resources](resources.md).
 
 ## The cluster
 
-| Nodes | Count | Per node | Partitions |
-|---|---|---|---|
-| green | 28 | 40 cores (80 threads, 78 for SLURM), 95 GB | `short`, `common`, `long` |
-| blackwell1 | 1 | 256 cores (512 threads, AMD EPYC 9755), 1 TB | `short` (and `mig-test`, not used here) |
-| ada | 2 | 64 cores, 1.5 TB, 2 × L40 48 GB | `gpu`, `short` |
-| amp, amp2 | 2 | 128 cores, 1–2 TB, 8 × A100 | `gpu`, `short` |
+As `sinfo` and `scontrol show partition` gave it on 30 November 2026. TalTech's
+[overview](https://docs.hpc.taltech.ee/) lists the partitions and node types, but not
+which green node is in which partition, nor `mig-test`; its hardware and GPU pages say
+they are out of date.
 
-- Partitions: `short` up to 4 h, `common` 8 days, `long` 22 days, `gpu` 5 days.
-  `short` can land on any node type; `-p common` is green only, `-w blackwell1`
-  asks for that node. `sinfo` shows what is free.
+| Nodes | Per node | Partitions |
+|---|---|---|
+| green1–3, green31–32 | Xeon Gold 6148 (Skylake): 40 cores, 80 threads (78 for SLURM), 95 GB | `short` |
+| green4–7 | the same, with InfiniBand | `short`, `green-ib` |
+| green8–18 | the same, with InfiniBand | `short`, `common`, `green-ib` |
+| green19–24 | the same | `short`, `common` |
+| green28–30 | the same, with InfiniBand | `short`, `common`, `long` |
+| ada1–2 | 64 cores (128 threads), 1.5 TB, 2 × L40 48 GB | `short`; ada1 also `gpu` |
+| amp1–2 | 128 cores (256 threads), 1–2 TB, 8 × A100 | `short`, `gpu` |
+| blackwell1 | 256 cores (512 threads, EPYC 9755), 1 TB, 2 × RTX 6000 | `mig-test` only, drained since 26 November 2026 |
+
+| Partition | Limit | What it is | For our runs |
+|---|---|---|---|
+| `short` (default) | 4 h | Every node but blackwell1; before `gpu` in priority | Test runs and runs under 4 h |
+| `common` | 8 days | green8–24, green28–30 | Runs over 4 h |
+| `green-ib` | 8 days | green4–18, joined by InfiniBand, a fast network that only jobs spanning several nodes use | A long run pinned to green4–7, which no other long partition has |
+| `long` | 22 days | green28–30 | Not needed: the longest run so far took about 14 h |
+| `gpu` | 5 days | ada1, amp1–2 | Not used: PPO here runs on CPUs ([below](#gpu-against-cpu)), and a GPU hour costs 0.62 EUR |
+| `mig-test` | 4 h | blackwell1 with its GPUs split into slices (MIG), at most one GPU per job | Not usable: blackwell1 left `short` in November 2026 and is drained |
+
+- **How the runner chooses** ([targets.toml](../../../../hpc/targets.toml), which lists
+  `short`, `common`, `green-ib` in that order): the first partition whose limit allows
+  `resources.minutes`; with `resources.node`, only the partitions that hold that node.
+  So a run that is not pinned never goes to `green-ib`.
+- Every partition is open to every account. A job that asks for nothing gets 10 min
+  and 1 GB per thread; the runner always asks.
+- `sinfo` shows each node's state: `idle` and `mixed` take jobs, `drained` and `down`
+  do not. The target's check (`python -m core.runner check --target taltech`) lists
+  the nodes and their partitions too.
 - SLURM counts hyper-threads: `-c 78` is 39 physical cores.
 - **4096 processes and threads per user per node** (`ulimit -u`, checked again on
   5 November). This limits parallel training before cores or memory do
@@ -104,9 +128,9 @@ $$
 A CTDE run of 1.2M steps at 13 participants: 3.2 h × 10 CPUs ≈ 0.26 EUR; nine runs
 ≈ 2 EUR.
 
-- **Money is not the limit; wall clock is.** blackwell1 is only in `short` (4 h):
-  about 1.4M steps of CTDE at 13 participants, fewer with more participants or
-  smaller batches. Longer runs go to `common` (green nodes, about 2.2–3 × slower per
+- **Money is not the limit; wall clock is.** `short` allows 4 h: on blackwell1,
+  while it was in `short`, about 1.4M steps of CTDE at 13 participants, fewer with
+  more participants or smaller batches. Longer runs go to `common` (green nodes, about 2.2–3 × slower per
   run, [below](#blackwell1-against-a-green-node)).
 - **No intermediate checkpoints.** [train.py](../../../../core/rl/train.py) saves only at
   the end, and a restarted run starts from scratch: a run killed by its time limit
@@ -134,8 +158,8 @@ Both jobs at the same time, 4 CPUs each.
 - The market and power flow take about 10 s on blackwell1 and 24–32 s on green
   (about 3 ×).
 - TalTech bills per core-hour at the same price on every node, so a run on
-  blackwell1 costs about half as much. It is only in `short` (4 h), and it is one
-  node: choose it with `resources.node` ([resources](resources.md#what-a-run-gets)).
+  blackwell1 cost about half as much. It was only in `short` (4 h), and it is now out
+  of reach ([the cluster](#the-cluster)).
 
 ### GPU against CPU
 
