@@ -10,7 +10,7 @@
 
 | Part | What it is | Example: loss allocation |
 |---|---|---|
-| **Contract** | A base class whose methods every option implements | [`LossAllocation`](../../../../core/grid/losses.py): `shares(net, losses)` |
+| **Contract** | A base class whose methods every option implements | [`LossAllocation`](../../../core/grid/losses.py): `shares(net, losses)` |
 | **Registry** | A dict from the option's name to its class | `LOSS_ALLOCATIONS = {"bcdla": ..., "pro_rata": ...}` |
 | **Builder** | Turns the name into an instance, refusing an unknown name with the list of known ones | `build_loss_allocation(name)` |
 | **Setting** | The scenario or `env_config` field that names the option | `dso.losses` |
@@ -24,12 +24,12 @@ test covers it.
 
 | Choice | Setting | Registry and contract | Options now | Test for every option |
 |---|---|---|---|---|
-| Who pays the network's losses | `dso.losses` ([Configuration](../../../using/running/config.md#dso)) | `LOSS_ALLOCATIONS`, `LossAllocation` in [losses.py](../../../../core/grid/losses.py) | `bcdla`, `pro_rata`; and `"trades"`, [P1]'s eq. 18 per trade, which needs no rule | [test_losses.py](../../../../tests/market/test_losses.py) |
-| The reward | `env_config.reward` ([Configuration](../../../using/running/config.md#env_config)) | `REWARDS`, `Reward` in [reward.py](../../../../core/env/reward.py) | `bill`, `salazar` | `test_every_reward_pays_every_agent` in [test_market_env.py](../../../../tests/market/test_market_env.py) |
-| What the agents see | `env_config.observation` | `OBSERVATIONS` in [market_env.py](../../../../core/env/market_env.py): a tuple of signal names; the signals in [signals.py](../../../../core/market/signals.py) | `paper`, `pruned` | `test_every_observation_set_names_known_signals` |
+| Who pays the network's losses | `dso.losses` ([Configuration](../../using/running/config.md#dso)) | `LOSS_ALLOCATIONS`, `LossAllocation` in [losses.py](../../../core/grid/losses.py) | `bcdla`, `pro_rata`; and `"trades"`, [P1]'s eq. 18 per trade, which needs no rule | [test_losses.py](../../../tests/market/test_losses.py) |
+| The reward | `env_config.reward` ([Configuration](../../using/running/config.md#env_config)) | `REWARDS`, `Reward` in [reward.py](../../../core/env/reward.py) | `bill`, `salazar` | `test_every_reward_pays_every_agent` in [test_market_env.py](../../../tests/market/test_market_env.py) |
+| What the agents see | `env_config.observation` | `OBSERVATIONS` in [market_env.py](../../../core/env/market_env.py): a tuple of signal names; the signals in [signals.py](../../../core/market/signals.py) | `paper`, `pruned` | `test_every_observation_set_names_known_signals` |
 
 The reward's and the observation's names are also listed in
-[env_defaults.py](../../../../core/env_defaults.py) (`REWARD_NAMES`,
+[env_defaults.py](../../../core/env_defaults.py) (`REWARD_NAMES`,
 `OBSERVATION_NAMES`): the runner checks an experiment against them without loading
 Ray, and a test fails when the two lists differ.
 

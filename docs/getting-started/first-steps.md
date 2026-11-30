@@ -114,7 +114,7 @@ Python.
 |---|---|
 | Understand what the model computes | [Methodology](../methodology/index.md), starting at [the market step](../methodology/market/step.md) |
 | Know what the original MARLEM states, and what was wrong with it | [Original MARLEM](../original/methodology.md) and the [issue register](../original/issues/register.md) |
-| Find or change code | [Architecture](../methodology/architecture/index.md) and [the full cycle](../methodology/full-cycle.md) |
+| Find or change code | [Architecture](../architecture/index.md) and [the full cycle](../methodology/full-cycle.md) |
 | Know how the tool was checked | [Validation](../methodology/validation/index.md) |
 | Run many experiments on the cluster | [HPC](../using/running/hpc/index.md) |
 | Look up a term | [Glossary](glossary.md) |

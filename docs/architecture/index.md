@@ -2,7 +2,7 @@
 
 > How the code is organised, in three levels: this page (the folders and the rules
 > between them), one page per package (its modules and how they connect), and the
-> [API Reference](../../api/index.md) (one page per module: its classes and
+> [API Reference](../api/index.md) (one page per module: its classes and
 > functions, from the docstrings).
 
 ## The folders
@@ -155,11 +155,11 @@ network, and the power flow reads the grid settings.
 
 Four modules directly in `core/`, which any layer may use. Each is light on purpose:
 importing them loads neither Ray nor the market
-([API](../../api/helpers/index.md)).
+([API](../api/helpers/index.md)).
 
 | Module | What it is |
 |---|---|
-| [`settings`](../../api/helpers/settings.md) | This machine's settings (cluster account, SSH host, folders), from the environment or `.env` |
-| [`files`](../../api/helpers/files.md) | Atomic file and JSON writes, shared by training and the runner |
-| [`env_defaults`](../../api/helpers/env_defaults.md) | The environment's settings and their defaults, for the runner without loading RLlib |
-| [`rl_defaults`](../../api/helpers/rl_defaults.md) | PPO's and the network's default settings, so an experiment can be written out in full without loading Ray |
+| [`settings`](../api/helpers/settings.md) | This machine's settings (cluster account, SSH host, folders), from the environment or `.env` |
+| [`files`](../api/helpers/files.md) | Atomic file and JSON writes, shared by training and the runner |
+| [`env_defaults`](../api/helpers/env_defaults.md) | The environment's settings and their defaults, for the runner without loading RLlib |
+| [`rl_defaults`](../api/helpers/rl_defaults.md) | PPO's and the network's default settings, so an experiment can be written out in full without loading Ray |

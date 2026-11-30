@@ -186,19 +186,6 @@ nav:
       - Validation:
           - methodology/validation/index.md
           - The RL probes: methodology/validation/probes.md
-      - Architecture:
-          - methodology/architecture/index.md
-          - Packages:
-              - Config: methodology/architecture/packages/config.md
-              - Grid: methodology/architecture/packages/grid.md
-              - Market: methodology/architecture/packages/market.md
-              - Environment: methodology/architecture/packages/env.md
-              - RL: methodology/architecture/packages/rl.md
-              - Runner: methodology/architecture/packages/runner.md
-              - Studio: methodology/architecture/packages/studio.md
-          - Development:
-              - Adding an option: methodology/architecture/development/options.md
-          - Around the code: methodology/architecture/around.md
   - Using it:
       - Current settings and limitations: using/current-state.md
       - Data:
@@ -233,6 +220,20 @@ nav:
                   - Days: using/studio/experiments/results/days.md
                   - Inspect: using/studio/experiments/results/inspect.md
           - Settings: using/studio/settings.md
+  # The code: the folders, one page per package, how to extend it.
+  - Architecture:
+      - architecture/index.md
+      - Packages:
+          - Config: architecture/packages/config.md
+          - Grid: architecture/packages/grid.md
+          - Market: architecture/packages/market.md
+          - Environment: architecture/packages/env.md
+          - RL: architecture/packages/rl.md
+          - Runner: architecture/packages/runner.md
+          - Studio: architecture/packages/studio.md
+      - Development:
+          - Adding an option: architecture/development/options.md
+      - Around the code: architecture/around.md
   - Experiments:
       - experiments/index.md
       - Thesis experiments:

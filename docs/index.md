@@ -27,7 +27,7 @@ the learning method are theirs. This version:
 | Install it and run it once | [Setup](getting-started/setup.md), then [First steps](getting-started/first-steps.md) |
 | Understand what the model computes | [Methodology](methodology/index.md): the market step, tariffs, environment and learning |
 | Know what the original MARLEM states, and what was wrong with its release | [Original MARLEM](original/methodology.md) and its [issue register](original/issues/register.md) |
-| Find or change code | [Architecture](methodology/architecture/index.md) and [the full cycle](methodology/full-cycle.md) |
+| Find or change code | [Architecture](architecture/index.md) and [the full cycle](methodology/full-cycle.md) |
 | Trust a result | [Validation](methodology/validation/index.md): every check on the market and the learner |
 | Configure and run experiments, here or on the cluster | [Using it](using/studio/index.md) |
 | Look up a term | [Glossary](getting-started/glossary.md) |

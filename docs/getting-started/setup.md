@@ -121,4 +121,4 @@ Every key is listed in the [HPC setup](hpc-setup.md#this-machines-settings-env).
 | `runs/` | Every training run and its results. Created on the first run; not committed |
 | `docs/` | These pages |
 
-Every folder and file is described in [Architecture](../methodology/architecture/index.md).
+Every folder and file is described in [Architecture](../architecture/index.md).

@@ -10,7 +10,7 @@ thesis is about, where the work stands and what comes next are in the workspace'
 top-level `AGENTS.md`.
 
 This file names folders and the few files that are landmarks, not every file:
-The [Architecture](docs/methodology/architecture/index.md) section has one page per package,
+The [Architecture](docs/architecture/index.md) section has one page per package,
 one line per module (the details are in the module's docstring, shown in the API
 Reference). Update the package's page whenever a module is added, moved, renamed or
 removed; update this file only when a folder, a landmark or a rule changes.

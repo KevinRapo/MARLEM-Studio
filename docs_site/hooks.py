@@ -154,7 +154,7 @@ def _design(doc: str | None, up: str) -> str:
     """The link from an API section up to its Architecture page."""
     if doc is None:
         return "—"
-    return f"How it fits together: [Architecture]({up}methodology/architecture/{doc})."
+    return f"How it fits together: [Architecture]({up}architecture/{doc})."
 
 
 def _api(repo: Path, links: dict) -> tuple[dict[str, str], list]:
