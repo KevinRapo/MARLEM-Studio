@@ -5,37 +5,30 @@ runner's settings that follow from it are in [resources](resources.md).
 
 ## The cluster
 
-As `sinfo` and `scontrol show partition` gave it on 30 November 2026. TalTech's
-[overview](https://docs.hpc.taltech.ee/) lists the partitions and node types, but not
-which green node is in which partition, nor `mig-test`; its hardware and GPU pages say
-they are out of date.
+The nodes and partitions our runs use, as `sinfo` gave them on 30 November 2026
+(TalTech's [overview](https://docs.hpc.taltech.ee/) does not say which green node is
+in which partition).
 
 | Nodes | Per node | Partitions |
 |---|---|---|
 | green1–3, green31–32 | Xeon Gold 6148 (Skylake): 40 cores, 80 threads (78 for SLURM), 95 GB | `short` |
-| green4–7 | the same, with InfiniBand | `short`, `green-ib` |
-| green8–18 | the same, with InfiniBand | `short`, `common`, `green-ib` |
-| green19–24 | the same | `short`, `common` |
-| green28–30 | the same, with InfiniBand | `short`, `common`, `long` |
-| ada1–2 | 64 cores (128 threads), 1.5 TB, 2 × L40 48 GB | `short`; ada1 also `gpu` |
-| amp1–2 | 128 cores (256 threads), 1–2 TB, 8 × A100 | `short`, `gpu` |
-| blackwell1 | 256 cores (512 threads, EPYC 9755), 1 TB, 2 × RTX 6000 | `mig-test` only, drained since 26 November 2026 |
+| green4–7 | the same | `short`, `green-ib` |
+| green8–18 | the same | `short`, `common`, `green-ib` |
+| green19–24, green28–30 | the same | `short`, `common` |
+| ada1–2, amp1–2 | GPU nodes, 128–256 threads | `short` |
 
-| Partition | Limit | What it is | For our runs |
-|---|---|---|---|
-| `short` (default) | 4 h | Every node but blackwell1; before `gpu` in priority | Test runs and runs under 4 h |
-| `common` | 8 days | green8–24, green28–30 | Runs over 4 h |
-| `green-ib` | 8 days | green4–18, joined by InfiniBand, a fast network that only jobs spanning several nodes use | A long run pinned to green4–7, which no other long partition has |
-| `long` | 22 days | green28–30 | Not needed: the longest run so far took about 14 h |
-| `gpu` | 5 days | ada1, amp1–2 | Not used: PPO here runs on CPUs ([below](#gpu-against-cpu)), and a GPU hour costs 0.62 EUR |
-| `mig-test` | 4 h | blackwell1 with its GPUs split into slices (MIG), at most one GPU per job | Not usable: blackwell1 left `short` in November 2026 and is drained |
+| Partition | Limit | For our runs |
+|---|---|---|
+| `short` (default) | 4 h | Test runs and runs under 4 h; can land on any node above |
+| `common` | 8 days | Runs over 4 h |
+| `green-ib` | 8 days | A long run pinned to green4–7, which `common` does not have (the "ib" is InfiniBand, which only jobs spanning several nodes use) |
 
 - **How the runner chooses** ([targets.toml](../../../../hpc/targets.toml), which lists
-  `short`, `common`, `green-ib` in that order): the first partition whose limit allows
+  these three in this order): the first partition whose limit allows
   `resources.minutes`; with `resources.node`, only the partitions that hold that node.
   So a run that is not pinned never goes to `green-ib`.
-- Every partition is open to every account. A job that asks for nothing gets 10 min
-  and 1 GB per thread; the runner always asks.
+- blackwell1, which ran the measurements below, is no longer in `short` and takes no
+  jobs since 26 November 2026.
 - `sinfo` shows each node's state: `idle` and `mixed` take jobs, `drained` and `down`
   do not. The target's check (`python -m core.runner check --target taltech`) lists
   the nodes and their partitions too.
