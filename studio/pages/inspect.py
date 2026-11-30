@@ -19,6 +19,7 @@ from studio.components.network import (
     DEFAULT_SOURCE,
     WINDOWS,
     ElementsTable,
+    NetworkFilters,
     NetworkPicker,
     ProfileInspector,
     show_summary,
@@ -186,7 +187,15 @@ def _compare_tab(s: Services) -> None:
     state: dict = {"a": {}, "b": {}}
     all_classes = s.profiles.profile_classes()
 
-    # Top row: two picker cards side by side, Network A | Network B
+    # Full-width card: SimBench's filters, set once for both networks
+    with section(
+        "Filters",
+        "Narrow both network lists alike (SimBench networks only)",
+        "filter_alt",
+    ):
+        filters = NetworkFilters()
+
+    # Then two picker cards side by side, Network A | Network B
     with ui.row().classes("w-full gap-4 items-stretch no-wrap"):
         for side, label, initial in (
             ("a", "Network A", DEFAULT_SOURCE),
@@ -198,6 +207,7 @@ def _compare_tab(s: Services) -> None:
                     initial,
                     on_pick=lambda source, side=side: load(side, source),
                     memory=f"inspect_compare_{side}",
+                    filters=filters,
                 ).start()
 
     # Full-width card below: the comparison, drawn by show() once both are loaded

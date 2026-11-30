@@ -159,44 +159,20 @@ def show_topology(
 
 
 # --------------------------------------------------------------------------------------
-# NetworkPicker: source, filters, network
+# NetworkFilters and NetworkPicker: source, filters, network
 # --------------------------------------------------------------------------------------
-class NetworkPicker:
-    """Source toggle, voltage level and network dropdowns.
+class NetworkFilters:
+    """SimBench's filters, Type | Scenario | Switches, with a hint under them.
 
-    Args:
-        services: The services (``grid.list_networks`` fills the dropdowns).
-        initial: The network shown first.
-        on_pick: Called with the picked ``NetworkRef`` (also for ``initial``).
-        memory: What the network is kept under; ``None``: not remembered (the
-            Scenario page's network is the scenario's).
+    A picker builds its own, or several pickers share one that the page places
+    (the Compare tab's networks A and B), so a filter set once narrows every
+    list alike. A filter applies to SimBench networks only.
     """
 
-    def __init__(
-        self,
-        services: Services,
-        initial: NetworkRef,
-        on_pick: Callable[[NetworkRef], Awaitable[None]],
-        memory: str | None = None,
-    ) -> None:
-        kept = recalled(memory) if memory else None
-        self.services = services
-        self.source = (
-            NetworkRef(*kept) if kept and kept[0] in SOURCE_LABELS else initial
-        )
-        self.on_pick = on_pick
-        self.memory = memory
-        self.networks: list = []
+    def __init__(self) -> None:
+        self._listeners: list[Callable[[], Any]] = []
 
-        # Top to bottom: source toggle, voltage level, the SimBench filters, the
-        # network list, status
-        self.toggle = ui.toggle(SOURCE_LABELS, value=self.source.source_type).props(
-            "no-caps dense"
-        )
-        self.level = ui.select([], label="Voltage level").classes("w-full")
-
-        # SimBench only: narrow the list by network type, scenario and switches.
-        with ui.column().classes("w-full gap-0") as self.facets:
+        with ui.column().classes("w-full gap-0") as self.box:
             # Three filters side by side: Type | Scenario | Switches
             with ui.row().classes("w-full gap-2 no-wrap"):
                 self.category = ui.select(
@@ -210,8 +186,95 @@ class NetworkPicker:
                     value=ALL,
                     label="Switches",
                 ).classes("grow basis-0")
-            self.facet_hint = ui.label().classes("mls-card-caption")
+            self.hint = ui.label().classes("mls-card-caption")
 
+        self.show_hint()
+
+        for select in (self.category, self.scenario, self.switches):
+            select.on_value_change(self._on_change)
+
+    def on_change(self, callback: Callable[[], Any]) -> None:
+        """Call ``callback`` whenever a filter changes."""
+        self._listeners.append(callback)
+
+    def offer(self, networks: list) -> None:
+        """Offer the types and scenarios of SimBench's ``networks``; a choice still
+        offered stays."""
+        categories = {ALL: "All"} | {
+            c: c for c in dict.fromkeys(n.category for n in networks) if c
+        }
+        scenarios = {ALL: "All"} | {
+            s: SCENARIO_LABELS.get(s, str(s))
+            for s in sorted({n.scenario for n in networks} - {None})
+        }
+
+        for select, options in (
+            (self.category, categories),
+            (self.scenario, scenarios),
+        ):
+            value = select.value if select.value in options else ALL
+            select.set_options(options, value=value)
+
+    def matches(self, n: Any) -> bool:
+        """Whether SimBench network ``n`` passes the filters."""
+        wanted = (
+            (self.category.value, n.category),
+            (self.scenario.value, n.scenario),
+            (self.switches.value, n.switches),
+        )
+        return all(want in (None, ALL) or want == have for want, have in wanted)
+
+    def show_hint(self, count: int | None = None) -> None:
+        """The chosen scenario's hint, after the number of networks when given."""
+        text = SCENARIO_HINTS.get(self.scenario.value, SCENARIO_HINTS[ALL])
+        self.hint.text = text if count is None else f"{count} networks. {text}"
+
+    def _on_change(self) -> None:
+        self.show_hint()
+
+        for callback in self._listeners:
+            callback()
+
+
+class NetworkPicker:
+    """Source toggle, voltage level and network dropdowns.
+
+    Args:
+        services: The services (``grid.list_networks`` fills the dropdowns).
+        initial: The network shown first.
+        on_pick: Called with the picked ``NetworkRef`` (also for ``initial``).
+        memory: What the network is kept under; ``None``: not remembered (the
+            Scenario page's network is the scenario's).
+        filters: SimBench's filters shared with other pickers, placed by the page;
+            ``None``: the picker shows its own.
+    """
+
+    def __init__(
+        self,
+        services: Services,
+        initial: NetworkRef,
+        on_pick: Callable[[NetworkRef], Awaitable[None]],
+        memory: str | None = None,
+        filters: NetworkFilters | None = None,
+    ) -> None:
+        kept = recalled(memory) if memory else None
+        self.services = services
+        self.source = (
+            NetworkRef(*kept) if kept and kept[0] in SOURCE_LABELS else initial
+        )
+        self.on_pick = on_pick
+        self.memory = memory
+        self.networks: list = []
+        self.shared = filters is not None
+
+        # Top to bottom: source toggle, voltage level, the SimBench filters (or, when
+        # shared, the number of networks they leave), the network list, status
+        self.toggle = ui.toggle(SOURCE_LABELS, value=self.source.source_type).props(
+            "no-caps dense"
+        )
+        self.level = ui.select([], label="Voltage level").classes("w-full")
+        self.filters = filters or NetworkFilters()
+        self.count = ui.label().classes("mls-card-caption") if self.shared else None
         self.network = (
             ui.select({}, label="Network", with_input=True)
             .classes("w-full")
@@ -220,10 +283,7 @@ class NetworkPicker:
         self.status = ui.column().classes("w-full gap-1")
         self.toggle.on_value_change(self._on_source)
         self.level.on_value_change(lambda: self._fill_networks())
-
-        for facet in (self.category, self.scenario, self.switches):
-            facet.on_value_change(lambda: self._fill_networks())
-
+        self.filters.on_change(self._fill_networks)
         self.network.on_value_change(self._on_network)
 
     def start(self) -> None:
@@ -244,21 +304,13 @@ class NetworkPicker:
         self.level.set_options(levels)
         match = next((n for n in self.networks if n.ref.code == self.source.code), None)
         self.level.value = match.voltage_level if match else next(iter(levels), None)
-        self.facets.set_visibility(source_type == "simbench")
-        self.category.set_options(
-            {ALL: "All"}
-            | {c: c for c in dict.fromkeys(n.category for n in self.networks) if c},
-            value=ALL,
-        )
-        self.scenario.set_options(
-            {ALL: "All"}
-            | {
-                s: SCENARIO_LABELS.get(s, str(s))
-                for s in sorted({n.scenario for n in self.networks} - {None})
-            },
-            value=ALL,
-        )
-        self.switches.value = ALL
+
+        if source_type == "simbench":
+            self.filters.offer(self.networks)
+
+        if not self.shared:  # shared filters stay: they serve the other pickers too
+            self.filters.box.set_visibility(source_type == "simbench")
+
         self._fill_networks()
 
         if not self.networks:
@@ -266,20 +318,19 @@ class NetworkPicker:
                 ui.label("No networks for this source yet.").classes("mls-card-caption")
 
     def _matches(self, n: Any) -> bool:
-        """Whether network ``n`` passes the level and SimBench filters."""
-        wanted = (
-            (self.level.value, n.voltage_level),
-            (self.category.value, n.category),
-            (self.scenario.value, n.scenario),
-            (self.switches.value, n.switches),
-        )
-        return all(want in (None, ALL) or want == have for want, have in wanted)
+        """Whether network ``n`` passes the level and, on SimBench, the filters."""
+        level = self.level.value in (None, n.voltage_level)
+        simbench = self.toggle.value == "simbench"
+        return level and (not simbench or self.filters.matches(n))
 
     def _fill_networks(self) -> None:
         options = {n.ref.code: n.label for n in self.networks if self._matches(n)}
-        self.facet_hint.text = f"{len(options)} networks. " + SCENARIO_HINTS.get(
-            self.scenario.value, SCENARIO_HINTS[ALL]
-        )
+
+        if self.count is not None:
+            self.count.text = f"{len(options)} networks"
+        else:
+            self.filters.show_hint(len(options))
+
         self.network.set_options(options)
         code = self.source.code
         self.network.value = code if code in options else next(iter(options), None)

@@ -627,6 +627,8 @@ def _network() -> None:
         key_values(
             {
                 "NetworkPicker (network.py)": "Scenario, Inspect",
+                "NetworkFilters (network.py)": "Inside each NetworkPicker; shared "
+                "by both on Inspect → Compare",
                 "ElementsTable, ProfileInspector (network.py)": "Inspect",
                 "ProfileOverview (profiles.py)": "Inspect → Profiles",
                 "show_day_profiles (day_profiles.py)": "Summary → Day profiles",

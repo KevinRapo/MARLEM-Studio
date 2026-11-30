@@ -29,7 +29,9 @@ them.
 ## Compare
 
 Two networks side by side: their facts, the mix of elements per profile category,
-both topologies, and the profiles each uses.
+both topologies, and the profiles each uses. SimBench's filters (type, scenario,
+switches) are set once, above the two networks, and narrow both lists alike; each
+network keeps its own source and voltage level.
 
 ## Prices
 
