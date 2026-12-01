@@ -1,0 +1,13 @@
+{
+  "state": "completed",
+  "index": 3,
+  "budget": 1200000,
+  "started": "2026-11-05T10:18:51",
+  "updated": "2026-11-05T12:56:57",
+  "finished": "2026-11-05T12:56:57",
+  "duration_s": 9487.1,
+  "host": "blackwell1.hpclocal",
+  "pid": 3014194,
+  "create_time": 1793866729.18,
+  "slurm_job": "1075495_3"
+}

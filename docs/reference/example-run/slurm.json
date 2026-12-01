@@ -1,0 +1,12 @@
+{
+  "array_id": "1075495",
+  "submitted": "2026-11-05T10:18:48",
+  "partition": "short",
+  "account": "<account>",
+  "resources": { "cpus": 10, "mem_gb": 24, "minutes": 240, "node": "blackwell1" },
+  "tasks": {
+    "ppo_ctce_s0_base": "1075495_0",
+    "ppo_ctce_s1_base": "1075495_1",
+    "...": "..."
+  }
+}

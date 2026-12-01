@@ -1,0 +1,31 @@
+{
+  "name": "lv_rural3_p13",
+  "grid": {
+    "code": "1-LV-rural3--2-sw",
+    "day": "2016-06-15",
+    "step_hours": 1.0,
+    "background": "profiles",
+    "v_min_pu": 0.95,
+    "v_max_pu": 1.05,
+    "...": "..."
+  },
+  "participants": [
+    { "id": "P1", "bus": "LV3.101 Bus 1", "owns": ["LV3.101 Load 23", "LV3.101 Load 152", "LV3.101 SGen 6"], "battery": null },
+    "..."
+  ],
+  "market": {
+    "mechanism": "average",
+    "min_quantity": 0.0,
+    "max_quantity": 100.0,
+    "partner_preference": true,
+    "...": "..."
+  },
+  "dso": {
+    "prices": "synthetic_day",
+    "fees_charged": true,
+    "fee_buyer_share": 0.5,
+    "loss_factor": 0.03,
+    "congestion_factor": 0.5,
+    "...": "..."
+  }
+}

@@ -231,70 +231,14 @@ demand penalty)` is the step's `reward`.
 
 ## JSON files
 
-In these examples, `"..."` stands for more entries of the same kind, left out. The values
-are from one run of `base_long_p13` (13 participants, hourly steps); paths and the
-cluster account are replaced by placeholders.
+Each has an example in [`reference/example-run/`](../../reference/example-run/), from
+one run of `base_long_p13` (13 participants, hourly steps), kept in the repository: a
+`"..."` there stands for more entries of the same kind, left out, and paths and the
+cluster account are placeholders.
 
 ### run.json
 
-```json
-{
-  "algorithm": "ppo",
-  "paradigm": "dtde",
-  "env_class": "core.env.market_env:MarketEnv",
-  "env_config": {
-    "scenario": "runs/<experiment>/<run>/scenario.json",
-    "days": ["2016-01-01", "2016-01-02", "..."],
-    "seed": 0,
-    "grid_capacity_kwh": 400.0,
-    "reward": "bill",
-    "observation": "paper",
-    "stored_kwh_value": 0.3766,
-    "energy_scale": 16.837,
-    "reward_scale": 21.09,
-    "tariff_range": [0.0, 1.2526]
-  },
-  "env_config_given": {
-    "scenario": "runs/<experiment>/<run>/scenario.json",
-    "days": ["2016-01-01", "2016-01-02", "..."],
-    "seed": 0,
-    "grid_capacity_kwh": 400.0,
-    "reward": "bill",
-    "...": "..."
-  },
-  "env_contract": {
-    "observation": ["hour_sin", "hour_cos", "clearing_price", "..."],
-    "action": { "components": { "...": "..." }, "policy": "factorised over the components" },
-    "partners": { "P1": ["..."], "P2": ["..."], "...": "..." },
-    "...": "..."
-  },
-  "agents": ["P1", "P2", "...", "P13"],
-  "spaces": { "P1": { "observation": "Box(-10.0, 10.0, (54,), float32)", "...": "..." }, "...": "..." },
-  "budget_env_steps": 1200000,
-  "seed": 0,
-  "eval_every": 120000,
-  "eval_seeds": [1000000, 1000001, 1000002, 1000003, 1000004],
-  "periodic_evaluation": "evaluation*.csv: the training env_config (training days) on seeds training does not use; not held out",
-  "settings": { "clip_param": 0.2, "entropy_coeff": 0.01, "gamma": 0.99, "grad_clip": 0.5, "...": "..." },
-  "settings_effective": { "lr": 0.0003, "gamma": 0.99, "lambda_": 0.95, "use_gae": true, "...": "..." },
-  "model": {},
-  "model_effective": { "vf_share_layers": false, "fcnet_hiddens": [256, 256], "fcnet_activation": "tanh", "...": "..." },
-  "num_env_runners": 8,
-  "num_gpus": 0,
-  "python_hash_seed": "0",
-  "versions": { "python": "3.12.15", "ray": "2.51.1", "torch": "2.6.0+cu126", "numpy": "2.4.6", "gymnasium": "1.1.1" },
-  "git": { "commit": "fc735317d9ce5ca311a950b348f7fdec0b0a805f", "uncommitted_changes": true },
-  "started": "2026-11-05T10:19:02",
-  "status": "completed",
-  "out_dir": "runs/<experiment>/<run>",
-  "env_steps": 1200000.0,
-  "iterations": 300,
-  "final": { "env_steps": 1200000.0, "team_return_mean": -0.4176, "team_return_std": 1.2077, "episodes": 5.0, "...": "..." },
-  "timings": { "evaluation_s": 28.5, "train_calls_s": 9371.5, "ray_init_s": 6.0, "build_s": 22.4, "checkpoint_s": 3.6 },
-  "duration_s": 9448.2,
-  "finished": "2026-11-05T12:56:36"
-}
-```
+Example: [run.json](../../reference/example-run/run.json).
 
 | Field | Meaning |
 |---|---|
@@ -310,21 +254,7 @@ cluster account are replaced by placeholders.
 
 ### status.json
 
-```json
-{
-  "state": "completed",
-  "index": 3,
-  "budget": 1200000,
-  "started": "2026-11-05T10:18:51",
-  "updated": "2026-11-05T12:56:57",
-  "finished": "2026-11-05T12:56:57",
-  "duration_s": 9487.1,
-  "host": "blackwell1.hpclocal",
-  "pid": 3014194,
-  "create_time": 1793866729.18,
-  "slurm_job": "1075495_3"
-}
-```
+Example: [status.json](../../reference/example-run/status.json).
 
 `state` is `queued`, `running`, `completed`, `failed` or `stopped`. `index` is the run's
 place in the grid of runs, `pid` and `create_time` identify the process that ran it, and
@@ -332,72 +262,14 @@ place in the grid of runs, `pid` and `create_time` identify the process that ran
 
 ### experiment.json
 
-```json
-{
-  "name": "base_long_p13",
-  "algorithms": ["ppo"],
-  "paradigms": ["ctce", "dtde", "ctde"],
-  "seeds": [0, 1, 2],
-  "budget": 1200000,
-  "scenario": { "name": "lv_rural3_p13", "grid": { "code": "1-LV-rural3--2-sw", "...": "..." }, "...": "..." },
-  "env": "market",
-  "train_days": ["2016-01-01", "2016-01-02", "..."],
-  "test_days": ["2016-07-01", "2016-07-02", "..."],
-  "test_periods": { "july": ["2016-07-01", "..."] },
-  "env_config": { "grid_capacity_kwh": 400.0, "reward": "bill", "observation": "paper", "...": "..." },
-  "variants": { "base": { "scenario": { "dso": { "prices": "de_2024" } } } },
-  "eval_points": 10,
-  "eval_episodes": 5,
-  "training": { "ppo": { "lr": 0.0003, "gamma": 0.99, "lambda_": 0.95, "...": "..." } },
-  "model": {},
-  "max_parallel": 9,
-  "torch_threads": 1,
-  "num_env_runners": 8,
-  "ray_thread_caps": true,
-  "resources": { "cpus": 10, "mem_gb": 24, "minutes": 240, "node": "blackwell1" },
-  "test": {},
-  "description": "..."
-}
-```
+Example: [experiment.json](../../reference/example-run/experiment.json).
 
 `scenario` is the scenario itself. `variants` lists every variant at the top of the
 experiment and is empty in a run's own copy.
 
 ### scenario.json
 
-```json
-{
-  "name": "lv_rural3_p13",
-  "grid": {
-    "code": "1-LV-rural3--2-sw",
-    "day": "2016-06-15",
-    "step_hours": 1.0,
-    "background": "profiles",
-    "v_min_pu": 0.95,
-    "v_max_pu": 1.05,
-    "...": "..."
-  },
-  "participants": [
-    { "id": "P1", "bus": "LV3.101 Bus 1", "owns": ["LV3.101 Load 23", "LV3.101 Load 152", "LV3.101 SGen 6"], "battery": null },
-    "..."
-  ],
-  "market": {
-    "mechanism": "average",
-    "min_quantity": 0.0,
-    "max_quantity": 100.0,
-    "partner_preference": true,
-    "...": "..."
-  },
-  "dso": {
-    "prices": "synthetic_day",
-    "fees_charged": true,
-    "fee_buyer_share": 0.5,
-    "loss_factor": 0.03,
-    "congestion_factor": 0.5,
-    "...": "..."
-  }
-}
-```
+Example: [scenario.json](../../reference/example-run/scenario.json).
 
 `grid` holds the network, the day, the step length, the voltage and line limits and the
 scaling factors. `market` also holds the reputation settings and the
@@ -409,20 +281,7 @@ stay in `config/data/`.
 
 ### slurm.json
 
-```json
-{
-  "array_id": "1075495",
-  "submitted": "2026-11-05T10:18:48",
-  "partition": "short",
-  "account": "<account>",
-  "resources": { "cpus": 10, "mem_gb": 24, "minutes": 240, "node": "blackwell1" },
-  "tasks": {
-    "ppo_ctce_s0_base": "1075495_0",
-    "ppo_ctce_s1_base": "1075495_1",
-    "...": "..."
-  }
-}
-```
+Example: [slurm.json](../../reference/example-run/slurm.json).
 
 `tasks` maps each run's name to its SLURM task.
 
