@@ -222,6 +222,7 @@ nav:
               - Studio: architecture/packages/studio.md
           - Development:
               - Adding an option: architecture/development/options.md
+              - Adding a device: architecture/development/devices.md
           - Around the code: architecture/around.md
       # Filled in by hooks.py: one section per top-level folder, one page per module.
       - API Reference: api/index.md
