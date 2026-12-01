@@ -175,7 +175,6 @@ nav:
       - Learning layer:
           - methodology/learning/index.md
           - Examples:
-              - The RL layer: methodology/learning/examples/rl-layer.md
               - One iteration, step by step: methodology/learning/examples/iteration.md
               - Worked examples: methodology/learning/examples/examples.md
       - Evaluation:

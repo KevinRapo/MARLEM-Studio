@@ -2,7 +2,7 @@
 
 PPO in three paradigms (CTCE, CTDE, DTDE) on RLlib's own algorithm. It imports no
 market module: the environment is passed in as a class. What was added to RLlib and
-why: [Why the RL layer is built this way](../../methodology/learning/examples/rl-layer.md); how training works:
+why, and how training works:
 [Learning layer](../../methodology/learning/index.md).
 
 An arrow means "imports"; only the main imports are drawn.

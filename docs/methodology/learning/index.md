@@ -94,7 +94,33 @@ PPO ratio.
 
 Each row is a difference from what `PPOConfig()` with RLlib's default module would
 do. The settings are in [rl_defaults.py](../../../core/rl_defaults.py#L28-L64), the
-code in `core/rl/`.
+code in `core/rl/`. The loss, the distributions, GAE, the optimiser and the networks
+stay RLlib's.
+
+### Why the action is a `Dict`
+
+[P1] eq. 2's action has two choices (the side $\alpha$, the partner $\beta$) and two
+amounts (quantity, price). The original gives each agent one continuous `Box` of four
+numbers and reads the choices off by thresholds: buy if $\alpha > 0.5$, partner
+`int(β)` ([original action](../../original/learning.md#11-action-p1-eq-2)). Defects
+aside, that encoding does not match what the agent chooses:
+
+- **The partners get an order they do not have.** `int(β)` lays them on a line, so
+  neighbouring indices always get similar probabilities.
+- **PPO sees the wrong probability.** Choosing partner $k$ has the Gaussian's mass on
+  $[k, k + 1)$, but the ratio uses the density of the sampled number, and the entropy
+  bonus rewards the spread of a number, not uncertainty between the choices.
+- **The edges collect the rest.** Clipped samples give the first and last choices all
+  the mass beyond them ([E-04](../../original/issues/register.md#E-04)).
+- **There is no "no order"** ([M-08](../../original/issues/register.md#M-08)).
+
+The usual treatment of such a hybrid action is a categorical per discrete choice and a
+Gaussian per continuous part, the joint log-probability their sum, and RLlib builds it
+by itself for a gymnasium `Dict`. So the market's action is a `Dict` (`side` and
+`partner` as `Discrete`, `quantity` and `price` as `Box`), and only its decoding into
+an order is ours ([Action](../environment/action.md#e1-decode)). The policy stays
+**factorised**: each part is sampled independently given the observation, so the
+partner cannot depend on the side sampled in the same step.
 
 ### Code
 
@@ -214,7 +240,9 @@ MAPPO with one actor and one central critic per agent and no parameter sharing
 (RP-3e). The actor is the same network as DTDE's, so the trained policy acts on
 $o_{i,t}$ alone; only the critic is wider and sees $s_t$, so it can explain part of
 the agent's return by the others' situation instead of crediting the agent's own
-action. A difference between CTDE and DTDE is therefore the central critic's.
+action. A difference between CTDE and DTDE is therefore the central critic's. [P2]'s
+CTDE critic is $Q_\phi(s, \mathbf{a})$, over the joint action; PPO learns a state
+value, so the critic here is MAPPO's $V_i(s)$.
 
 ### DTDE
 
@@ -249,8 +277,9 @@ that is changed here because the market's prosumers are self-interested.
 
 ### Not done, and settings that are not issues
 
-**Not done (not needed for correctness):** parameter sharing between similar
-agents, value normalisation (PopArt), separate actor and critic optimisers.
+**Not done (not needed for correctness):** an autoregressive policy, which would
+choose the partner given the side; parameter sharing between similar agents, value
+normalisation (PopArt), separate actor and critic optimisers.
 
 **Settings, not issues:** library options set one way for now and switchable in the
 configuration ([config.py](../../../core/rl/config.py)): population-based training is off
