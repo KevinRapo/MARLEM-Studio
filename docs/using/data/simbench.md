@@ -38,7 +38,11 @@ grid as a pandapower network.
 ## 2. The SimBench code
 
 Every grid or grid combination has a code of six parts separated by `-`
-(§4.2.3, Table 4.9). Example: `1-MVLV-rural-2.107-0-sw`.
+(§4.2.3, Table 4.9). Example:
+
+```text
+1-MVLV-rural-2.107-0-sw
+```
 
 | Part | Meaning | Values | Example |
 |---|---|---|---|
@@ -66,17 +70,6 @@ The Inspect page's filters follow the code: **Voltage level** is part 2, **Type*
 part 3, **Scenario** part 5, **Switches** part 6. The Studio's catalogue has 240
 SimBench codes: the full "complete data" set and the four-level combination are
 left out because they are far larger than a local market needs.
-
-```mermaid
-flowchart LR
-  code["1-MVLV-rural-2.107-0-sw"]
-  code --> v["1 · version"]
-  code --> l["MVLV · levels"]
-  code --> t["rural · grid type"]
-  code --> s["2.107 · LV grid in detail"]
-  code --> sc["0 · scenario"]
-  code --> sw["sw · switches"]
-```
 
 ## 3. Element names: the subnet
 
