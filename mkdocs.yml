@@ -145,13 +145,12 @@ nav:
       - index.md
       - About these docs: about.md
       - Code environment setup: getting-started/setup.md
+      - First steps: getting-started/first-steps.md
       - HPC setup and helper scripts: getting-started/hpc-setup.md
       - Notebook sessions: getting-started/notebooks.md
-      - First steps: getting-started/first-steps.md
       - Glossary: getting-started/glossary.md
   # Use: doing things with the tool: data, running, the Studio.
   - Use:
-      - Limitations: using/limitations.md
       - Data:
           - SimBench: using/data/simbench.md
           - Profiles: using/data/profiles.md
@@ -181,6 +180,7 @@ nav:
                   - Days: using/studio/experiments/results/days.md
                   - Inspect: using/studio/experiments/results/inspect.md
           - Settings: using/studio/settings.md
+      - Limitations: using/limitations.md
   # Method: what each component of this version computes and why (equations, decisions).
   - Method:
       - methodology/index.md

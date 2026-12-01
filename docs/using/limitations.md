@@ -39,7 +39,6 @@ Not modelling choices: things to fix.
 |---|---|---|
 | The tariff money of untraded energy is added only in `net_bill`, not in the market step | The participants' bills and the DSO's account do not add up; `Participant.profit` and the `mean_profit` signal miss it | Settle it in phase 4 (MP-1g, proposed) |
 | `run.json` always says `uncommitted_changes: true` | Provenance cannot tell a clean run from a changed one | Record tracked changes and untracked files separately |
-| Evaluation carries state through a week, training resets daily | Learned policies are tested on a horizon they were not trained for | Decide with MP-1c |
 | Docs for the days, the tariffs and the PPO settings are out of date | Pages disagree with what the runs use | Update RP-7c, MP-0b, RP-6b |
 | Evaluation always unsquashes the action | None with the current settings; wrong for other action bounds | Note it, or follow the training setting |
 | Ray occasionally fails to start under low memory | A run shows `failed` or `lost` and is restarted | Fewer runs in parallel (RP-6c) |

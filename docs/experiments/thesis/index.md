@@ -19,7 +19,8 @@ How to run one: [Starting and following runs](../../using/running/runs.md).
 
 ## Settings
 
-What `thesis.json` and its scenario run with today (17 Nov 2026). Each row has a
+What `thesis.json` and its scenario run with (checked 1 Dec 2026; where the
+development runs differed, the row says so). Each row has a
 status: **Fixed** (decided; the reason is in the
 [decision log](../../temp/decisions.md)), or **Default** (what runs now, to be
 confirmed before the final runs; keeping it is a valid decision, but it must be made
@@ -75,12 +76,12 @@ and recorded). The questions behind the IDs are in [open items](../../temp/open.
 
 | Setting | Now | Status | ID |
 |---|---|---|---|
-| Algorithm | RLlib PPO, all three paradigms | Fixed | |
+| Algorithm | RLlib PPO; `thesis.json` runs CTDE, the development runs all three paradigms | Fixed | |
 | Networks | 2 × 256 tanh, actor and critic separate, same in every paradigm | Fixed | L-04 |
-| PPO | lr 3e-4, batch 4000, minibatch 500, 10 epochs, clip 0.2, entropy 0.01, grad clip 0.5, λ 0.95 | Default | RP-6b |
+| PPO | The defaults of [Configuration](../../reference/config.md#training): lr 3e-4, batch 500, minibatch 64, 10 epochs, clip 0.2, entropy 0.01, grad clip 0.5, λ 0.95; the development runs used batch 4000, minibatch 500 | Default | RP-6b |
 | CTCE | Entropy coefficient divided by N; one joint ratio | Default | RP-3a, RP-3g, RP-8a |
 | CTDE critic | Reads its own and all others' observations | Default | L-01, RP-3f |
-| Budget | 480k environment steps (development runs) | Default | |
+| Budget | 240k environment steps, 4 evaluation points of 5 episodes; the development runs went to 480k | Default | |
 
 ### Evaluation
 
@@ -88,6 +89,6 @@ and recorded). The questions behind the IDs are in [open items](../../temp/open.
 |---|---|---|---|
 | Training days | All of 2016 except the test weeks | Default | RP-7c |
 | Test weeks | 11-17 Jan, 11-17 Apr, 11-17 Jul, 10-16 Oct 2016; now validation data, as settings were chosen on them | Default | RP-7c, L-17 |
-| Within a test week | Batteries and reputation carry from day to day (training resets them daily) | Default | MP-1c, L-17 |
-| Seeds | 2-3 in development runs; five planned | Default | L-17 |
+| Within a test week | Every day starts fresh, as in training (`heldout_carry` false) | Default | MP-1c, L-17 |
+| Seeds | One (0) in `thesis.json`; 2-3 in the development runs; five planned | Default | L-17 |
 | References | `net_position` (played), `non_p2p` and `ceiling` (calculated) | Fixed | |

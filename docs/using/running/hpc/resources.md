@@ -104,10 +104,12 @@ experiment.
 On TalTech the limit on runs at once is **threads per node**, not CPUs or memory. Each
 run starts its own Ray instance, whose thread pools are sized by the node's hardware;
 with the runner's caps (`ray_thread_caps`, on by default) a run holds about
-165 + 24 $k$ threads, without them about 480 + 75 $k$, with $k$ = `num_env_runners`.
-The paradigm, the number of agents and the CPUs allocated change nothing.
+165 + 24 $k$ threads, without them about 480 + 75 $k$, with $k$ = `num_env_runners`,
+and about 60 more in a runner job (the SLURM step and submitit). The paradigm, the
+number of agents and the CPUs allocated change nothing.
 
-Runs per green node, from 4096 less about 200 for other processes:
+Runs per green node, from 4096 less about 200 for other processes, the runner job's
+overhead included:
 
 | `num_env_runners` | Runs per node, capped | Runs per node, without caps |
 |---:|---:|---:|
@@ -115,7 +117,7 @@ Runs per green node, from 4096 less about 200 for other processes:
 | 1 | **15** | 6 |
 | 3 | **12** | 5 |
 | 6 | **10** | 3 |
-| 8 | **10** | |
+| 8 | **10** (measured on blackwell1) | |
 
 SLURM does not know this limit: it packs tasks onto as few nodes as fit by CPU and
 memory, and tasks over the limit start and crash in `ray.init` (`pthread_create
@@ -150,7 +152,7 @@ Memory has to fit as well: $n$ × `mem_gb` ≤ 95, so 16 runs on a node take at 
 runner count used, not from a round number: an unused reservation holds the node from
 other jobs. At 13 participants and $k = 8$ a run peaked at 8.3–9.2 GB, about 1 GB per
 process (the driver and each sampler, with its own market and network): request the
-peak plus about a third, about $k + 2$ GB in general, and `num_env_runners` + 2 CPUs.
+peak plus about a third, `mem_gb` 12 for that run, and `num_env_runners` + 2 CPUs.
 Read the peak from the job's cgroup or TalTech's Jobs Overview, not from `sacct`'s
 MaxRSS, which counts shared pages once per process
 ([operations](operations.md#watching-jobs)). A larger batch, or more participants,
@@ -158,11 +160,15 @@ needs more: measure a short run of a new scenario size before longer ones.
 
 **Time.** There are no intermediate checkpoints: a run killed by its time limit loses
 everything, and a restarted run starts from scratch. Size `resources.minutes` to the
-slowest paradigm: at 13 participants on a green node, roughly 3, 5.5 and 7 hours per
-1M environment steps for CTCE, DTDE and CTDE (from blackwell1's 1.3, 2.2 and 2.7 at
-about 2.5 × the speed). Check a new size with the test profile
-([Configuration](../../../reference/config.md#test)), then look at the first full run's peak (`seff
-<jobid>` once it ends).
+slowest paradigm. As a historical extrapolation: `lv_rural3_p13` with eight samplers
+and batch 4000 / minibatch 500 took 1.3, 2.2 and 2.7 hours per 1M environment steps
+in CTCE, DTDE and CTDE on blackwell1, so roughly 3, 5.5 and 7 on a green node (about
+2.5 × slower); the defaults' batch 500 / minibatch 64 takes more gradient steps per
+sample ([measurements](../../../experiments/measurements.md#time-per-paradigm)).
+Remeasure for another configuration: the test profile
+([Configuration](../../../reference/config.md#test)) only proves the pipeline, so time
+a short full-size run, and read the first full run's peak (`seff <jobid>` once it
+ends).
 
 ## Shared Ray
 

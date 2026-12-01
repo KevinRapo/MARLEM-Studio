@@ -250,7 +250,7 @@ Example: [run.json](example-run/run.json).
 | `model`, `model_effective` | the same for the network |
 | `git` | the commit the run started from, and whether the working tree had uncommitted changes |
 | `final` | the last evaluation of the trained policy |
-| `timings` | seconds in Ray's start-up, the build, the training calls, the evaluation and the checkpoint |
+| `timings` | seconds in Ray's start-up, the build, the training calls, the evaluation and the checkpoint; without the runner's later held-out evaluation, so not the job's whole wall time |
 
 ### status.json
 

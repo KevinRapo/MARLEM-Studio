@@ -500,8 +500,8 @@ connected, and none of them has been used or tested.
 | `resources.node` | `null` | One node by name (`"green5"`). `null`: any node of the partition |
 
 `resources` only matters on a SLURM cluster, and a key it does not know is refused.
-`num_env_runners` belongs here, at the top level: inside `training` it goes to
-RLlib's training settings and does nothing. What to choose:
+`num_env_runners` belongs here, at the top level: inside `training` it is passed to
+RLlib's `training()`, which does not know it, and the run stops when it starts. What to choose:
 [Resources and parallelism](../using/running/hpc/resources.md).
 
 ### test

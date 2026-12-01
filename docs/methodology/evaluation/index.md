@@ -13,7 +13,7 @@ A run produces numbers in three phases, and they answer different questions.
 |---|---|---|---|
 | Training | Every iteration | Training days, sampled with exploration | Is the learner working? |
 | Periodic evaluation | `eval_points` times, and at step 0 | Training days, on seeds training did not use | Is the policy improving? |
-| Held-out evaluation | Once, after training | Every test day in order; batteries and reputations carry from day to day | How good is the final policy? |
+| Held-out evaluation | Once, after training | Every test day once, in order, each from the scenario's initial state (with `heldout_carry`, carried from day to day within a period) | How good is the final policy? |
 
 **One set of scales per run.** The energy scale $E$ and the reward scale are worked
 out once, on the training days
