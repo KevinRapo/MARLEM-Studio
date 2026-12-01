@@ -92,9 +92,9 @@ Each issue below has the same parts:
 - **In `marlem-v2`**: what the rebuild does, with a link, and the new code
   when it is short enough to compare.
 
-<mark class="ok">Fixed</mark>        green: fixed, and you're fine with what was done
-<mark class="review">Review</mark>   yellow: the AI fixed it, but you want to look again
-<mark class="open">Open</mark>       red: still open
+The first three parts describe the original at commit `15d6715` and do not change;
+only the status and **In `marlem-v2`** follow the rebuild. A
+<mark class="review">Review</mark> mark is a question of the author's still to settle.
 
 
 ## 1. The market step

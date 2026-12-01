@@ -3,9 +3,9 @@
 > Every problem found so far in the **reinforcement-learning layer** of MARLEM: in
 > the original code, in the papers [P1] and [P2], or in the method itself. For each
 > one, what is wrong, where it comes from, how it was found and, where a test
-> exists, what the test showed. Nothing is fixed yet: this document records the
-> state of the original. How the market and the RL layer connect (actions,
-> observations, reward, KPIs) is left to a separate document.
+> exists, what the test showed. This page records the state of the original and
+> does not change with the rebuild; what `marlem-v2` does instead is in
+> [Learning layer §6](../../methodology/learning/index.md#6-where-the-original-code-differs).
 
 ## Scope and sources
 
