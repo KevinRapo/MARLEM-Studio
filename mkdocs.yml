@@ -187,7 +187,7 @@ nav:
           - methodology/validation/index.md
           - The RL probes: methodology/validation/probes.md
   - Using it:
-      - Current settings and limitations: using/current-state.md
+      - Limitations: using/limitations.md
       - Data:
           - SimBench: using/data/simbench.md
           - Network catalogue: using/data/networks.md
