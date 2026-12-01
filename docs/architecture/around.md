@@ -6,7 +6,7 @@ Data and settings, notebooks, tests, and the files that run and build everything
 
 | Folder | What it holds |
 |---|---|
-| [`config/scenarios/`](../../config/scenarios/) | Saved scenarios, opened from the Studio's header or named by an experiment ([Config](../using/running/config.md)) |
+| [`config/scenarios/`](../../config/scenarios/) | Saved scenarios, opened from the Studio's header or named by an experiment ([Config](../reference/config.md)) |
 | [`config/experiments/`](../../config/experiments/) | Experiments, one file each; the thesis's are in [Thesis experiments](../experiments/thesis/index.md) |
 | [`config/archive/`](../../config/archive/) | Finished scenarios and experiments (`scenarios/`, `experiments/`), kept apart so the Studio and the runner list only the working set |
 | [`config/data/`](../../config/data/) | Price files: synthetic days and German 2024 prices, with the script that builds them ([Prices](../using/data/prices.md)) |
@@ -43,7 +43,7 @@ checks and how long it takes: [Validation](../methodology/validation/index.md).
 | `mkdocs.yml` | The docs site: its navigation, theme and build settings |
 | `hpc/` | `targets.toml` (where experiments run) and the cluster's Jupyter helper ([HPC setup](../getting-started/hpc-setup.md)) |
 | `.env.example`, `.env` | This machine's settings; `.env` is not in git ([HPC setup](../getting-started/hpc-setup.md#this-machines-settings-env)) |
-| `runs/` | Training runs and their results; not in git ([What a run saves](../methodology/evaluation/files.md)) |
+| `runs/` | Training runs and their results; not in git ([What a run saves](../reference/files.md)) |
 | `docs/`, `docs_site/` | This documentation and its site: build hooks, diagram export, screenshots ([About](../about.md)) |
 | `environment.yml` | The `marlem` conda environment |
 | `AGENTS.md` | Rules for working in this repository |

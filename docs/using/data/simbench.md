@@ -3,7 +3,7 @@
 > What SimBench is, how its codes and element names read, which grids and scenarios
 > it has, and the study cases it defines. Every network on the Studio's Inspect page
 > comes from here.
-> The networks one by one: [network catalogue](networks.md) · The time series of
+> The networks one by one: [network catalogue](../../reference/networks.md) · The time series of
 > their loads and generators: [profiles](profiles.md).
 
 Source of everything not measured in the Studio: the SimBench documentation,
@@ -157,7 +157,7 @@ At LV, averaged over all six grids (§4.1.6):
 In LV rural 3, scenario 1 mostly brings **overvoltage** (PV at noon), scenario 2
 mostly **undervoltage** and overloaded lines and transformer (heat pumps and EVs).
 Scenario 0 has no heat pumps, EV charging or storage in any LV grid. The
-[network catalogue](networks.md) shows the effect on every grid.
+[network catalogue](../../reference/networks.md) shows the effect on every grid.
 
 ## 6. Study cases
 

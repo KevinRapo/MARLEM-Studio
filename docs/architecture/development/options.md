@@ -24,8 +24,8 @@ test covers it.
 
 | Choice | Setting | Registry and contract | Options now | Test for every option |
 |---|---|---|---|---|
-| Who pays the network's losses | `dso.losses` ([Configuration](../../using/running/config.md#dso)) | `LOSS_ALLOCATIONS`, `LossAllocation` in [losses.py](../../../core/grid/losses.py) | `bcdla`, `pro_rata`; and `"trades"`, [P1]'s eq. 18 per trade, which needs no rule | [test_losses.py](../../../tests/market/test_losses.py) |
-| The reward | `env_config.reward` ([Configuration](../../using/running/config.md#env_config)) | `REWARDS`, `Reward` in [reward.py](../../../core/env/reward.py) | `bill`, `salazar` | `test_every_reward_pays_every_agent` in [test_market_env.py](../../../tests/market/test_market_env.py) |
+| Who pays the network's losses | `dso.losses` ([Configuration](../../reference/config.md#dso)) | `LOSS_ALLOCATIONS`, `LossAllocation` in [losses.py](../../../core/grid/losses.py) | `bcdla`, `pro_rata`; and `"trades"`, [P1]'s eq. 18 per trade, which needs no rule | [test_losses.py](../../../tests/market/test_losses.py) |
+| The reward | `env_config.reward` ([Configuration](../../reference/config.md#env_config)) | `REWARDS`, `Reward` in [reward.py](../../../core/env/reward.py) | `bill`, `salazar` | `test_every_reward_pays_every_agent` in [test_market_env.py](../../../tests/market/test_market_env.py) |
 | What the agents see | `env_config.observation` | `OBSERVATIONS` in [market_env.py](../../../core/env/market_env.py): a tuple of signal names; the signals in [signals.py](../../../core/market/signals.py) | `paper`, `pruned` | `test_every_observation_set_names_known_signals` |
 
 The reward's and the observation's names are also listed in

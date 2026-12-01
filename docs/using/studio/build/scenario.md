@@ -2,7 +2,7 @@
 
 **Build the market a run plays**, or open a scenario file (header → Scenario) and
 change it. Every setting of a scenario file is on this page, and every change is
-kept at once. What each setting means: [Config](../../running/config.md).
+kept at once. What each setting means: [Config](../../../reference/config.md).
 
 ![The Scenario page](img/scenario.png)
 

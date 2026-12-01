@@ -140,65 +140,28 @@ validation:
 # One section per folder under docs/, in the folders' layout: a page's place in the
 # nav is its place on disk.
 nav:
-  - Home:
+  # Start: what this is, setting up, a first run, the words.
+  - Start:
       - index.md
       - About these docs: about.md
-  - Getting started:
       - Code environment setup: getting-started/setup.md
       - HPC setup and helper scripts: getting-started/hpc-setup.md
       - Notebook sessions: getting-started/notebooks.md
-      - Glossary: getting-started/glossary.md
       - First steps: getting-started/first-steps.md
-  # The original as published: the papers' definitions and every issue in its release.
-  - Original MARLEM:
-      - Market methodology: original/methodology.md
-      - Learning layer: original/learning.md
-      - Configuration: original/configuration.md
-      - Issues in the release:
-          - Issue register: original/issues/register.md
-          - Market layer: original/issues/market.md
-          - RL layer: original/issues/rl.md
-          - The two papers: original/issues/papers.md
-          - Why the graph model is not compared: original/issues/graph-model.md
-  # This version: what each component computes and why (equations, decisions).
-  - Methodology:
-      - methodology/index.md
-      - The full cycle: methodology/full-cycle.md
-      - Market layer:
-          - Market step: methodology/market/step.md
-          - Tariffs and the peer charge: methodology/market/tariffs.md
-      - Environment:
-          - methodology/environment/index.md
-          - Action: methodology/environment/action.md
-          - Reward: methodology/environment/reward.md
-          - Observation: methodology/environment/observation.md
-      - Learning layer:
-          - methodology/learning/index.md
-          - Examples:
-              - One iteration, step by step: methodology/learning/examples/iteration.md
-              - Worked examples: methodology/learning/examples/examples.md
-      - Evaluation:
-          - methodology/evaluation/index.md
-          - Metrics: methodology/evaluation/metrics.md
-          - How runs are compared: methodology/evaluation/comparison.md
-          - What a run saves: methodology/evaluation/files.md
-      - Validation:
-          - methodology/validation/index.md
-          - The RL probes: methodology/validation/probes.md
-  - Using it:
+      - Glossary: getting-started/glossary.md
+  # Use: doing things with the tool: data, running, the Studio.
+  - Use:
       - Limitations: using/limitations.md
       - Data:
           - SimBench: using/data/simbench.md
-          - Network catalogue: using/data/networks.md
           - Profiles: using/data/profiles.md
           - Market prices: using/data/prices.md
       - Running experiments:
-          - Configuration: using/running/config.md
+          - Starting and following runs: using/running/runs.md
           - HPC:
               - using/running/hpc/index.md
               - Resources and parallelism: using/running/hpc/resources.md
               - Monitoring and troubleshooting: using/running/hpc/operations.md
-          - Starting and following runs: using/running/runs.md
       - Studio UI:
           - using/studio/index.md
           - Build:
@@ -218,29 +181,70 @@ nav:
                   - Days: using/studio/experiments/results/days.md
                   - Inspect: using/studio/experiments/results/inspect.md
           - Settings: using/studio/settings.md
-  # The code: the folders, one page per package, how to extend it.
-  - Architecture:
-      - architecture/index.md
-      - Packages:
-          - Config: architecture/packages/config.md
-          - Grid: architecture/packages/grid.md
-          - Market: architecture/packages/market.md
-          - Environment: architecture/packages/env.md
-          - RL: architecture/packages/rl.md
-          - Runner: architecture/packages/runner.md
-          - Evaluation: architecture/packages/evaluation.md
-          - Studio: architecture/packages/studio.md
-      - Development:
-          - Adding an option: architecture/development/options.md
-      - Around the code: architecture/around.md
-  - Experiments:
-      - experiments/index.md
-      - Thesis experiments:
-          - experiments/thesis/index.md
-          - Reward and observation: experiments/thesis/reward-obs.md
-      - "Market runs: seeds, CTCE, more agents": experiments/market-s3.md
-      - Experiment diary: experiments/diary.md
-      - Cluster measurements: experiments/measurements.md
+  # Method: what each component of this version computes and why (equations, decisions).
+  - Method:
+      - methodology/index.md
+      - The full cycle: methodology/full-cycle.md
+      - Market layer:
+          - Market step: methodology/market/step.md
+          - Tariffs and the peer charge: methodology/market/tariffs.md
+      - Environment:
+          - methodology/environment/index.md
+          - Action: methodology/environment/action.md
+          - Reward: methodology/environment/reward.md
+          - Observation: methodology/environment/observation.md
+      - Learning layer:
+          - methodology/learning/index.md
+          - Worked examples: methodology/learning/examples.md
+      - Evaluation:
+          - methodology/evaluation/index.md
+          - Metrics: methodology/evaluation/metrics.md
+          - How runs are compared: methodology/evaluation/comparison.md
+      - Validation:
+          - methodology/validation/index.md
+          - The RL probes: methodology/validation/probes.md
+  # Reference: looked up, not read through: settings, saved files, the code.
+  - Reference:
+      - Configuration: reference/config.md
+      - What a run saves: reference/files.md
+      - One PPO iteration, step by step: reference/ppo-iteration.md
+      - Network catalogue: reference/networks.md
+      - Architecture:
+          - architecture/index.md
+          - Packages:
+              - Config: architecture/packages/config.md
+              - Grid: architecture/packages/grid.md
+              - Market: architecture/packages/market.md
+              - Environment: architecture/packages/env.md
+              - RL: architecture/packages/rl.md
+              - Runner: architecture/packages/runner.md
+              - Evaluation: architecture/packages/evaluation.md
+              - Studio: architecture/packages/studio.md
+          - Development:
+              - Adding an option: architecture/development/options.md
+          - Around the code: architecture/around.md
+      # Filled in by hooks.py: one section per top-level folder, one page per module.
+      - API Reference: api/index.md
+  # Research record: the original as published and audited, and what was run here.
+  - Research record:
+      - Original MARLEM:
+          - Market methodology: original/methodology.md
+          - Learning layer: original/learning.md
+          - Configuration: original/configuration.md
+          - Issues in the release:
+              - Issue register: original/issues/register.md
+              - Market layer: original/issues/market.md
+              - RL layer: original/issues/rl.md
+              - The two papers: original/issues/papers.md
+              - Why the graph model is not compared: original/issues/graph-model.md
+      - Experiments:
+          - experiments/index.md
+          - Thesis experiments:
+              - experiments/thesis/index.md
+              - Reward and observation: experiments/thesis/reward-obs.md
+          - "Market runs: seeds, CTCE, more agents": experiments/market-s3.md
+          - Experiment diary: experiments/diary.md
+          - Cluster measurements: experiments/measurements.md
   # Temporary: the work plan, the open items and the decisions' reasons. Removed at
   # the end; nothing outside this folder may depend on its pages.
   - Temp:
@@ -248,5 +252,3 @@ nav:
       - Results page plan: temp/results-plan.md
       - Open items: temp/open.md
       - Decision log: temp/decisions.md
-  # Filled in by hooks.py: one section per top-level folder, one page per module.
-  - API Reference: api/index.md

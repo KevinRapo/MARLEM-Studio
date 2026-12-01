@@ -23,7 +23,7 @@ shows:
   the whole network;
 - SimBench's study cases.
 
-The [network catalogue](../using/data/networks.md) compares all of them.
+The [network catalogue](../reference/networks.md) compares all of them.
 
 ## 2. Build a scenario: Scenario
 
@@ -42,7 +42,7 @@ and save a new one.
 | `validate_market.json` | Five participants on `rural1--0`. Small; the tests and the market notebooks use it |
 | `thesis_rural1.json` | Thirteen participants on `rural1--2`, the thesis scenario. The starter experiment `thesis.json` uses it. Earlier scenarios are in `config/archive/scenarios/` |
 
-Every setting is explained in the [config reference](../using/running/config.md).
+Every setting is explained in the [config reference](../reference/config.md).
 
 ## 3. Play the market by hand: Validate → Market
 
@@ -92,7 +92,7 @@ To run on the TalTech cluster, add `--target taltech` and follow the
 
 Each run trains, then plays the test days with the trained policy and with fixed
 **baselines**. It writes everything to `runs/<experiment>/<run>/`, as described in
-[What a run saves](../methodology/evaluation/files.md).
+[What a run saves](../reference/files.md).
 
 ## 5. Read the results: Results
 

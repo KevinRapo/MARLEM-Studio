@@ -12,7 +12,7 @@
 section only when you need it. To find where one quantity comes from, use
 [Where is it calculated](#where-is-it-calculated) at the end. The learning side in
 full detail, with every tensor and every paradigm, is
-[One training iteration](learning/examples/iteration.md), which also marks everything this
+[One training iteration](../reference/ppo-iteration.md), which also marks everything this
 implementation changes in RLlib's PPO; this page keeps learning to the outline and
 joins it to the market.
 
@@ -42,8 +42,8 @@ VS Code's Draw.io extension, then run `python docs_site/export_drawio.py`.
 
 | Loop | One round is | Repeats | Code | Details |
 |---|---|---|---|---|
-| Training | one iteration: collect, targets, update | until `budget` environment steps | [`train`](../../core/rl/train.py#L408-L555) → RLlib `algo.train()` | [One training iteration](learning/examples/iteration.md) |
-| Collect (A) | one environment step for every agent | until the batch is full (`train_batch_size_per_learner`) | RLlib env runners | [A1-A5](learning/examples/iteration.md#a-collect-from-observation-to-environment-step) |
+| Training | one iteration: collect, targets, update | until `budget` environment steps | [`train`](../../core/rl/train.py#L408-L555) → RLlib `algo.train()` | [One training iteration](../reference/ppo-iteration.md) |
+| Collect (A) | one environment step for every agent | until the batch is full (`train_batch_size_per_learner`) | RLlib env runners | [A1-A5](../reference/ppo-iteration.md#a-collect-from-observation-to-environment-step) |
 | Episode | one day | 24 steps (96 with quarter hours) | [`MarketEnv.reset`](../../core/env/market_env.py#L422-L457) | [0. Before the day](market/step.md#0-before-the-day-reset) |
 | Environment step (A5) | decode, market step, reward, observation | once per collect step | [`MarketEnv.step`](../../core/env/market_env.py#L459-L544) | [The environment step](environment/index.md#the-environment-step) |
 | Market step | phases 1 to 8 | once per environment step | [`LocalEnergyMarket.step`](../../core/market/lem.py#L371-L378) | [The market step](market/step.md) |
@@ -55,7 +55,7 @@ the same for all of them.
 
 ## The training iteration
 
-In outline; every calculation is in [One training iteration](learning/examples/iteration.md).
+In outline; every calculation is in [One training iteration](../reference/ppo-iteration.md).
 
 | Part | What happens | Code |
 |---|---|---|

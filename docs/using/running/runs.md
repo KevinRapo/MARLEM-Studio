@@ -7,14 +7,14 @@ state, because the runner keeps everything in files under `runs/`.
 
 | Term | Meaning |
 |---|---|
-| Experiment | Algorithms × paradigms × seeds × variants, with budgets, scenario, train and test days, training settings and cluster resources; every setting is in [Configuration](config.md#experiment) |
-| Profile | `full`: the experiment as written. `test`: its smallest version, named `<name>--test`, to check the pipeline before spending cluster time ([what it keeps](config.md#test)) |
+| Experiment | Algorithms × paradigms × seeds × variants, with budgets, scenario, train and test days, training settings and cluster resources; every setting is in [Configuration](../../reference/config.md#experiment) |
+| Profile | `full`: the experiment as written. `test`: its smallest version, named `<name>--test`, to check the pipeline before spending cluster time ([what it keeps](../../reference/config.md#test)) |
 | Target | `local` (this PC: a detached worker) or `taltech` (one SLURM job array, a task per run, via submitit), from [hpc/targets.toml](../../../hpc/targets.toml) with your account and host from `.env` ([setup](../../getting-started/hpc-setup.md#this-machines-settings-env)) |
 
 Every run trains, then plays every test day once with the trained policy and the
 baselines ([How a run is judged](../../methodology/evaluation/index.md)), and saves
 the results per day, per participant and per step
-([What a run saves](../../methodology/evaluation/files.md)).
+([What a run saves](../../reference/files.md)).
 
 An experiment file gives only what differs from the defaults. The market itself
 (network, participants, market and DSO rules) is the scenario's; the agents'

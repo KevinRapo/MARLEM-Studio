@@ -7,9 +7,9 @@ Three kinds of file configure a run:
 
 | File | Folder | Says |
 |---|---|---|
-| [Scenario](#scenario) | [`config/scenarios/`](../../../config/scenarios/validate_market.json) | The world: the network, the participants, the market rules and the DSO |
-| [Price file](#price-file) | [`config/data/`](../../../config/data/synthetic_day.json) | The DSO's tariffs per market step |
-| [Experiment](#experiment) | [`config/experiments/`](../../../config/experiments/smoke.json) | What is done in that world: days, RL settings, seeds, arms and how the runs are run |
+| [Scenario](#scenario) | [`config/scenarios/`](../../config/scenarios/validate_market.json) | The world: the network, the participants, the market rules and the DSO |
+| [Price file](#price-file) | [`config/data/`](../../config/data/synthetic_day.json) | The DSO's tariffs per market step |
+| [Experiment](#experiment) | [`config/experiments/`](../../config/experiments/smoke.json) | What is done in that world: days, RL settings, seeds, arms and how the runs are run |
 
 The full examples below hold every setting. A file only needs what it changes: a
 setting left out takes the default shown, so the values in the examples are the
@@ -30,8 +30,8 @@ already started. Prices stay as they were given: a price file is read from
 
 ## Scenario
 
-Read by [`core/config/store.py`](../../../core/config/store.py) into the records of
-[`core/config/scenario.py`](../../../core/config/scenario.py). `name` defaults to
+Read by [`core/config/store.py`](../../core/config/store.py) into the records of
+[`core/config/scenario.py`](../../core/config/scenario.py). `name` defaults to
 `"untitled"`.
 
 ```json
@@ -103,7 +103,7 @@ Read by [`core/config/store.py`](../../../core/config/store.py) into the records
 
 | Setting | Values | What it does |
 |---|---|---|
-| `code` | A SimBench code ([catalogue](../data/networks.md)) | The network |
+| `code` | A SimBench code ([catalogue](networks.md)) | The network |
 | `day` | `YYYY-MM-DD` | The day played in the Studio, and by an experiment without `train_days`. Otherwise the environment replaces it at every reset ([Days](#days)) |
 | `step_hours` | `1.0` or `0.25` | Hours per market step: 24 or 96 steps a day. A price file must have the same number of prices |
 | `background` | `"profiles"`, `"off"` | Whether the network elements no participant owns follow their SimBench profiles, or stay at 0 |
@@ -136,7 +136,7 @@ The battery ([P1] eq. 16):
 
 | Setting | Values | What it does |
 |---|---|---|
-| `mechanism` | `"average"`, `"buyer"`, `"seller"`, `"bid_ask_spread"`, `"nash_bargaining"`, `"proportional_surplus"` | The price of a matched pair ([`clearing_price.py`](../../../core/market/clearing_price.py), [P1] §3.3.3) |
+| `mechanism` | `"average"`, `"buyer"`, `"seller"`, `"bid_ask_spread"`, `"nash_bargaining"`, `"proportional_surplus"` | The price of a matched pair ([`clearing_price.py`](../../core/market/clearing_price.py), [P1] §3.3.3) |
 | `min_quantity` | kWh | An order at or below this is dropped |
 | `max_quantity` | kWh | Orders are cut to this |
 | `price_decimals` | integer | Order prices are rounded to this many decimals: 2 is whole cents, so equal prices occur and reputation can break the tie (MP-5d) |
@@ -163,13 +163,13 @@ not read `bid_margin`.
 | Setting | Values | What it does |
 |---|---|---|
 | `prices` | file name, or an object | The one entry for `p_FiT`, what the DSO pays per kWh, and `p_utility`, what it charges per kWh: the name of a [price file](#price-file) without `.json`; flat tariffs, `{"utility": 0.3, "feed_in": 0.08}`; or the series themselves, in the file's format. `feed_in` must stay below `utility`, less `peer_charge_kwh`, at every step |
-| `peer_charge_kwh` | non-negative | Grid and tax charge per kWh on a peer trade, paid by the buyer; not in [P1]. Order prices stop at `utility_price − peer_charge_kwh`, so a buyer never pays more than the DSO asks. `0`: the paper's market. What it stands for and the values real regimes give: [Tariffs and the peer charge](../../methodology/market/tariffs.md) (MP-4h) |
+| `peer_charge_kwh` | non-negative | Grid and tax charge per kWh on a peer trade, paid by the buyer; not in [P1]. Order prices stop at `utility_price − peer_charge_kwh`, so a buyer never pays more than the DSO asks. `0`: the paper's market. What it stands for and the values real regimes give: [Tariffs and the peer charge](../methodology/market/tariffs.md) (MP-4h) |
 | `fees_charged` | `true`, `false` | Whether fees are paid. They are calculated and recorded either way |
 | `fee_buyer_share` | `0` to `1` | The buyer's share of a peer trade's fee; the seller pays the rest. A trade with the DSO is paid by the participant |
 | `loss_factor` | per km | `κ` of [P1] eq. 18: `l_ij = d_ij · q_ij · κ` |
 | `congestion_factor`, `congestion_threshold` | numbers | `f_cong` and `C_threshold` of eq. 8a: above the threshold, the fee is `factor · (c − threshold) · value`, with `c` the highest loading on the path as a ratio, **not capped**, so an overload keeps raising it (MP-4f). `thesis_rural1.json` has factor 2.0: 40 % of the trade's value at the rated loading |
 | `voltage_drop` | `"distance"`, `"measured"` | `V_drop` of eq. 8c: `voltage_factor · d_ij`, or the largest deviation from the external grid's set point (1.025 pu on SimBench's networks), `max |V − V_slack|`, over the buses on the trade's path in the step's power flow |
-| `losses` | `"trades"`, `"bcdla"`, `"pro_rata"` | Who pays the network's losses. `"trades"`: [P1] eq. 18, each trade's loss $\kappa\, d_{ij}\, q_{ij}$ priced into its fee as $F_\text{trans}$. A rule of [losses.py](../../../core/grid/losses.py): the step's measured power-flow losses shared out, each participant paying its share at the step's utility price (a negative share is paid back) and $F_\text{trans}$ 0. `"bcdla"` needs a radial network ([Adding an option](../../architecture/development/options.md)) |
+| `losses` | `"trades"`, `"bcdla"`, `"pro_rata"` | Who pays the network's losses. `"trades"`: [P1] eq. 18, each trade's loss $\kappa\, d_{ij}\, q_{ij}$ priced into its fee as $F_\text{trans}$. A rule of [losses.py](../../core/grid/losses.py): the step's measured power-flow losses shared out, each participant paying its share at the step's utility price (a negative share is paid back) and $F_\text{trans}$ 0. `"bcdla"` needs a radial network ([Adding an option](../architecture/development/options.md)) |
 | `voltage_factor` | per km | `f_volt` of eq. 8f. Only read with `"distance"` |
 | `imbalance_factor` | number | `f_imb` of eq. 8b, on a DSO trade that worsens the balance; 0 (off) in `thesis_rural1.json` (MP-4m) |
 | `zone_factor` | number | `f_zone` of eq. 8e, the bonus for a same-zone trade |
@@ -188,8 +188,8 @@ the prices of the day it plays, and refuses a day the file does not have; `utili
 and `feed_in` at the top are the mean day. `date_shift` (optional) says that the
 prices are from that many days after their key; only the Inspect page reads it, to
 show the real dates. `de_2024.json` and `de_2024_flat.json` are such files, from
-[`build_de_2024.py`](../../../config/data/build_de_2024.py): German day-ahead prices of
-2024 as a dynamic household tariff, with spot-based or flat feed-in (how they are built, and the DESTATIS household price behind them: [Prices](../data/prices.md)). Their keys are
+[`build_de_2024.py`](../../config/data/build_de_2024.py): German day-ahead prices of
+2024 as a dynamic household tariff, with spot-based or flat feed-in (how they are built, and the DESTATIS household price behind them: [Prices](../using/data/prices.md)). Their keys are
 the market's dates of 2016, and each takes the day 2926 days later, the same weekday:
 2016-01-01 trades at the prices of 2024-01-05, 2016-12-31 at those of 2025-01-04.
 
@@ -220,7 +220,7 @@ the wrong length is refused.
 
 ## Experiment
 
-Read by [`core/runner/spec.py`](../../../core/runner/spec.py). Writing an experiment out
+Read by [`core/runner/spec.py`](../../core/runner/spec.py). Writing an experiment out
 in the Studio shows the same settings with the values it runs with.
 
 ```json
@@ -397,18 +397,18 @@ any file:
 ### env_config
 
 The environment's settings, in
-[`core/env_defaults.py`](../../../core/env_defaults.py). The runner adds `scenario`,
+[`core/env_defaults.py`](../../core/env_defaults.py). The runner adds `scenario`,
 `days` and `seed` itself, and a file cannot give them.
 
 | Setting | Values | What it does |
 |---|---|---|
-| `reward` | `"bill"`, `"salazar"` | What the agents learn from ([`reward.py`](../../../core/env/reward.py)). `"bill"`: the net bill over `reward_scale`. `"salazar"`: the original code's reward, not scaled by `reward_scale`. The money is reported either way |
+| `reward` | `"bill"`, `"salazar"` | What the agents learn from ([`reward.py`](../../core/env/reward.py)). `"bill"`: the net bill over `reward_scale`. `"salazar"`: the original code's reward, not scaled by `reward_scale`. The money is reported either way |
 | `grid_capacity_kwh` | positive, `null` | The grid capacity `C` of `"salazar"`, which needs it. SimBench has no single capacity, so a run states one. `"bill"` does not read it |
-| `observation` | `"paper"`, `"agent"`, `"agent_market"`, `"pruned"` | Which signals the agents see ([The observation vector](../../methodology/environment/observation.md)). `"paper"`: all 42. `"agent"`: the household's 16 with the time and the tariffs; `"agent_market"`: those and the 16 market signals. `"pruned"`: the 22 of `PRUNED_OBS` in [`signals.py`](../../../core/market/signals.py). The partners' reputations follow either way, and the rewards do not depend on this setting |
+| `observation` | `"paper"`, `"agent"`, `"agent_market"`, `"pruned"` | Which signals the agents see ([The observation vector](../methodology/environment/observation.md)). `"paper"`: all 42. `"agent"`: the household's 16 with the time and the tariffs; `"agent_market"`: those and the 16 market signals. `"pruned"`: the 22 of `PRUNED_OBS` in [`signals.py`](../../core/market/signals.py). The partners' reputations follow either way, and the rewards do not depend on this setting |
 | `energy_scale` | kWh, `null` | `E`, which scales the energy signals of the observation. `null`: the largest generation or demand of any participant in any step of any training day |
 | `reward_scale` | number, `null` | What the reward is divided by. `null`: `max(p_utility) · E`, the bill for `E` kWh bought from the DSO at its dearest |
 | `tariff_range` | `[low, high]`, `null` | The lowest feed-in tariff and the highest utility price, which scale the prices of the observation. `null`: from the training days, kept for every later evaluation |
-| `forecast_error` | 0 to below 1 | The largest relative error of the forecasts in `remaining_demand` and `remaining_supply`. 0: the true future. Above 0: each later step of the day is forecast as its true value times $(1 + \varepsilon)$, $\varepsilon$ uniform in $[-e, e]$, drawn when the day starts; the market still plays the true profiles. [P2] Table 7 gives 0.3 ([Observation](../../methodology/environment/observation.md)) |
+| `forecast_error` | 0 to below 1 | The largest relative error of the forecasts in `remaining_demand` and `remaining_supply`. 0: the true future. Above 0: each later step of the day is forecast as its true value times $(1 + \varepsilon)$, $\varepsilon$ uniform in $[-e, e]$, drawn when the day starts; the market still plays the true profiles. [P2] Table 7 gives 0.3 ([Observation](../methodology/environment/observation.md)) |
 | `episode_days` | integer, `null` | Days per training episode ([Days](#days)). `null`: 1 |
 | `truncate_episode` | `true`, `false` | Ends a window with truncation, not termination ([Days](#days), step 5) |
 | `random_start_soc` | `true`, `false` | Each window starts with the batteries at a random charge in their window |
@@ -418,7 +418,7 @@ The environment's settings, in
 A run resolves the two scales once and records them in `run.json`. Evaluation, the
 held-out days and a restored policy all use those values, so a reward means the same
 everywhere. The scales are one number for all participants. The formulas are in
-[`reward.py`](../../../core/env/reward.py) and [`MarketEnv`](../../../core/env/market_env.py).
+[`reward.py`](../../core/env/reward.py) and [`MarketEnv`](../../core/env/market_env.py).
 
 ### variants
 
@@ -435,7 +435,7 @@ in the folder of each of its runs.
 ### training
 
 Passed to RLlib's `AlgorithmConfig.training()`, per algorithm, over the defaults in
-[`core/rl_defaults.py`](../../../core/rl_defaults.py). "RLlib" is the value RLlib itself
+[`core/rl_defaults.py`](../../core/rl_defaults.py). "RLlib" is the value RLlib itself
 would use; a blank means the same value is kept.
 
 | Setting | Ours | RLlib | What it does |
@@ -467,7 +467,7 @@ Any other key of `training()` may be added and has RLlib's default until it is. 
 
 The network, the same for every paradigm. `model` overrides RLlib's
 `DefaultModelConfig`. The first seven are RLlib's, the last three ours
-([`core/rl/modules.py`](../../../core/rl/modules.py)).
+([`core/rl/modules.py`](../../core/rl/modules.py)).
 
 | Setting | Ours | RLlib | What it does |
 |---|---|---|---|
@@ -502,7 +502,7 @@ connected, and none of them has been used or tested.
 `resources` only matters on a SLURM cluster, and a key it does not know is refused.
 `num_env_runners` belongs here, at the top level: inside `training` it goes to
 RLlib's training settings and does nothing. What to choose:
-[Resources and parallelism](hpc/resources.md).
+[Resources and parallelism](../using/running/hpc/resources.md).
 
 ### test
 
@@ -525,7 +525,7 @@ in those run the same test, and identical test results for them are expected.
 
 ## Set in the code
 
-Not in any file ([`config.py`](../../../core/rl/config.py)):
+Not in any file ([`config.py`](../../core/rl/config.py)):
 
 | Setting | Value |
 |---|---|
@@ -543,5 +543,5 @@ in `settings_effective`. They belong to RLlib's `environment()`, so `training` c
 set them.
 
 This machine's settings are not experiment settings: folders and the cluster's account
-are in `.env` ([`.env.example`](../../../.env.example)), and where experiments run is in
-[`hpc/targets.toml`](../../../hpc/targets.toml).
+are in `.env` ([`.env.example`](../../.env.example)), and where experiments run is in
+[`hpc/targets.toml`](../../hpc/targets.toml).

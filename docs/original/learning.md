@@ -351,7 +351,7 @@ $$
 
 Only PPO is rebuilt in this version (APPO and SAC are not); how it is computed step
 by step in RLlib is in
-[One training iteration](../methodology/learning/examples/iteration.md).
+[One training iteration](../reference/ppo-iteration.md).
 
 ??? note "In the original code"
 

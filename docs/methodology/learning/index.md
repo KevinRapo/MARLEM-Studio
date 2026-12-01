@@ -4,8 +4,9 @@
 > action (side, quantity, price, partner), trained as CTCE, CTDE and DTDE. This
 > page is the overview: the iteration in outline, **everything this
 > implementation changes in RLlib's PPO and why**, the loss, and what each
-> paradigm changes. [One iteration, step by step](examples/iteration.md) follows every
-> calculation in order; [Worked examples](examples/examples.md) puts numbers on them.
+> paradigm changes. [Worked examples](examples.md) puts numbers on it; every
+> calculation RLlib makes, in order, is in the reference
+> [One iteration, step by step](../../reference/ppo-iteration.md).
 
 !!! ours "How to read the colours"
     <span class="ours">Purple</span> is **ours**: code this implementation adds to

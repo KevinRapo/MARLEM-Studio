@@ -248,7 +248,7 @@ The RL layer counts as ready for the market when, with the market's network and 
 
 **Evidence.** The experiment `ctce_entropy` (26 Oct 2026, TalTech; market_s2, CTCE, 13 agents, one seed, 240k steps; `runs-old/old/ctce_entropy`). With the joint 0.01 the group's entropy rose from 80 to 130 and the team return stayed below 0 (−1.0 at the end, between −1.3 and −0.1 over the last six evaluations). With 0.01 / 13 the entropy fell to 45 and the return reached 1.6; with 0 it fell to 38 and the return was 1.2. One seed, and not the thesis scenario. On the probes (3 agents) the entropy was not why CTCE misses probes 4 to 6 ([probes](../methodology/validation/probes.md#why-ctce-misses-probes-4-6-26-october-2026)). Since this change every CTCE run has trained with the divided value: `combo_ctce` records `entropy_coeff` 0.00077 in its `run.json`
 
-**Implemented in.** [config.py](../../core/rl/config.py) (`build_config`), `tests/rl/test_6_ctde_structure.py` (`test_ctce_weighs_the_entropy_per_agent`), commit `2e0d907`; [learning](../methodology/learning/index.md#ctce) (the paradigms) and C5 of [the iteration](../methodology/learning/examples/iteration.md)
+**Implemented in.** [config.py](../../core/rl/config.py) (`build_config`), `tests/rl/test_6_ctde_structure.py` (`test_ctce_weighs_the_entropy_per_agent`), commit `2e0d907`; [learning](../methodology/learning/index.md#ctce) (the paradigms) and C5 of [the iteration](../reference/ppo-iteration.md)
 
 ### RP-3e: CTDE: own reward, a critic and an actor per agent
 

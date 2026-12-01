@@ -9,7 +9,7 @@
 
 Every participant can always trade with the DSO: buy at the utility price
 $p_\text{utility}$ and sell at the feed-in tariff $p_\text{FiT}$ ([P1] §3.4.4). Both
-come from the scenario's `dso.prices` ([Configuration](../../using/running/config.md#dso)),
+come from the scenario's `dso.prices` ([Configuration](../../reference/config.md#dso)),
 flat or one price per step, and the DSO moves to each step's prices before the step
 ([`Dso.set_hour`](../../../core/market/dso.py#L120-L123)). Untraded energy is settled at
 these tariffs too (MP-1e, [Settlement](step.md#4-settlement)), and pays the fees of

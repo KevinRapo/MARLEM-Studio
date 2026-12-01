@@ -15,8 +15,11 @@ python docs_site/export_drawio.py           # after editing a .drawio diagram
 ```
 
 `python run_all.py docs` also starts the preview, in its own window. The folders
-under `docs/` mirror the site: each tab and section is a folder, so a page's place
-in the navigation is its place on disk. A new document appears once it is added to
+under `docs/` mirror the site: each section is a folder, and a tab holds one or more
+of them (Start: the root pages and `getting-started/`; Use: `using/`; Method:
+`methodology/`; Reference: `reference/` and `architecture/`; Research record:
+`original/` and `experiments/`), so a page's place in the navigation is its place on
+disk. A new document appears once it is added to
 `nav` in `mkdocs.yml`, under its folder's section. After editing `docs_site/hooks.py`, restart
 `mkdocs serve`; changes to the docs, the code and `docs_site/overrides/` are
 picked up while it runs.

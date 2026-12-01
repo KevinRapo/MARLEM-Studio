@@ -4,7 +4,7 @@ There are two levels: **independent runs** side by side, and the **work inside o
 run**. The experiment spec controls both: `max_parallel` limits independent runs,
 and `num_env_runners` sets remote sampling processes inside each run. SLURM
 resources are requested separately. Every field and its default is in
-[Configuration](../config.md#resources); the measurements behind the numbers below
+[Configuration](../../../reference/config.md#resources); the measurements behind the numbers below
 are in [Cluster measurements](../../../experiments/measurements.md).
 
 ## The cluster
@@ -161,7 +161,7 @@ everything, and a restarted run starts from scratch. Size `resources.minutes` to
 slowest paradigm: at 13 participants on a green node, roughly 3, 5.5 and 7 hours per
 1M environment steps for CTCE, DTDE and CTDE (from blackwell1's 1.3, 2.2 and 2.7 at
 about 2.5 × the speed). Check a new size with the test profile
-([Configuration](../config.md#test)), then look at the first full run's peak (`seff
+([Configuration](../../../reference/config.md#test)), then look at the first full run's peak (`seff
 <jobid>` once it ends).
 
 ## Shared Ray

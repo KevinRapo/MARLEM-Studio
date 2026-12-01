@@ -2,7 +2,7 @@
 
 > What a trained policy is compared against, and how the two ends of the scale are
 > calculated. The definitions of every number are in [Metrics](metrics.md), the
-> files they come from in [What a run saves](files.md), and how the Studio shows
+> files they come from in [What a run saves](../../reference/files.md), and how the Studio shows
 > them in [Results](../../using/studio/experiments/results/index.md).
 
 ## When results are made

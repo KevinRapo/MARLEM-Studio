@@ -2,7 +2,7 @@
 
 Everything the user sets before the market runs, as plain data: the network and the
 day, the participants and their batteries, the market rules and the DSO. Every
-setting is described in [Config](../../using/running/config.md).
+setting is described in [Config](../../reference/config.md).
 
 | Module | What it is |
 |---|---|

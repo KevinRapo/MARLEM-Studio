@@ -22,15 +22,15 @@ the learning method are theirs. This version:
 
 ## Start here
 
-| You want to… | Go to |
-|---|---|
-| Install it and run it once | [Setup](getting-started/setup.md), then [First steps](getting-started/first-steps.md) |
-| Understand what the model computes | [Methodology](methodology/index.md): the market step, tariffs, environment and learning |
-| Know what the original MARLEM states, and what was wrong with its release | [Original MARLEM](original/methodology.md) and its [issue register](original/issues/register.md) |
-| Find or change code | [Architecture](architecture/index.md) and [the full cycle](methodology/full-cycle.md) |
-| Trust a result | [Validation](methodology/validation/index.md): every check on the market and the learner |
-| Configure and run experiments, here or on the cluster | [Using it](using/studio/index.md) |
-| Look up a term | [Glossary](getting-started/glossary.md) |
+The tabs, from first contact to the record:
+
+| Tab | For | Start with |
+|---|---|---|
+| **Start** | Installing it, a first run, the words | [Setup](getting-started/setup.md), then [First steps](getting-started/first-steps.md); the [Glossary](getting-started/glossary.md) |
+| **Use** | Data, running experiments here or on the cluster, the Studio | [Starting and following runs](using/running/runs.md), the [Studio](using/studio/index.md), the [Limitations](using/limitations.md) |
+| **Method** | What the model computes and why: market, environment, learning, evaluation, validation | [Overview](methodology/index.md) and [the full cycle](methodology/full-cycle.md) |
+| **Reference** | Looked up, not read through: every setting, every saved file, the code | [Configuration](reference/config.md), [What a run saves](reference/files.md), [Architecture](architecture/index.md) |
+| **Research record** | The original as published and what was wrong with its release; what was run here | The [issue register](original/issues/register.md); [Experiments](experiments/index.md) |
 
 The **Temp** tab holds plans and open items of the work in progress; it is
 removed when the work is finished.

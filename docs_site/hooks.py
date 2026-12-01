@@ -2,7 +2,7 @@
 
 - Generated pages that only exist on the site: the MathJax configuration and the
   API reference: one page per module, grouped into sections and packages
-  (``API_SECTIONS``), built into the nav at "API Reference".
+  (``API_SECTIONS``), built into the nav at "API Reference", at any depth.
 - Links to code and other non-Markdown files become links to the repository on
   GitHub, with their line anchors (``#L12-L20``) kept. The site does not serve
   source files, and ``#L`` anchors are a GitHub feature.
@@ -226,11 +226,26 @@ def on_config(config):
     repo = Path(config.config_file_path).resolve().parent
     _API_PAGES, api_nav = _api(repo, config["extra"]["code_links"])
 
-    for i, item in enumerate(config["nav"]):
-        if isinstance(item, dict) and API_NAV_TITLE in item:
-            config["nav"][i] = {API_NAV_TITLE: api_nav}
+    _place_api(config["nav"], api_nav)
 
     return config
+
+
+def _place_api(nav: list, api_nav: list) -> bool:
+    """Put ``api_nav`` at the entry named API_NAV_TITLE, at any depth of ``nav``."""
+    for i, item in enumerate(nav):
+        if not isinstance(item, dict):
+            continue
+
+        if API_NAV_TITLE in item:
+            nav[i] = {API_NAV_TITLE: api_nav}
+            return True
+
+        for children in item.values():
+            if isinstance(children, list) and _place_api(children, api_nav):
+                return True
+
+    return False
 
 
 def on_files(files, config):

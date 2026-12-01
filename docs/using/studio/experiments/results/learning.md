@@ -73,7 +73,7 @@ module, an agent or the group in CTCE, or their mean.
 ## Panels
 
 Every number is one value per training iteration (a row of `metrics.csv`,
-[What a run saves](../../../../methodology/evaluation/files.md#metricscsv)), except the
+[What a run saves](../../../../reference/files.md#metricscsv)), except the
 evaluation in panel 1, at each of `eval_points`.
 
 The pictures are the Studio on `results_format-moreUpd` (12 runs), made by [`screenshots.py`](../../../../../docs_site/screenshots.py); run it again after a Studio change.

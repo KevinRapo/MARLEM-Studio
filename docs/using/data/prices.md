@@ -13,7 +13,7 @@
 
 The scenario's `dso.prices` names a file in [config/data/](../../../config/data/), or
 gives two flat prices
-([config reference](../running/config.md#price-file)). Before each step, the DSO
+([config reference](../../reference/config.md#price-file)). Before each step, the DSO
 takes that step's two prices
 ([`Dso.set_hour`](../../../core/market/dso.py#L120-L123)). They are the same for every
 participant.

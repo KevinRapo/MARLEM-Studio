@@ -2,7 +2,7 @@
 
 Every file a run leaves, and what one record of it looks like. These are the raw layer:
 what is not here can only be computed if the numbers it needs are here. The
-[tab pages](../../using/studio/experiments/results/index.md) say what is drawn from them.
+[tab pages](../using/studio/experiments/results/index.md) say what is drawn from them.
 
 The templates show one real record of a run with 13 participants, hourly steps and 14
 test days, with `trained`, `random` and `net_position` on the test days (runs
@@ -17,8 +17,8 @@ Each number sits on the lowest level that can hold it, and only the first is per
 | Level | What it is | Computed | Where |
 |---|---|---|---|
 | 1 Saved | Raw tables of one run | During the run | this page |
-| 2 Indicator | One number per run, policy and test day | When read | [`indicators.py`](../../../core/market/indicators.py), the references [`ceiling.py`](../../../core/market/ceiling.py) |
-| 3 Comparison | Any runs side by side, or their difference | When read | [`indicators.py`](../../../core/market/indicators.py), [Compare](../../using/studio/experiments/results/compare.md), [`comparison.py`](../../../core/evaluation/comparison.py) |
+| 2 Indicator | One number per run, policy and test day | When read | [`indicators.py`](../../core/market/indicators.py), the references [`ceiling.py`](../../core/market/ceiling.py) |
+| 3 Comparison | Any runs side by side, or their difference | When read | [`indicators.py`](../../core/market/indicators.py), [Compare](../using/studio/experiments/results/compare.md), [`comparison.py`](../../core/evaluation/comparison.py) |
 
 So an indicator added later still applies to runs already made, if the saved tables hold
 what it needs. That is why every test day is kept step by step, for every policy: it adds
@@ -231,14 +231,14 @@ demand penalty)` is the step's `reward`.
 
 ## JSON files
 
-Each has an example in [`reference/example-run/`](../../reference/example-run/), from
+Each has an example in [`reference/example-run/`](example-run/), from
 one run of `base_long_p13` (13 participants, hourly steps), kept in the repository: a
 `"..."` there stands for more entries of the same kind, left out, and paths and the
 cluster account are placeholders.
 
 ### run.json
 
-Example: [run.json](../../reference/example-run/run.json).
+Example: [run.json](example-run/run.json).
 
 | Field | Meaning |
 |---|---|
@@ -254,7 +254,7 @@ Example: [run.json](../../reference/example-run/run.json).
 
 ### status.json
 
-Example: [status.json](../../reference/example-run/status.json).
+Example: [status.json](example-run/status.json).
 
 `state` is `queued`, `running`, `completed`, `failed` or `stopped`. `index` is the run's
 place in the grid of runs, `pid` and `create_time` identify the process that ran it, and
@@ -262,14 +262,14 @@ place in the grid of runs, `pid` and `create_time` identify the process that ran
 
 ### experiment.json
 
-Example: [experiment.json](../../reference/example-run/experiment.json).
+Example: [experiment.json](example-run/experiment.json).
 
 `scenario` is the scenario itself. `variants` lists every variant at the top of the
 experiment and is empty in a run's own copy.
 
 ### scenario.json
 
-Example: [scenario.json](../../reference/example-run/scenario.json).
+Example: [scenario.json](example-run/scenario.json).
 
 `grid` holds the network, the day, the step length, the voltage and line limits and the
 scaling factors. `market` also holds the reputation settings and the
@@ -281,7 +281,7 @@ stay in `config/data/`.
 
 ### slurm.json
 
-Example: [slurm.json](../../reference/example-run/slurm.json).
+Example: [slurm.json](example-run/slurm.json).
 
 `tasks` maps each run's name to its SLURM task.
 

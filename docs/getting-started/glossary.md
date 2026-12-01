@@ -16,7 +16,7 @@
 | **Peer charge** | The grid charges a buyer still pays on a peer trade: the part of the utility price a peer trade does not avoid (MP-4h, [tariffs](../methodology/market/tariffs.md#the-decision-mp-4h)) |
 | **Order** | A side (buy or sell), a quantity, a price and a preferred partner |
 | **Clearing** | Matching the orders: preferred partners, then the double auction, then the DSO ([§3](../methodology/market/step.md#3-clearing)) |
-| **Pricing mechanism** | How a matched pair's price is set from the bid and the ask ([config](../using/running/config.md)) |
+| **Pricing mechanism** | How a matched pair's price is set from the bid and the ask ([config](../reference/config.md)) |
 | **Reputation** | A score per participant, updated every step. It weighs partner choice and breaks ties in the double auction |
 | **Fees** | The DSO's charges on a trade: congestion, voltage, transmission and imbalance parts, less a bonus for trades within one feeder ([§6](../methodology/market/step.md#6-fees)) |
 
@@ -45,7 +45,7 @@
 
 | Term | Meaning |
 |---|---|
-| **Scenario** | A network, a day, the participants and the market settings, as one JSON file in `config/scenarios/` ([config](../using/running/config.md)) |
+| **Scenario** | A network, a day, the participants and the market settings, as one JSON file in `config/scenarios/` ([config](../reference/config.md)) |
 | **Experiment** | Paradigms × seeds × variants on one scenario, with budget and settings, as one JSON file in `config/experiments/` ([experiments](../using/running/runs.md)) |
 | **Run** | One combination of an experiment: one paradigm, seed and variant, trained and evaluated ([how a run is judged](../methodology/evaluation/index.md#when-results-are-made)) |
 | **Budget** | The number of environment steps a run trains for |

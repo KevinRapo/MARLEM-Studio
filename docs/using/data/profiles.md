@@ -4,7 +4,7 @@
 > class of profiles comes from: households, businesses, farms, heat pumps, electric
 > vehicles, PV, wind, biomass, hydro, storage and whole grids.
 > SimBench in general: [overview](simbench.md) · Which networks use which profiles:
-> [network catalogue](networks.md).
+> [network catalogue](../../reference/networks.md).
 
 Section numbers like §3.5.2 refer to the SimBench documentation, version 1.1.0
 (see the [overview](simbench.md) for the full reference). Counts, means and peaks in
