@@ -70,13 +70,11 @@ is an arm or a run, as *Line per* says; an arm is its seeds' mean (with the mean
 modules in panels 2 to 8, a band of its seeds' min to max). In panels 2 to 8 a line is a
 module, an agent or the group in CTCE, or their mean.
 
-## How often
-
-`metrics.csv` gets one row per training iteration. In `obs_reward`, a batch of 500
-environment steps gives 480 rows of 302 columns, about 2 MB per run. Every number is one
-value per iteration, except the evaluation in panel 1, at each of `eval_points`.
-
 ## Panels
+
+Every number is one value per training iteration (a row of `metrics.csv`,
+[What a run saves](../../../../methodology/evaluation/files.md#metricscsv)), except the
+evaluation in panel 1, at each of `eval_points`.
 
 The pictures are the Studio on `results_format-moreUpd` (12 runs), made by [`screenshots.py`](../../../../../docs_site/screenshots.py); run it again after a Studio change.
 
@@ -115,17 +113,6 @@ part's bounds. In CTCE an agent's parts are named inside the group.
 | `quantity`, `price` | `<module>/<part>/outside` | Share of states whose mean is outside ±1 | There the clipped action makes the reward flat |
 | `side`, `partner` | `<module>/<part>/entropy` | The categorical part's entropy | Falls as the choice sharpens |
 | `side`, `partner` | `<module>/<part>/top` | Probability of its most likely category | 1: always the same choice |
-
-## Saved, not on this tab
-
-| Column | What it is | Where |
-|---|---|---|
-| `total_loss` | Policy loss, value loss and entropy term together | Nowhere |
-| `num_module_steps_trained` | Samples the module trained on | Nowhere |
-| `iteration`, `learner_env_steps` | Counters | Nowhere |
-| `modules/<metric>_mean`, `_min`, `_max` | The ten module metrics over the modules | Nowhere; recomputed from the rows |
-| `async_learner_update_s_mean` | The asynchronous learner's timer; empty with the synchronous learner we use | Nowhere |
-| `train_calls_s_total`, `elapsed_s` | Time so far | Nowhere |
 
 ## The Timing panel
 

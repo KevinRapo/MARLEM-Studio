@@ -15,18 +15,10 @@ Compare
 
 ## What is compared, and what is refused
 
-A run is totalled over its evaluation days: money, energy and hours summed, peaks the
-highest, the participants better off the mean daily count. The VTI is a ratio of those
-sums, against the run's own references. An arm is the mean over its seeds with a 95 %
-percentile bootstrap interval over them ([RP-7b](../../../../temp/open.md)); a seed is
-one number, never a day.
-
-Runs that cannot be compared are not: the section says *Not compared* and why, naming
-the runs. Refused are runs on different evaluation days, or whose days do not all start
-from the initial state alike; an arm with two budgets, a seed twice, or a run without
-its evaluation or its references; an indicator twice on a day or on some days only; a
-difference without the same seeds on both sides. What a reference does not define
-stays empty: the ceiling has no money after fees, so no VTI after fees.
+A run is totalled over its evaluation days; an arm is the mean over its seeds with a
+95 % bootstrap interval. Runs that cannot be compared are not: the section says *Not
+compared* and names the runs. What is computed and every rule:
+[How runs are compared](../../../../methodology/evaluation/comparison.md#what-is-computed).
 
 ## Panels
 
