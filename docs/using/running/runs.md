@@ -8,7 +8,7 @@ state, because the runner keeps everything in files under `runs/`.
 | Term | Meaning |
 |---|---|
 | Experiment | Algorithms × paradigms × seeds × variants, with budgets, scenario, train and test days, training settings and cluster resources; every setting is in [Configuration](config.md#experiment) |
-| Profile | `full`: the experiment as written. `test`: its smallest version, named `<name>--test`, to check the pipeline before spending cluster time ([what it keeps](hpc/resources.md#full-and-test-profiles)) |
+| Profile | `full`: the experiment as written. `test`: its smallest version, named `<name>--test`, to check the pipeline before spending cluster time ([what it keeps](config.md#test)) |
 | Target | `local` (this PC: a detached worker) or `taltech` (one SLURM job array, a task per run, via submitit), from [hpc/targets.toml](../../../hpc/targets.toml) with your account and host from `.env` ([setup](../../getting-started/hpc-setup.md#this-machines-settings-env)) |
 
 Every run trains, then plays every test day once with the trained policy and the
@@ -198,7 +198,7 @@ results** on such an experiment brings a second copy back to the mirror's top le
    and `resources.cpus` from [how many runs fit](hpc/resources.md#how-many-runs-fit-at-once).
 5. **No checkpoint resume.** A run ends with its only checkpoint; one stopped by
    its time limit or restarted starts from scratch. Size `budget` so the slowest
-   paradigm fits `resources.minutes` ([times](hpc/performance.md#time-per-paradigm)).
+   paradigm fits `resources.minutes` ([times](hpc/resources.md#sizing-an-experiment)).
 6. **No retries over SSH.** A failed call raises its error and the next call
    reconnects; after a lost answer to `start`, look at `status` before starting
    again.

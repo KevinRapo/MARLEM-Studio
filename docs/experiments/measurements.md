@@ -1,47 +1,9 @@
-# Measurements and costs
+# Cluster measurements
 
-What runs cost on TalTech, measured from 13 October to 5 November 2026. The
-runner's settings that follow from it are in [resources](resources.md).
-
-## The cluster
-
-The nodes and partitions our runs use, as `sinfo` gave them on 30 November 2026
-(TalTech's [overview](https://docs.hpc.taltech.ee/) does not say which green node is
-in which partition).
-
-| Nodes | Per node | Partitions |
-|---|---|---|
-| green1–3, green31–32 | Xeon Gold 6148 (Skylake): 40 cores, 80 threads (78 for SLURM), 95 GB | `short` |
-| green4–7 | the same | `short`, `green-ib` |
-| green8–18 | the same | `short`, `common`, `green-ib` |
-| green19–24, green28–30 | the same | `short`, `common` |
-| ada1–2, amp1–2 | GPU nodes, 128–256 threads | `short` |
-
-| Partition | Limit | For our runs |
-|---|---|---|
-| `short` (default) | 4 h | Test runs and runs under 4 h; can land on any node above |
-| `common` | 8 days | Runs over 4 h |
-| `green-ib` | 8 days | A long run pinned to green4–7, which `common` does not have (the "ib" is InfiniBand, which only jobs spanning several nodes use) |
-
-- **How the runner chooses** ([targets.toml](../../../../hpc/targets.toml), which lists
-  these three in this order): the first partition whose limit allows
-  `resources.minutes`; with `resources.node`, only the partitions that hold that node.
-  So a run that is not pinned never goes to `green-ib`.
-- blackwell1, which ran the measurements below, is no longer in `short` and takes no
-  jobs since 26 November 2026.
-- `sinfo` shows each node's state: `idle` and `mixed` take jobs, `drained` and `down`
-  do not. The target's check (`python -m core.runner check --target taltech`) lists
-  the nodes and their partitions too.
-- SLURM counts hyper-threads: `-c 78` is 39 physical cores.
-- **4096 processes and threads per user per node** (`ulimit -u`, checked again on
-  5 November). This limits parallel training before cores or memory do
-  ([how many runs fit](resources.md#how-many-runs-fit-at-once)).
-- No per-user cap on jobs, CPUs or submits (`normal` QOS, checked 19 Oct).
-- Compute nodes have internet; install on `base` anyway.
-- Prices used below: 0.008 EUR per CPU-hour, 0.62 EUR per GPU-hour. TalTech's
-  [billing table](https://docs.hpc.taltech.ee/billing.html) bills per CPU *core*
-  hour and adds a memory rate above 6 GB per core, so check how a job of
-  hyper-threads is billed before trusting the euro figures.
+What runs cost on TalTech and why the runner's defaults are what they are, measured
+from 13 October to 5 November 2026. They are dated: the market, the settings and the
+cluster have changed since (blackwell1 has not taken jobs since 26 November 2026).
+What to set today is in [Resources and parallelism](../using/running/hpc/resources.md).
 
 ## Market runs
 
@@ -109,34 +71,85 @@ The same runs of 5 November (8 env runners, 13 participants):
   learning only the learner (1). The average is low, but fewer CPUs than runners
   would slow every sampling phase.
 - Twelve such runs at once broke the thread limit on 5 November: three crashed at
-  start (`RuntimeError: can't start new thread`) and one hung at 0 steps
-  ([how many runs fit](resources.md#how-many-runs-fit-at-once)).
+  start (`RuntimeError: can't start new thread`) and one hung at 0 steps.
 
 ### Cost
 
-$$
-\text{EUR per run} = \text{hours} \times \text{CPUs} \times 0.008
-$$
+A CTDE run of 1.2M steps at 13 participants: 3.2 h × 10 CPUs × 0.008 EUR ≈ 0.26 EUR;
+nine runs ≈ 2 EUR. TalTech's [billing table](https://docs.hpc.taltech.ee/billing.html)
+bills per CPU *core* hour and adds a memory rate above 6 GB per core; how a job of
+hyper-threads is billed was not checked.
 
-A CTDE run of 1.2M steps at 13 participants: 3.2 h × 10 CPUs ≈ 0.26 EUR; nine runs
-≈ 2 EUR.
+## Threads per run
 
-- **Money is not the limit; wall clock is.** `short` allows 4 h: on blackwell1,
-  while it was in `short`, about 1.4M steps of CTDE at 13 participants, fewer with
-  more participants or smaller batches. Longer runs go to `common` (green nodes, about 2.2–3 × slower per
-  run, [below](#blackwell1-against-a-green-node)).
-- **No intermediate checkpoints.** [train.py](../../../../core/rl/train.py) saves only at
-  the end, and a restarted run starts from scratch: a run killed by its time limit
-  loses everything. Size the budget to the slowest paradigm.
-- **No GPU** ([below](#gpu-against-cpu)).
+On TalTech the limit on runs at once is the **4096 threads and processes per user per
+node** (`ulimit -u`), not CPUs, memory or a quota (checked 19 October and 5 November
+2026). Each run starts its own Ray instance: Ray's services, the driver/learner and one
+process per sampler, and Ray sizes several gRPC thread pools in **each** process by the
+node's hardware threads (80 on green), not by the CPUs SLURM gave the run. Almost all
+of them sleep, but the limit counts every thread that exists.
+
+Measured with
+[thread_probe.py](https://github.com/KevinRapo/P2P-thesis/blob/90839c2/core/rl/scripts/thread_probe.py)
+(removed 24 October 2026) on green nodes (SLURM jobs 1043952, 1044568,
+1044587–1044591; 19–20 October 2026): one short market run with one setting changed
+(base: PPO, DTDE, 5 agents), counting the threads of the run's process tree once a
+second. "Capped" sets Ray's pools to one thread (below).
+
+| What changes | Value | Peak, default | Peak, capped |
+|---|---|---:|---:|
+| `num_env_runners` | 0 | 480 | 169 |
+| | 1 | 556 | 191 |
+| | 3 | 700–707 | 236–244 |
+| | 6 | | 309 |
+| Paradigm ($k = 3$) | CTCE / CTDE / DTDE | | 237 / 236 / 240 |
+| Agents ($k = 3$) | 5 / 13 / 40 | | 240 / 236 / 236 |
+| CPUs allocated ($k = 3$) | 4 / 6 / 8 | 706 / 705 / 700 | |
+
+- Only the number of processes counts: about 480 + 75 $k$ threads by default and
+  165 + 24 $k$ capped, with $k$ = `num_env_runners`. The paradigm, the number of
+  agents and the CPUs allocated change nothing.
+- A run in a runner job has about 60 more (the SLURM step and submitit): five runs
+  on 19 October held 3815 threads, 763 each, against 705 measured alone.
+- On blackwell1 with $k = 8$ (5 November, capped): nine runs held 3084 threads,
+  about 340 per run. Twelve at once broke the limit.
+
+### Capping Ray's thread pools
+
+Ray reads its settings from `RAY_<name>` environment variables in every process it
+starts. The runner sets these in every job (`RAY_THREAD_CAPS` in
+[launch.py](../../core/runner/launch.py), since 20 October 2026; `"ray_thread_caps":
+false` in a spec turns them off):
+
+| Variable | What it sizes |
+|---|---|
+| `RAY_num_server_call_thread` | Incoming gRPC calls in each Ray process |
+| `RAY_worker_num_grpc_internal_threads`, `RAY_num_grpc_internal_threads` | gRPC's own threads in workers and the other processes |
+| `RAY_gcs_server_rpc_server_thread_num`, `RAY_gcs_server_rpc_client_thread_num` | The control server's gRPC server and client |
+| `RAY_object_manager_rpc_threads_num` | The object manager's gRPC threads |
+| `RAY_enable_metrics_collection=0` | The metrics exporter, off |
+| `OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1` | Math-library threads per process |
+
+What is left (about 24 per process) has no setting. The caps do not slow training
+(4 CPUs, $k = 3$, DTDE, job 1044568, two runs each): 706 and 707 threads in 154 s and
+157 s by default, 243 and 243 in 143 s and 146 s capped. At zero samplers PPO sampled
+41 steps/s capped against 34 default (job 1044587).
+
+### When SLURM packed too many runs on one node
+
+SLURM packs tasks by CPU and memory and does not know the thread limit. On 19 October
+a nine-run experiment with `max_parallel: 9`, `num_env_runners: 3` and 6 CPUs per run
+put all nine tasks on green31 (54 of 78 CPUs). Four failed in their first minute
+(`pthread_create failed: Resource temporarily unavailable`, `Failed to register worker
+to Raylet`); five ran.
 
 ## Node types
 
 Measured 20–21 October 2026 with a benchmark script on `MarketEnv`
 (`validate_market`, first week of June), the PPO settings in use then, one torch
 thread, no remote samplers. Seconds per 1000 environment steps; one measurement
-each. The absolute times are out of date (the market and the settings have changed
-since); the ratios between the nodes are what these tables are for.
+each. The absolute times are out of date; the ratios between the nodes are what these
+tables are for.
 
 ### Blackwell1 against a green node
 
@@ -148,11 +161,8 @@ Both jobs at the same time, 4 CPUs each.
 | PPO CTDE | 32.6 | 12.1 | 2.69 × |
 | PPO DTDE | 34.0 | 12.7 | 2.69 × |
 
-- The market and power flow take about 10 s on blackwell1 and 24–32 s on green
-  (about 3 ×).
-- TalTech bills per core-hour at the same price on every node, so a run on
-  blackwell1 cost about half as much. It was only in `short` (4 h), and it is now out
-  of reach ([the cluster](#the-cluster)).
+The market and power flow took about 10 s on blackwell1 and 24–32 s on green (about
+3 ×). At the same price per core-hour, a run on blackwell1 cost about half as much.
 
 ### GPU against CPU
 
@@ -169,7 +179,7 @@ nodes.
 
 ## The probe notebook
 
-The probe notebook ([probe_paradigms.ipynb](../../../../notebooks/rl/probe_paradigms.ipynb))
+The probe notebook ([probe_paradigms.ipynb](../../notebooks/rl/probe_paradigms.ipynb))
 runs many short runs in one Jupyter job, all joining one Ray instance:
 
 | Where | Runs at once | Ray | Total |
@@ -183,7 +193,7 @@ runs many short runs in one Jupyter job, all joining one Ray instance:
   instance on blackwell1, about 175 with every pool at one thread. 38 instances
   broke the 4096 limit (`Resource temporarily unavailable`, `Failed to connect to
   GCS`). The notebook therefore starts one Ray instance and sets `RAY_ADDRESS`, and
-  [train.py](../../../../core/rl/train.py) joins it; each run still samples and learns
+  [train.py](../../core/rl/train.py) joins it; each run still samples and learns
   in its own process (started with `spawn`). Workers: one per physical core less
   one, at most (4096 − 1000) / 80.
 - Ray's `Failed to establish connection to the ... metrics exporter agent` lines

@@ -488,16 +488,21 @@ connected, and none of them has been used or tested.
 
 ### Resources
 
-| Setting | Values | What it does |
+| Setting | Default | What it does |
 |---|---|---|
-| `max_parallel` | integer | Runs at the same time |
-| `torch_threads` | integer | Torch threads per run |
-| `num_env_runners` | integer | Sampling processes per run. 0: sampling happens in the run's own process |
-| `ray_thread_caps` | `true`, `false` | Limits Ray's thread pools to one thread each. `false`: Ray's own sizes, from the node's hardware |
-| `resources.cpus`, `resources.mem_gb`, `resources.minutes` | positive numbers | What one run asks of a SLURM cluster |
-| `resources.node` | a node's name, `null` | One node by name. `null`: any node of the partition |
+| `max_parallel` | 3 | Runs at the same time |
+| `torch_threads` | 1 | Torch threads per run |
+| `num_env_runners` | 0 | Sampling processes per run. 0: sampling happens in the run's own process |
+| `ray_thread_caps` | `true` | Limits Ray's thread pools to one thread each. `false`: Ray's own sizes, from the node's hardware |
+| `resources.cpus` | 4 | SLURM CPUs per run; creates no extra samplers |
+| `resources.mem_gb` | 4 | Memory per run, not per CPU |
+| `resources.minutes` | 120 | Wall time per run, evaluation and saving included; it also picks the partition |
+| `resources.node` | `null` | One node by name (`"green5"`). `null`: any node of the partition |
 
 `resources` only matters on a SLURM cluster, and a key it does not know is refused.
+`num_env_runners` belongs here, at the top level: inside `training` it goes to
+RLlib's training settings and does nothing. What to choose:
+[Resources and parallelism](hpc/resources.md).
 
 ### test
 
@@ -512,6 +517,11 @@ end of its budget.
 | `budget` | One training batch: the largest `train_batch_size_per_learner` any arm gives, or 100 where none does |
 | `eval_episodes` | 1 |
 | `resources` | 15 minutes, and the experiment's other resources |
+
+It keeps the scenario, the environment, algorithms, paradigms, variants and settings
+(`num_env_runners` included). A variant's own training days, test periods, budget and
+evaluation settings are left out of the test version, so two variants that differ only
+in those run the same test, and identical test results for them are expected.
 
 ## Set in the code
 

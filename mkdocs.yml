@@ -198,7 +198,6 @@ nav:
           - HPC:
               - using/running/hpc/index.md
               - Resources and parallelism: using/running/hpc/resources.md
-              - Measurements and cost estimates: using/running/hpc/performance.md
               - Monitoring and troubleshooting: using/running/hpc/operations.md
           - Starting and following runs: using/running/runs.md
       - Studio UI:
@@ -242,6 +241,7 @@ nav:
           - Reward and observation: experiments/thesis/reward-obs.md
       - "Market runs: seeds, CTCE, more agents": experiments/market-s3.md
       - Experiment diary: experiments/diary.md
+      - Cluster measurements: experiments/measurements.md
   # Temporary: the work plan, the open items and the decisions' reasons. Removed at
   # the end; nothing outside this folder may depend on its pages.
   - Temp:

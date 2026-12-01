@@ -25,7 +25,7 @@ srun --jobid=<jobid> --overlap cat /sys/fs/cgroup/memory/slurm/uid_$(id -u)/job_
 
 `<jobid>` is the task's own ID (the first column of `squeue -u $USER -o "%A %i"`),
 not the array's `1075495_8`. CPU use is right in `sacct` (TotalCPU over Elapsed).
-What to request from it: [sizing CPUs and memory](resources.md#sizing-cpus-and-memory).
+What to request from it: [sizing an experiment](resources.md#sizing-an-experiment).
 
 For an experiment, `python -m core.runner status <name> --target taltech` gives
 each run's state, SLURM state and node. A failed run's error is in its

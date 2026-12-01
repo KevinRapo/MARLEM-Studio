@@ -87,13 +87,18 @@ more, so they are wide; read them in a table viewer or the Studio, not as text.
 | Column | Example | Meaning |
 |---|---|---|
 | **Progress** | | |
-| `iteration` | 480 | |
+| `iteration` | 480 | calls to `algo.train()`; a report that advanced no steps is left out, so it can skip |
 | `env_steps` | 240000 | |
 | `learner_env_steps` | 19920000 | the learner's own count, over epochs and modules |
 | `team_return_mean` | 0.5701 | training return, with exploration |
-| **Timing, in seconds** | | |
-| `sampler_sample_s_mean`, `sampling_s_mean`, `learner_call_s_mean`, `async_learner_update_s_mean`, `train_call_s`, `train_calls_s_total`, `elapsed_s` | | |
-| `sampled_steps_per_train_s` | | environment steps per second |
+| **Timing, in seconds** | | RLlib's timers are smoothed means, not cumulative: do not sum them |
+| `sampler_sample_s_mean` | | a sample call on the env runners, over the runners |
+| `sampling_s_mean` | | the driver's sampling, waiting for the runners included |
+| `learner_call_s_mean` | | the driver's learner call |
+| `async_learner_update_s_mean` | | empty: PPO's learner is synchronous |
+| `train_call_s`, `train_calls_s_total` | | this `algo.train()` call; all calls so far |
+| `elapsed_s` | | since the training loop began, evaluation included |
+| `sampled_steps_per_train_s` | | environment steps per second of training calls; includes learning, so not pure sampling speed |
 | **Per module**, `P1` ... `P13` (one group in CTCE) | | |
 | `P1/total_loss`, `P1/policy_loss`, `P1/vf_loss`, `P1/vf_loss_unclipped`, `P1/vf_explained_var`, `P1/entropy`, `P1/mean_kl_loss`, `P1/num_module_steps_trained`, `P1/gradients_default_optimizer_global_norm`, `P1/clip_fraction` | | |
 | **Per module and action part**, in 128 fixed states | | |
