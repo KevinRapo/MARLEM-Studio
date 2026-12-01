@@ -136,20 +136,26 @@ finally:
 
 [targets_demo.ipynb](../../../notebooks/runner/targets_demo.ipynb) walks through it.
 
-One run without the runner, in the terminal's own process:
+One run without the runner, in the terminal's own process. This is the Python API,
+not an experiment file: `MarketEnv`'s config needs only the scenario and the days,
+everything else has a default ([env_config](../../reference/config.md#env_config)).
+An experiment file needs at least `scenario`, `algorithms`, `paradigms`, `seeds` and
+`budget`; without `train_days` it trains on `grid.day` alone, without `test_periods`
+it has no held-out evaluation ([Configuration](../../reference/config.md#run)).
 
 In Python, from the `marlem-v2` root (the RL code is imported as `core.rl`, the
 market as `core.*`):
 
 ```python
-from core.env import MarketEnv, net_position_policy, zero_policy
+from core.env import MarketEnv, net_position_policy
 from core.rl import Run, evaluation, load_policy, train
 
 config = {"scenario": "config/scenarios/validate_market.json",
           "days": [f"2016-06-{d:02d}" for d in range(1, 31)]}
 record = train(Run("ppo", "ctde", MarketEnv, config, budget=24_000, eval_every=4_800))
 
-held_out = {"scenario": config["scenario"], "days": [f"2016-07-{d:02d}" for d in range(1, 15)]}
+# the test days with the scales the run resolved on its training days
+held_out = record["env_config"] | {"days": [f"2016-07-{d:02d}" for d in range(1, 15)]}
 env = MarketEnv(held_out)
 policies = {"trained": load_policy(record["out_dir"])[0],
             "net_position": net_position_policy(env)}
