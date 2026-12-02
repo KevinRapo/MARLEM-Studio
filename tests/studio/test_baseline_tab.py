@@ -45,10 +45,12 @@ async def test_a_sweep_plays_and_saves_nothing_until_asked(monkeypatch):
     async with user_simulation(root) as user:
         await user.open("/")
         await user.should_see("validate_market: 5 participants")
-        generation = next(iter(user.find("Generation × values").elements))
-        generation.value = "2, 1"
-        load = next(iter(user.find("Load × values").elements))
-        load.value = "1.5"
+        await user.should_not_see("Add a factor")  # no sweep yet
+        user.find(marker="sweep-0-factor").elements.pop().value = "generation_scale"
+        user.find(marker="sweep-0-values").elements.pop().value = "2, 1"
+        user.find("Add a factor").click()  # the next factor no row sweeps: load
+        assert user.find(marker="sweep-1-factor").elements.pop().value == "load_scale"
+        user.find(marker="sweep-1-values").elements.pop().value = "1.5"
         user.find("Play").click()
 
         # Two combinations of one day: a few seconds

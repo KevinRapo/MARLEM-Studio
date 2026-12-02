@@ -6,10 +6,10 @@ Every participant follows the market's rule without its noise, the evaluation's
 Scenario page left it, or once per combination of a sweep; the charts show the run
 picked under the overview. The tab shows how stressed the network gets (loading,
 voltages, violations), which fees that triggers and what the rule earns, and the
-network at the step with the highest line loading. A sweep gives values to any of the
-scaling factors (``grid.load_scale``, ``generation_scale``, ``storage_scale``, MP-4i)
-and plays every combination, without saving them; *Use in the scenario* saves the one
-picked.
+network at the step with the highest line loading. A sweep gives values to one of the
+scaling factors (``grid.load_scale``, ``generation_scale``, ``storage_scale``, MP-4i),
+or to several (*Add a factor*), and plays every combination, without saving them;
+*Use in the scenario* saves the one picked.
 """
 
 from __future__ import annotations
@@ -33,6 +33,8 @@ FACTORS = {
     "load_scale": "Load ×",
     "storage_scale": "Storage ×",
 }
+NO_SWEEP = {"": "No sweep: the scenario as it is"}  # the first row's extra choice
+DEFAULT_VALUES = "1, 1.5, 2, 3"
 SUMMARY = [
     ("line_max_percent", "Line max (%)"),
     ("line_p95_percent", "Line p95 (%)"),
@@ -74,15 +76,24 @@ def tab() -> None:
     ):
         scenario_label = ui.label().classes("mls-card-caption")
 
+        # Top to bottom: From | To; one sweep row per factor (Sweep | Values, the
+        # added ones with a remove button); Add a factor | Play
         with ui.row().classes("w-full items-end gap-3"):
             start = ui.input("From (YYYY-MM-DD)").classes("w-44")
             end = ui.input("To (YYYY-MM-DD)").classes("w-44")
-            # A factor's values, comma-separated; empty: the scenario's own
-            fields = {
-                name: ui.input(f"{text} values").classes("w-44")
-                for name, text in FACTORS.items()
-            }
-            play_button = ui.button("Play", icon="play_arrow").props("unelevated no-caps")
+
+        rows_box = ui.column().classes("gap-1")
+
+        with ui.row().classes("items-center gap-3"):
+            add_button = ui.button("Add a factor", icon="add").props(
+                "flat dense no-caps"
+            )
+            play_button = ui.button("Play", icon="play_arrow").props(
+                "unelevated no-caps"
+            )
+
+    # One per sweep row: the row, its factor and its values
+    rows: list[dict[str, Any]] = []
 
     with section(
         "Overview",
@@ -103,6 +114,64 @@ def tab() -> None:
             classes="grow basis-0",
         ):
             network_box = ui.column().classes("w-full")
+
+    def add_row() -> None:
+        """A sweep row: a factor and its values. The first may sweep nothing; an
+        added one starts on the first factor no row sweeps yet and can be removed."""
+        first = not rows
+        used = {r["factor"].value for r in rows}
+        options = (NO_SWEEP | FACTORS) if first else FACTORS
+        value = "" if first else next(f for f in FACTORS if f not in used)
+        mark = f"sweep-{len(rows)}"
+
+        # One row: Sweep | Values | remove (added rows only)
+        with rows_box, ui.row().classes("items-end gap-2 no-wrap") as line:
+            factor = ui.select(options, value=value, label="Sweep").classes("w-72")
+            values = ui.input("Values", value=DEFAULT_VALUES).classes("w-48")
+            factor.mark(f"{mark}-factor")
+            values.mark(f"{mark}-values")
+            row = {"line": line, "factor": factor, "values": values}
+
+            if not first:
+                ui.button(icon="close", on_click=lambda: remove_row(row)).props(
+                    "flat dense round"
+                ).tooltip("Remove this factor")
+
+        factor.on_value_change(lambda: refresh())
+        rows.append(row)
+        refresh()
+
+    def remove_row(row: dict[str, Any]) -> None:
+        rows.remove(row)
+        rows_box.remove(row["line"])
+        refresh()
+
+    def refresh() -> None:
+        """Values only for a row that sweeps; Add a factor once every row sweeps
+        one and a factor is left."""
+        chosen = [r["factor"].value for r in rows]
+
+        for r in rows:
+            r["values"].set_enabled(bool(r["factor"].value))
+
+        add_button.set_visibility(all(chosen) and len(chosen) < len(FACTORS))
+
+    def swept() -> dict[str, list[float]]:
+        """The values per setting of the rows that sweep."""
+        values: dict[str, list[float]] = {}
+
+        for r in rows:
+            name = r["factor"].value
+
+            if not name:
+                continue
+
+            if f"grid.{name}" in values:
+                raise ValueError(f"{FACTORS[name]} is in two rows")
+
+            values[f"grid.{name}"] = [float(v) for v in r["values"].value.split(",")]
+
+        return values
 
     def describe() -> None:
         sc = s.scenario.current()
@@ -129,11 +198,7 @@ def tab() -> None:
 
         try:
             days = window()
-            values = {
-                f"grid.{name}": [float(v) for v in field.value.split(",")]
-                for name, field in fields.items()
-                if (field.value or "").strip()
-            }
+            values = swept()
         except ValueError as error:
             ui.notify(str(error), type="negative")
             return
@@ -153,7 +218,9 @@ def tab() -> None:
         finally:
             state["busy"] = False
 
-        state.update(runs=runs, topology=topology, scenario=scenario, swept=list(values))
+        state.update(
+            runs=runs, topology=topology, scenario=scenario, swept=list(values)
+        )
         overview(runs)
         show(next(iter(runs)))
 
@@ -239,7 +306,9 @@ def tab() -> None:
                     voltages=result.bus_voltage.iloc[worst].dropna().to_dict(),
                 ).show()
 
+    add_button.on_click(add_row)
     play_button.on_click(play)
+    add_row()
     describe()
 
 
