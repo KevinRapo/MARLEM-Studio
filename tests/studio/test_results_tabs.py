@@ -794,3 +794,39 @@ def test_the_learner_table_is_split_once_per_group_and_part():
     parts = found["parts"]
     assert list(zip(parts.agent, parts.base)) == [("P1", "side"), ("P2", "price")]
     assert found["modules"] == 2
+
+
+@pytest.mark.anyio
+async def test_the_filter_redraws_the_action_parts(where, caplog):  # noqa: F811
+    # Runs with action-part statistics, so the parts section follows the filter
+    keys = ["local/grid/ppo_dtde_s0", "local/grid/ppo_dtde_s1"]
+
+    for key in keys:
+        pd.DataFrame(
+            {
+                "env_steps": [50, 100],
+                "team_return_mean": [-11, -9],
+                "P1/policy_loss": [-0.1, -0.2],
+                "P1/side/entropy": [0.69, 0.2],
+                "P1/side/top": [0.5, 0.9],
+            }
+        ).to_csv(
+            where["local"] / "grid" / key.split("/")[-1] / "metrics.csv", index=False
+        )
+
+    service = ResultsService(where)
+    built = []
+
+    async def root() -> None:
+        shown = LearningTab(service, Selection(open=lambda label: None))
+        shown.build(keys, shown.read(keys))
+        built.append(shown)
+
+    async with user_simulation(root) as user:
+        await user.open("/")
+        tab = built[0]
+        tab.picked["seed"].value = [1]  # the parts' follow runs with the filter
+        await asyncio.sleep(0.1)
+        assert tab.shown == ["local/grid/ppo_dtde_s1"]
+        # A handler's error is only logged: none may be
+        assert not [r for r in caplog.records if r.levelname == "ERROR"]

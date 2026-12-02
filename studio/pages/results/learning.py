@@ -801,10 +801,10 @@ class LearningTab(ArmTab):
                 picker.set_options(choices, value=kept or next(iter(choices), None))
 
             keys = keys_of(picker.value)
-            offered = part_statistics(grid.o.parts, keys)
-            kept = part.value if part.value in offered else next(iter(offered), None)
-            part.set_options(list(offered), value=kept)
-            names = offered.get(kept, [])
+            stats = part_statistics(grid.o.parts, keys)
+            kept = part.value if part.value in stats else next(iter(stats), None)
+            part.set_options(list(stats), value=kept)
+            names = stats.get(kept, [])
             named = statistic.value if statistic.value in names else None
             statistic.set_options(names, value=named or next(iter(names), None))
             chart.set(runs=keys, title=choices.get(picker.value, ""))
