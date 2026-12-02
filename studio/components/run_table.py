@@ -7,6 +7,8 @@ Every run of this PC and of each cluster after *Sync results* on the Runs page
   includes those under it) and the experiments (each one or more, all when none,
   each offering what the one before it leaves), the text filter, test-profile runs
   (``<name>--test``) or not, and *Ticked only*;
+- in what order: by arm (an arm's runs together, seed by seed, ``by_arm``) or by
+  experiment;
 - what is ticked: each run by its box, *Tick shown* (every run the table shows now,
   on every page of it) and *Untick all*.
 
@@ -43,6 +45,27 @@ RUN_COLUMNS = [
 ]
 TOP_LEVEL = "(top level)"  # the Folder option of experiments in no folder
 ARM_RUNS = 60  # most runs grouped into arms for the Arms row (it reads their files)
+ORDERS = {"arm": "by arm", "experiment": "by experiment"}
+# What a run's arm is for the order, from its name: an arm's runs differ in seed only
+ARM_FIELDS = ["target", "algorithm", "paradigm", "variant"]
+
+
+def by_arm(table: pd.DataFrame) -> pd.DataFrame:
+    """``table`` (in its experiments' order) with each arm's runs together, seed by
+    seed: the arms in the order their first run comes, so an arm whose seeds lie in
+    two experiments is not split by the experiments between them. The arm is read
+    from the run's name (``ARM_FIELDS``), not its settings, so it costs nothing."""
+    if table.empty or not set(ARM_FIELDS) <= set(table.columns):
+        return table
+
+    arm = table[ARM_FIELDS].astype(str).agg("/".join, axis=1)
+    first = {name: i for i, name in reversed(list(enumerate(arm)))}
+    order = pd.DataFrame(
+        {"arm": arm.map(first), "seed": table.seed, "at": range(len(table))},
+        index=table.index,
+    )
+
+    return table.loc[order.sort_values(["arm", "seed", "at"], kind="stable").index]
 
 
 def folder_of(experiments: pd.Series) -> pd.Series:
@@ -190,6 +213,13 @@ class RunTable:
             self.only_ticked = ui.switch(
                 "Ticked only", on_change=lambda _: self._fill()
             )
+            self.order = ui.toggle(ORDERS, value="arm").props("no-caps dense")
+            self.order.tooltip(
+                "By arm: an arm's runs together, seed by seed. By experiment: as the "
+                "experiments are named."
+            )
+            remember(self.order, f"{memory}_order")
+            self.order.on_value_change(lambda _: self._fill())
 
         # Arms row: a chip per arm, which ticks or unticks all its runs
         self.arm_row = ui.row().classes("w-full items-center gap-1")
@@ -323,6 +353,10 @@ class RunTable:
 
         self._offer_choices(offered)
         table = self.visible()
+
+        if self.order.value == "arm":
+            table = by_arm(table)
+
         self.runs.rows = [
             {"key": row["key"]} | {f: cell(row.get(f)) for f, _ in self.columns}
             for row in table.to_dict("records")
