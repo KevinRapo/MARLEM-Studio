@@ -11,8 +11,10 @@
                                                       self-sufficiency, peak-to-average,
                                                       gain over the rule) per arm
 
-``select`` reads the synced ``base_step2`` runs' validation tables
-(``results.validation_scores``), prints each rate's mean curve of the validation VTI
+``select`` reads Step 2's validation tables (``results.validation_scores``): the lr
+3e-4 runs in ``base_step2``, the lr 1e-3 runs in their cut ``base_step2_at1920000``
+(the same files; the originals were removed from the mirror on 2 Dec 2026, so every
+run is synced once), prints each rate's mean curve of the validation VTI
 after fees over its three seeds and applies the rule fixed in RP-6d. Writes
 ``out/step2_curves.csv``.
 
@@ -79,7 +81,8 @@ SETS = {
 # and a replay of the saved policy matches that evaluation (thesis section 6.4: violation
 # hours identical, team return within 1.5e-4, for the 30 runs of the primary set)
 UNCUT = {"lr3e4"}
-STEP2 = ("base_step2",)
+# Step 2's runs: lr 3e-4 in the experiment, lr 1e-3 in its cut (select)
+STEP2 = ("base_step2", "base_step2_at1920000")
 SEASONS = {2: "winter", 5: "spring", 8: "summer", 11: "autumn"}  # the test weeks
 SUMMED = [
     "energy_money",
@@ -130,6 +133,7 @@ def plateau(curve: pd.Series) -> int:
 
 def select() -> None:
     runs = [r for r in results.find_runs() if r.experiment in {_name(e) for e in STEP2}]
+    runs.sort(key=lambda r: r.run)  # seed by seed, both rates, whichever folder
     rows = []
 
     for ref in runs:
@@ -198,6 +202,13 @@ SHOWN = [
 PAIRED = ["vti_after_fees", "vti", "team_money", "hours_over_limit"]
 
 
+def folders(name: str, experiments: tuple[str, ...]) -> list[str]:
+    """The folders an arm of the set ``name`` is read from: its experiments for a set
+    in ``UNCUT``, else their cut at the set's budget (``<experiment>_at<steps>``)."""
+    steps = SETS[name][0]
+    return [e if name in UNCUT else f"{e}_at{steps}" for e in experiments]
+
+
 def compared(name: str) -> comparison.Comparison:
     """The set ``name``'s arms, cut at its budget, compared on the test days; every
     arm must have the trained policy of seeds 0-4 (RP-6d)."""
@@ -207,7 +218,7 @@ def compared(name: str) -> comparison.Comparison:
         comparison.Arm.of(
             arm,
             refs,
-            [e if name in UNCUT else f"{e}_at{steps}" for e in experiments],
+            folders(name, experiments),
             variant,
             paradigm,
         )
@@ -308,11 +319,17 @@ def _reference_flows(result: results.RunResult) -> dict[str, dict]:
         dem = part.groupby(["_d", "step"]).demand_kwh.sum().reindex(at)
         fit, util = prices.feed_in_tariff.to_numpy(), prices.utility_price.to_numpy()
         plan = optimise(
-            (gen - dem).to_numpy(), fit, util, list(stores.values()), hours,
+            (gen - dem).to_numpy(),
+            fit,
+            util,
+            list(stores.values()),
+            hours,
             keep_end=not daily,
         )
         flows["ceiling"][0].append(dem.to_numpy() + plan.charge.sum(axis=1).to_numpy())
-        flows["ceiling"][1].append(gen.to_numpy() + plan.discharge.sum(axis=1).to_numpy())
+        flows["ceiling"][1].append(
+            gen.to_numpy() + plan.discharge.sum(axis=1).to_numpy()
+        )
         charge = np.zeros(len(at))
         discharge = np.zeros(len(at))
 
@@ -337,7 +354,9 @@ def _reference_flows(result: results.RunResult) -> dict[str, dict]:
         flows["non_p2p"][1].append(gen.to_numpy() + discharge)
 
     return {
-        policy: _technical(pd.Series(np.concatenate(use)), pd.Series(np.concatenate(made)))
+        policy: _technical(
+            pd.Series(np.concatenate(use)), pd.Series(np.concatenate(made))
+        )
         for policy, (use, made) in flows.items()
     }
 
@@ -387,8 +406,9 @@ def community(name: str) -> None:
     seeds, with a 95 % bootstrap interval for the trained policy) and
     ``out/thesis_community_runs_<set>.csv`` (a row per run and policy)."""
     found = compared(name)
-    money = found.runs.pivot_table(index=["arm", "seed"], columns="policy",
-                                   values="team_money")
+    money = found.runs.pivot_table(
+        index=["arm", "seed"], columns="policy", values="team_money"
+    )
     rows = []
 
     for arm in found.arms:
@@ -402,7 +422,9 @@ def community(name: str) -> None:
         money.at[(a, s), p] if p in money else np.nan
         for a, s, p in zip(runs.arm, runs.seed, runs.policy)
     ]
-    runs["gain_over_rule"] = np.asarray(mine, dtype=float) - np.asarray(rule, dtype=float)
+    runs["gain_over_rule"] = np.asarray(mine, dtype=float) - np.asarray(
+        rule, dtype=float
+    )
     OUT.mkdir(exist_ok=True)
     runs.to_csv(OUT / f"thesis_community_runs_{name}.csv", index=False)
     shown = COMMUNITY + ["worst_gain"]
@@ -417,7 +439,9 @@ def community(name: str) -> None:
             row[column] = np.nanmean(values) if not np.isnan(values).all() else np.nan
 
             if policy == indicators.TRAINED and not np.isnan(values).any():
-                row[f"{column}_low"], row[f"{column}_high"] = comparison.bootstrap(values)
+                row[f"{column}_low"], row[f"{column}_high"] = comparison.bootstrap(
+                    values
+                )
 
         arms.append(row)
 
@@ -430,14 +454,17 @@ def community(name: str) -> None:
 
 def curves(name: str) -> None:
     """Each arm's validation curve (mean VTI after fees over the validation days at
-    every evaluation point), per seed -> ``out/thesis_curves_<set>.csv``. A learning
+    every evaluation point), per seed -> ``out/thesis_curves_<set>.csv``, from the same
+    folders as ``score`` (a cut holds its run's validation tables unchanged). A learning
     diagnostic in money, whichever reward the arm was trained on."""
     _, arms = SETS[name]
     rows = []
 
     for arm, (experiments, variant, paradigm) in arms.items():
+        read = folders(name, experiments)
+
         for ref in results.find_runs():
-            if ref.experiment not in experiments or not ref.run.endswith(variant):
+            if ref.experiment not in read or not ref.run.endswith(variant):
                 continue
 
             if ref.run.split("_")[1] != paradigm:
