@@ -25,6 +25,74 @@ def _toggle_dark(dark: ui.dark_mode) -> None:
     app.storage.user["dark"] = bool(dark.value)
 
 
+# --------------------------------------------------------------------------------------
+# Reset: start the Studio cold, for development
+# --------------------------------------------------------------------------------------
+def _forget_choices() -> None:
+    """This browser's remembered choices (``memory.py``), all but dark mode."""
+    dark = app.storage.user.get("dark", False)
+    app.storage.user.clear()
+    app.storage.user["dark"] = dark
+
+
+def _clear_data() -> None:
+    """Every table and result read or computed so far (``results.clear_caches``)."""
+    from core.evaluation.results import clear_caches
+
+    clear_caches()
+    services().results.refresh()
+
+
+def _restart_services() -> None:
+    """The services built anew, as a Studio restart does: the market being played and
+    the runs read are dropped; the scenario and the experiment come back from their
+    working files."""
+    from studio.state import reset_services
+
+    reset_services()
+
+
+RESETS = {
+    "Forget my choices": (
+        "Tabs, filters, ticked runs, … on every page, for this browser (dark mode "
+        "stays)",
+        (_forget_choices,),
+    ),
+    "Clear read data": (
+        "The runs, tables and references in memory: the next read starts cold",
+        (_clear_data,),
+    ),
+    "Restart services": (
+        "As a Studio restart: the market being played and the runs read are dropped",
+        (_restart_services,),
+    ),
+    "All three": (
+        "A new browser on a freshly started Studio",
+        (_forget_choices, _clear_data, _restart_services),
+    ),
+}
+
+
+def _reset(steps: tuple) -> None:
+    for step in steps:
+        step()
+
+    ui.navigate.reload()
+
+
+def _reset_button() -> None:
+    """A menu of resets in the top bar, each followed by a reload of the page."""
+    with ui.button(icon="restart_alt").props("flat round dense color=white"):
+        ui.tooltip("Reset (development)")
+
+        with ui.menu():
+            for label, (note, steps) in RESETS.items():
+                with ui.item(on_click=lambda s=steps: _reset(s)):
+                    with ui.item_section():
+                        ui.item_label(label)
+                        ui.item_label(note).props("caption")
+
+
 @contextmanager
 def shell(active: str, title: str, subtitle: str = "") -> Generator[None, None, None]:
     """Build the page frame; the caller fills the content inside the `with` block."""
@@ -70,6 +138,7 @@ def shell(active: str, title: str, subtitle: str = "") -> Generator[None, None, 
         ui.button(icon="dark_mode", on_click=lambda: _toggle_dark(dark)).props(
             "flat round dense color=white"
         )
+        _reset_button()
 
     # Page heading; the page's own content follows where the caller's
     # `with shell(...)` block continues (the yield).

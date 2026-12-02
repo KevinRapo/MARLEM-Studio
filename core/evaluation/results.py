@@ -896,6 +896,22 @@ def _share(key: str, build: Callable[[], Any]) -> Any:
     return value
 
 
+def clear_caches() -> None:
+    """Forget every table and result read or computed so far, as a new process
+    would: the next read starts cold (for measuring, or a clean start)."""
+    for cache in (
+        _read_csv,
+        _learner_rows,
+        _references,
+        _day_table,
+        _validation_scores,
+    ):
+        cache.clear()
+
+    with _shared_lock:
+        _shared.clear()
+
+
 @_latest(DAY_PATHS, DAY_MB)
 def _references(folder: str, stamp: tuple) -> tuple:
     """One run's references (``ceiling.references``): the ceiling and the non-P2P
