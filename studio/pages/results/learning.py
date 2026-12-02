@@ -319,28 +319,75 @@ def _agent_part(module: str, part: str) -> tuple[str, str]:
     return module, part
 
 
-def _part_rows(metrics: pd.DataFrame, keys: Sequence[str]) -> pd.DataFrame:
-    """The action-part statistics of the runs ``keys`` (one run, or an arm's seeds),
-    each row with its ``agent`` and ``base``, the part's name (``_agent_part``)."""
-    rows = metrics[metrics.key.isin(keys) & (metrics.part != "")]
-    names = [_agent_part(m, p) for m, p in zip(rows.module, rows.part)]
+def _with_names(rows: pd.DataFrame) -> pd.DataFrame:
+    """Action-part rows with their ``agent`` and ``base``, the part's name
+    (``_agent_part``): worked out once per distinct (module, part), not per row."""
+    pairs = pd.MultiIndex.from_arrays([rows.module, rows.part])
+    distinct = pairs.unique()
+    named = [_agent_part(str(m), str(p)) for m, p in distinct]
+    at = distinct.get_indexer(pairs)
 
-    return rows.assign(agent=[a for a, _ in names], base=[b for _, b in names])
+    return rows.assign(
+        agent=np.array([a for a, _ in named], dtype=object)[at],
+        base=np.array([b for _, b in named], dtype=object)[at],
+    )
+
+
+def learner_tables(metrics: pd.DataFrame, groups: Sequence[tuple]) -> dict[str, Any]:
+    """The learner table (``learner_metrics``, millions of rows) split once per read,
+    so that a filter change touches only what each chart shows:
+
+    - ``parts``: the action-part rows, with their agent and part's name;
+    - ``learner:<title>``: a group's module metrics, for each of ``groups``
+      (``LEARNER_GROUPS``) that has metrics here;
+    - ``learner_groups``: those groups, ``(title, metrics present, note)``;
+    - ``modules``: how many modules (agents, or CTCE's group) there are.
+    """
+    found: dict[str, Any] = {"parts": metrics, "learner_groups": [], "modules": 0}
+
+    if metrics.empty:
+        return found
+
+    found["parts"] = _with_names(metrics[metrics.part != ""])
+    found["modules"] = metrics[metrics.module != ""].module.nunique()
+    own = metrics[metrics.part == ""]
+    by_metric = {name: rows for name, rows in own.groupby("metric", observed=True)}
+
+    for title, names, note in groups:
+        present = [n for n in names if n in by_metric]
+
+        if present:
+            found["learner_groups"].append((title, present, note))
+            found[f"learner:{title}"] = pd.concat([by_metric[n] for n in present])
+
+    return found
+
+
+def _part_rows(parts: pd.DataFrame, keys: Sequence[str]) -> pd.DataFrame:
+    """The action-part rows (``learner_tables``' ``parts``) of the runs ``keys``:
+    one run, or an arm's seeds."""
+    return parts[parts.key.isin(keys)]
 
 
 def _part_grid(rows: pd.DataFrame, part: str, metric: str) -> pd.DataFrame:
     """One statistic of one part (from ``_part_rows``): environment steps × agents,
     the mean over the runs (an arm's seeds: an agent is the same participant in
     every seed)."""
-    found = rows[(rows.base == part) & (rows.metric == metric)]
+    return _grid(rows[(rows.base == part) & (rows.metric == metric)])
+
+
+def _grid(found: Optional[pd.DataFrame]) -> pd.DataFrame:
+    """Rows of one part's statistic as environment steps × agents (``_part_grid``)."""
+    if found is None:
+        return pd.DataFrame()
 
     return found.pivot_table(index="env_steps", columns="agent", values="value")
 
 
-def part_statistics(metrics: pd.DataFrame, keys: Sequence[str]) -> dict[str, list[str]]:
+def part_statistics(parts: pd.DataFrame, keys: Sequence[str]) -> dict[str, list[str]]:
     """The action parts of the runs ``keys``, each with the ``GRID_STATISTICS`` it
     has."""
-    rows = _part_rows(metrics, keys)
+    rows = _part_rows(parts, keys)
 
     return {
         part: [s for s in GRID_STATISTICS if s in set(found.metric)]
@@ -359,7 +406,8 @@ class PartsChart(SeriesChart):
     - a categorical part: its entropy (solid) and its most likely category's
       probability (dashed).
 
-    Options: ``metrics``, ``runs`` (the run, or the arm's runs), ``title``.
+    Options: ``parts`` (``learner_tables``), ``runs`` (the run, or the arm's runs),
+    ``title``.
     """
 
     TITLES = {
@@ -376,7 +424,7 @@ class PartsChart(SeriesChart):
     COLORS = dict(zip(("mean", "log_std", "outside", "entropy", "top"), SERIES))
 
     def draw(self) -> None:
-        rows = _part_rows(self.o.metrics, self.o.runs)
+        rows = _part_rows(self.o.parts, self.o.runs)
 
         if rows.empty:
             return
@@ -396,10 +444,12 @@ class PartsChart(SeriesChart):
         self.height = 230 * len(panels) + 80
         self.after(title=dict(text=self.o.title, font_size=13), showlegend=True)
         shown = set()  # statistics already in the legend
+        # Each part's statistic's rows, split once rather than filtered per panel
+        split = dict(tuple(rows.groupby(["base", "metric"], observed=True)))
 
         for row, (part, kind) in enumerate(panels, start=1):
             for metric, dash, right in self.LINES[kind]:
-                grid = _part_grid(rows, part, metric)
+                grid = _grid(split.get((part, metric)))
 
                 if grid.empty:
                     continue
@@ -442,14 +492,14 @@ class PartsChart(SeriesChart):
 
 class PartGrid(ParticipantChart):
     """One statistic of one action part, agent by agent over training. Options:
-    ``metrics``, ``runs`` (the run, or the arm's runs: their mean), ``part``,
-    ``metric``."""
+    ``parts`` (``learner_tables``), ``runs`` (the run, or the arm's runs: their
+    mean), ``part``, ``metric``."""
 
     x_title = "environment steps"
 
     def draw(self) -> None:
         o = self.o
-        grid = _part_grid(_part_rows(o.metrics, o.runs), o.part, o.metric).T
+        grid = _part_grid(_part_rows(o.parts, o.runs), o.part, o.metric).T
         grid = grid.reindex(sorted(grid.index, key=by_number))
         o.update(
             rows=list(grid.index),
@@ -489,8 +539,9 @@ class LearningTab(ArmTab):
         results = self.service.results(keys)
         arms = self.service.arms(keys)
         curves, alike = self.service.arm_curves(keys)
-        data = {
-            "metrics": self.service.learner_metrics(keys),
+        metrics = self.service.learner_metrics(keys)
+        data = learner_tables(metrics, self.service.learner_groups) | {
+            "has_metrics": not metrics.empty,
             "clip": {r.key: r.settings.get("grad_clip") for r in results},
             "curves": self.service.learning_curves(keys),
             "training": self.service.training_curves(keys),
@@ -512,7 +563,7 @@ class LearningTab(ArmTab):
         }
 
     def empty(self, data: dict[str, Any]) -> bool:
-        return data["metrics"].empty and data["arm_curves"].empty
+        return not data["has_metrics"] and data["arm_curves"].empty
 
     def fill(self, data: dict[str, Any]) -> None:
         """The filter bar, then two collapsible parts, each remembered open or shut:
@@ -531,7 +582,9 @@ class LearningTab(ArmTab):
             self._parts(data)
             self._cost(data)
 
-        diagnostics = ui.expansion("Diagnostics", icon="troubleshoot")
+        diagnostics = self.diagnostics = ui.expansion(
+            "Diagnostics", icon="troubleshoot"
+        )
         diagnostics.classes("w-full mls-card")
         remember(diagnostics, "results_Learning_diagnostics_open")
 
@@ -665,10 +718,8 @@ class LearningTab(ArmTab):
     def _parts(self, data: dict[str, Any]) -> None:
         """An arm's (its seeds' mean) or a run's action parts, and one statistic agent
         by agent under them."""
-        metrics, labels = data["metrics"], labels_of(self.keys)
-        with_parts = (
-            set(metrics[metrics.part != ""].key) if not metrics.empty else set()
-        )
+        parts, labels = data["parts"], labels_of(self.keys)
+        with_parts = set(parts.key) if not parts.empty else set()
 
         def offered() -> dict[str, str]:
             """The arms, then the runs, among those shown that have part statistics."""
@@ -720,10 +771,10 @@ class LearningTab(ArmTab):
             remember(picker, "results_Learning_parts_pick")
             keys = keys_of(picker.value)
             chart = PartsChart(
-                metrics=metrics, runs=keys, title=choices.get(picker.value, "")
+                parts=parts, runs=keys, title=choices.get(picker.value, "")
             ).show()
-            self.watch(chart, metrics="metrics")
-            found = part_statistics(metrics, keys)
+            self.watch(chart, parts="parts")
+            found = part_statistics(parts, keys)
 
             # Selector row: part | statistic
             with ui.row().classes("items-center gap-3"):
@@ -738,9 +789,9 @@ class LearningTab(ArmTab):
                 remember(statistic, "results_Learning_grid_statistic")
 
             grid = PartGrid(
-                metrics=metrics, runs=keys, part=part.value, metric=statistic.value
+                parts=parts, runs=keys, part=part.value, metric=statistic.value
             ).show()
-            self.watch(grid, metrics="metrics")
+            self.watch(grid, parts="parts")
 
         def follow() -> None:
             choices = offered()
@@ -750,10 +801,10 @@ class LearningTab(ArmTab):
                 picker.set_options(choices, value=kept or next(iter(choices), None))
 
             keys = keys_of(picker.value)
-            parts = part_statistics(grid.o.metrics, keys)
-            kept = part.value if part.value in parts else next(iter(parts), None)
-            part.set_options(list(parts), value=kept)
-            names = parts.get(kept, [])
+            offered = part_statistics(grid.o.parts, keys)
+            kept = part.value if part.value in offered else next(iter(offered), None)
+            part.set_options(list(offered), value=kept)
+            names = offered.get(kept, [])
             named = statistic.value if statistic.value in names else None
             statistic.set_options(names, value=named or next(iter(names), None))
             chart.set(runs=keys, title=choices.get(picker.value, ""))
@@ -814,7 +865,7 @@ class LearningTab(ArmTab):
 
     # --- The diagnostics ---------------------------------------------------------------
     def _diagnostics(self, keys: list[str], data: dict[str, Any]) -> None:
-        if data["metrics"].empty:
+        if not data["has_metrics"]:
             placeholder("The ticked runs have no metrics yet.", "hourglass_empty")
             return
 
@@ -848,11 +899,10 @@ class LearningTab(ArmTab):
         ui.timer(0.01, open_timing, once=True)  # remembered on Timing: at once
 
     def _learner(self, keys: list[str], data: dict[str, Any]) -> None:
-        """The first panel: the learner's metrics, a card per group."""
-        metrics, labels = data["metrics"], labels_of(keys)
-        modules = metrics[metrics.module != ""].module.nunique()
-
-        mean = ui.switch("Mean over modules", value=modules > 3)
+        """The first panel: the learner's metrics, a card per group. A filter change
+        while Diagnostics is shut redraws them when it is opened, not before."""
+        labels = labels_of(keys)
+        mean = ui.switch("Mean over modules", value=data["modules"] > 3)
         remember(mean, "results_Learning_mean")
         ui.label(
             "A colour per arm (its seeds' mean; with the mean over modules, a band of "
@@ -863,17 +913,12 @@ class LearningTab(ArmTab):
 
         # Two columns of cards, one per group of learner metrics
         with ui.grid(columns=2).classes("w-full gap-4"):
-            for title, names, note in self.service.learner_groups:
-                present = [n for n in names if n in set(metrics.metric)]
-
-                if not present:
-                    continue
-
+            for title, present, note in data["learner_groups"]:
                 gradient = "gradients_default_optimizer_global_norm" in present
 
                 with section(title, note):
                     chart = LearnerChart(
-                        metrics=metrics,
+                        metrics=data[f"learner:{title}"],
                         names=present,
                         labels=labels,
                         mean=mean.value,
@@ -883,9 +928,26 @@ class LearningTab(ArmTab):
                         arm_of=data["arm_of"],
                         arms=data["arms"],
                     ).show()
-                    charts.append(self.watch(chart, metrics="metrics"))
+                    charts.append(self.watch(chart, metrics=f"learner:{title}"))
 
         mean.on_value_change(lambda e: [c.set(mean=e.value) for c in charts])
-        self.followers.append(
-            lambda: [c.set(runs=self.shown, by=self.lines.value) for c in charts]
-        )
+        stale = {"charts": False}  # the filter changed while Diagnostics was shut
+
+        def redraw() -> None:
+            stale["charts"] = False
+
+            for chart in charts:
+                chart.set(runs=self.shown, by=self.lines.value)
+
+        def follow() -> None:
+            if self.diagnostics.value:
+                redraw()
+            else:
+                stale["charts"] = True
+
+        def opened(e: Any) -> None:
+            if e.value and stale["charts"]:
+                redraw()
+
+        self.diagnostics.on_value_change(opened)
+        self.followers.append(follow)

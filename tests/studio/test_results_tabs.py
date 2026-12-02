@@ -510,8 +510,10 @@ def test_the_arm_tabs_wait_for_their_data_but_not_for_a_refusal():
     service = ResultsService({})
     tab = Selection(open=print)
     nothing, some = pd.DataFrame(), pd.DataFrame({"a": [1]})
-    assert LearningTab(service, tab).empty({"metrics": nothing, "arm_curves": nothing})
-    assert not LearningTab(service, tab).empty({"metrics": some, "arm_curves": nothing})
+    learning = LearningTab(service, tab)
+    assert learning.empty({"has_metrics": False, "arm_curves": nothing})
+    assert not learning.empty({"has_metrics": True, "arm_curves": nothing})
+    assert not learning.empty({"has_metrics": False, "arm_curves": some})
     assert CompareTab(service, tab).empty({"runs": nothing, "error": None})
     assert not CompareTab(service, tab).empty({"runs": nothing, "error": "refused"})
     assert DaysTab(service, tab).empty({"days": nothing, "error": None})
@@ -768,3 +770,27 @@ def test_the_day_grid_leaves_a_named_gap_between_two_periods():
         "<b>winter</b>",
         "<b>spring</b>",
     ]
+
+
+def test_the_learner_table_is_split_once_per_group_and_part():
+    from studio.pages.results.learning import learner_tables
+
+    metrics = pd.DataFrame(
+        {
+            "key": ["a", "a", "a", "a"],
+            "module": ["P1", "P1", "P1", "group"],
+            "part": ["", "", "side", "P2.price"],
+            "metric": ["entropy", "policy_loss", "entropy", "mean"],
+            "env_steps": [0, 0, 0, 0],
+            "value": [1.0, 2.0, 3.0, 4.0],
+        }
+    ).astype({"module": "category", "part": "category", "metric": "category"})
+    groups = [("Entropy", ["entropy"], ""), ("Missing", ["vf_loss"], "")]
+
+    found = learner_tables(metrics, groups)
+
+    assert found["learner_groups"] == [("Entropy", ["entropy"], "")]
+    assert list(found["learner:Entropy"].value) == [1.0]  # no part rows
+    parts = found["parts"]
+    assert list(zip(parts.agent, parts.base)) == [("P1", "side"), ("P2", "price")]
+    assert found["modules"] == 2
