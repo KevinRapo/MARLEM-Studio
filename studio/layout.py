@@ -11,6 +11,7 @@ from typing import Optional
 from nicegui import app, run, ui
 
 from core.config.scenario import Scenario
+from studio.components.cards import Working
 from studio.navigation import NAV
 from studio.state import services
 from studio.theme import apply_theme
@@ -120,8 +121,8 @@ def shell(active: str, title: str, subtitle: str = "") -> Generator[None, None, 
                     with ui.item_section():
                         ui.item_label(item.label)
 
-    # Top bar, left to right: menu button, logo and name, (space), cluster status,
-    # experiment button, scenario button, dark-mode button
+    # Top bar, left to right: menu button, logo and name, (space), working spinner,
+    # cluster status, experiment button, scenario button, dark-mode button, reset menu
     with ui.header(elevated=False).classes("mls-header items-center q-px-md gap-3"):
         ui.button(icon="menu", on_click=drawer.toggle).props(
             "flat round dense color=white"
@@ -129,6 +130,8 @@ def shell(active: str, title: str, subtitle: str = "") -> Generator[None, None, 
         ui.icon("bolt", size="26px").classes("text-amber-4")
         ui.label("MARLEM Studio").classes("mls-brand")
         ui.space()
+
+        Working()  # on while the Studio works (cards.working)
 
         for name, label in services().runs.clusters():
             _cluster_status(name, label)

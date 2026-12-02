@@ -1,5 +1,8 @@
-"""Cards, stat tiles and placeholders; a box's states while it loads."""
+"""Cards, stat tiles and placeholders; a box's states while it loads; the top bar's
+spinner that says the Studio is working (``working``)."""
 
+import asyncio
+import inspect
 from collections.abc import Callable
 from typing import Any, Optional
 
@@ -94,6 +97,62 @@ def failed(box: ui.element, error: Exception) -> None:
         ui.label(f"Failed: {error}").classes("text-negative text-body2")
 
 
+# --------------------------------------------------------------------------------------
+# Working: the top bar's spinner, on while the Studio works on what was asked
+# --------------------------------------------------------------------------------------
+FLUSH_S = 0.05  # how long a handler lets go first, so the spinner reaches the browser
+
+
+class Working:
+    """The top bar's spinner of one open page (``layout.shell`` places it). It counts
+    what is under way, so it stays on until the last of several ends; it shows only
+    after 0.2 s (``.mls-working`` in ``studio.css``), so quick work does not flash."""
+
+    def __init__(self) -> None:
+        self.under_way = 0
+        self.spinner = ui.spinner(size="22px", color="white").classes("mls-working")
+        self.spinner.tooltip("Working …")
+        ui.context.client.mls_working = self  # what ``working`` finds
+
+    def start(self) -> None:
+        self.under_way += 1
+        self.spinner.classes(add="mls-working-on")
+
+    def stop(self) -> None:
+        self.under_way = max(0, self.under_way - 1)
+
+        if not self.under_way:
+            self.spinner.classes(remove="mls-working-on")
+
+
+def _working() -> Optional[Working]:
+    """The open page's spinner; None on a page without the top bar (tests)."""
+    try:
+        return getattr(ui.context.client, "mls_working", None)
+    except RuntimeError:  # no page in this context
+        return None
+
+
+async def working(action: Callable[[], Any]) -> Any:
+    """Run ``action`` (a function, or one that returns an awaitable) with the top
+    bar's spinner on. Work done right here holds the server until it ends, so the
+    spinner is sent to the browser first (``FLUSH_S``), where it turns on its own.
+    For a slow handler: ``control.on_value_change(lambda: working(redraw))``."""
+    found = _working()
+
+    if found is not None:
+        found.start()
+        await asyncio.sleep(FLUSH_S)
+
+    try:
+        result = action()
+
+        return await result if inspect.isawaitable(result) else result
+    finally:
+        if found is not None:
+            found.stop()
+
+
 async def fill(
     box: ui.element,
     read: Callable[[], Any],
@@ -107,28 +166,39 @@ async def fill(
     When given, ``current`` must still be true before either is displayed (a
     newer selection may have started another request while this one waited).
 
+    The top bar's spinner is on meanwhile (``working``).
+
     Returns:
         What ``read`` returned, for a page that uses it again; ``None`` after an
         error or an obsolete request.
     """
-    busy(box, waiting)
+    found = _working()
+
+    if found is not None:
+        found.start()
 
     try:
-        result = await run.io_bound(read)
-    except Exception as e:  # noqa: BLE001  show the error on the page
-        if current is None or current():
-            failed(box, e)
-        return None
+        busy(box, waiting)
 
-    if current is not None and not current():
-        return None
+        try:
+            result = await run.io_bound(read)
+        except Exception as e:  # noqa: BLE001  show the error on the page
+            if current is None or current():
+                failed(box, e)
+            return None
 
-    box.clear()
+        if current is not None and not current():
+            return None
 
-    with box:
-        draw(result)
+        box.clear()
 
-    return result
+        with box:
+            draw(result)
+
+        return result
+    finally:
+        if found is not None:
+            found.stop()
 
 
 def not_implemented(action: str) -> None:

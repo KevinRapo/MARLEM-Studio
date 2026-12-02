@@ -27,7 +27,7 @@ import pandas as pd
 from nicegui import run, ui
 
 from core.evaluation.results import RunResult
-from studio.components.cards import placeholder, section
+from studio.components.cards import placeholder, section, working
 from studio.components.charts import SeriesChart
 from studio.components.memory import remember
 from studio.components.run_table import cell, labels_of
@@ -563,12 +563,12 @@ class LearningTab(ArmTab):
                     f"results_Learning_{name}",
                     lambda v, values=values: all(x in values for x in v or []),
                 )
-                box.on_value_change(self._refilter)
+                box.on_value_change(lambda: working(self._refilter))
                 self.picked[name] = box
 
             self.lines = ui.select(LINES, value="arm", label="Line per").classes("w-56")
             remember(self.lines, "results_Learning_lines")
-            self.lines.on_value_change(self._refilter)
+            self.lines.on_value_change(lambda: working(self._refilter))
 
         ui.label("Nothing picked in a dimension: every value of it.").classes(
             "mls-card-caption"

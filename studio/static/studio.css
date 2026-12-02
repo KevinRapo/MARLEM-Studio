@@ -272,3 +272,14 @@ body {
   color: var(--c);
   line-height: 1.2;
 }
+
+/* The top bar's spinner (cards.Working): fades in only after 0.2 s of work, so quick
+   work does not flash it; off at once. */
+.mls-working {
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+.mls-working.mls-working-on {
+  opacity: 1;
+  transition: opacity 0.15s 0.2s;
+}
