@@ -581,7 +581,7 @@ def _learner_rows(
     if frame is None or "env_steps" not in frame:
         return None
 
-    rows = []
+    named = {}  # column -> (module, part, metric)
 
     for column in frame.columns:
         pieces = column.split("/")
@@ -590,33 +590,33 @@ def _learner_rows(
             continue
 
         if column == "team_return_mean":
-            module, part, metric = "", "", "team_return_mean"
+            named[column] = ("", "", "team_return_mean")
         elif len(pieces) == 2 and pieces[0] != "modules":
-            module, part, metric = pieces[0], "", pieces[1]
+            named[column] = (pieces[0], "", pieces[1])
         elif len(pieces) == 3 and pieces[2] in PART_STATS:
-            module, part, metric = pieces
-        else:
-            continue
+            named[column] = tuple(pieces)
 
-        values = frame[["env_steps", column]].dropna()
-        rows.append(
-            pd.DataFrame(
-                {
-                    "env_steps": values.env_steps.to_numpy(),
-                    "module": module,
-                    "part": part,
-                    "metric": metric,
-                    "value": values[column].astype(float).to_numpy(),
-                }
-            )
-        )
-
-    if not rows:
+    if not named:
         return None
 
-    names = ["module", "part", "metric"]  # a few dozen names over ~30,000 rows
+    # The table column by column, in one go: a row per report and column that has
+    # both its environment steps and a value
+    steps = frame.env_steps.to_numpy()
+    values = frame[list(named)].to_numpy(dtype=float).T.ravel()
+    column = np.repeat(np.arange(len(named)), len(frame))
+    kept = ~np.isnan(values) & np.tile(frame.env_steps.notna().to_numpy(), len(named))
+    rows = {"env_steps": np.tile(steps, len(named))[kept]}
 
-    return pd.concat(rows, ignore_index=True).astype({n: "category" for n in names})
+    # Each name as a category (a few dozen names over ~100,000 rows), sorted
+    for i, name in enumerate(("module", "part", "metric")):
+        categories = sorted({names[i] for names in named.values()})
+        code = {c: j for j, c in enumerate(categories)}
+        codes = np.array([code[names[i]] for names in named.values()])
+        rows[name] = pd.Categorical.from_codes(codes[column[kept]], categories)
+
+    rows["value"] = values[kept]
+
+    return pd.DataFrame(rows)
 
 
 # What a run saved of its time (``core/rl/train.py``): per progress report in
