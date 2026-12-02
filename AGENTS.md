@@ -81,8 +81,9 @@ core/  <-  studio/adapters/  <-  studio/pages/, studio/components/
   - `env` imports the market, never `rl`.
   - `runner` is the one place that knows both `env` and `rl`, and imports them
     only inside a job, so reading status stays fast. Neither imports the runner.
-  - `evaluation` only reads what the runner wrote: it imports `runner` and the
-    market's scoring, never `env` or `rl`, and the runner never imports it.
+  - `evaluation` reads what the runner wrote: it imports `runner` and the
+    market's scoring, never `env` or `rl`. The runner imports it only inside a job,
+    to store a finished run's references (`evaluation/references.py`).
   - `settings.py` imports nothing from the project, so anything may use it.
 - **`notebooks/`** import `core/` only. They find the repository root from wherever
   they run and write runs to `<root>/runs/`.

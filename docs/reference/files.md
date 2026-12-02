@@ -56,6 +56,7 @@ runs/<experiment>/
     ├── heldout_agents.csv       test days: per day and participant
     ├── heldout_steps.csv        test days: per step
     ├── heldout_agent_steps.csv  test days: per step and participant
+    ├── references/              the VTI's references, computed once (below)
     └── checkpoint/              the trained policy; not synced
 ```
 
@@ -284,6 +285,18 @@ stay in `config/data/`.
 Example: [slurm.json](example-run/slurm.json).
 
 `tasks` maps each run's name to its SLURM task.
+
+### references/
+
+The references the VTI is measured against, computed from the run's own tables at the
+end of its job ([`references.py`](../../core/evaluation/references.py)): for the test
+days the ceiling and the non-P2P reference with the power flow (`heldout_*.csv`), for
+the validation days each day's own programs (`validation_*.csv`), and
+`references.json`, what they were computed from. Computing them takes about a minute
+per scenario, reading them a fraction of a second; a run without them (or whose
+tables changed since) has them computed by whoever reads it. Runs from before 2 Dec
+2026 get them with `python -m core.evaluation.references <experiment folder>`, and
+again with `--force` after a change to how references are computed.
 
 ## What a table cannot give
 

@@ -902,12 +902,19 @@ def _references(folder: str, stamp: tuple) -> tuple:
     reference with their power flow, and the non-P2P fees. It runs the market's power
     flow on every test step of both (over a minute for a month of test days), so it is
     kept for as long as the tables are unchanged (``stamp`` says so) and shared with
-    every run that has the same inputs (``ceiling.reference_key``)."""
+    every run that has the same inputs (``ceiling.reference_key``). References the
+    run stored for these inputs (``references.py``) are read instead."""
+    from core.evaluation.references import saved_heldout
     from core.market.ceiling import (  # scipy, only when read
         References,
         reference_key,
         references,
     )
+
+    saved = saved_heldout(Path(folder))  # stored, its files unchanged since
+
+    if saved is not None:
+        return saved
 
     tables = _held_out(Path(folder))
     scenario = _scenario(Path(folder))
@@ -915,6 +922,10 @@ def _references(folder: str, stamp: tuple) -> tuple:
 
     try:
         key = reference_key(tables[3], tables[2], scenario, daily)
+        saved = saved_heldout(Path(folder), key)
+
+        if saved is not None:
+            return saved
 
         def build() -> Any:
             return references(tables[3], tables[2], scenario, daily=daily)
@@ -1061,19 +1072,31 @@ def _validation_scores(folder: str, stamp: tuple) -> Optional[pd.DataFrame]:
     scenario's initial state, so its references are each day's own programs with the
     batteries free to end emptier (``ceiling.day_references`` without ``keep_end``,
     MP-1c); a period's VTI divides the sums over its days. ``None`` without the
-    validation tables (``train.py``) or the scenario."""
+    validation tables (``train.py``) or the scenario. References the run stored for
+    these days (``references.py``) are read instead of computed."""
+    from core.evaluation.references import saved_validation, validation_key
     from core.market.ceiling import day_references  # scipy, only when read
 
     folder = Path(folder)
     agents = _table(_table_path(folder, "validation_agents"))
-    steps = _table(_table_path(folder, "validation_steps"))
-    agent_steps = _table(_table_path(folder, "validation_agent_steps"))
-    scenario = _scenario(folder)
+    saved = saved_validation(folder)  # stored, its files unchanged since
 
-    if agents is None or steps is None or agent_steps is None or not scenario:
+    if saved is None:  # the step tables only to compute them, or check their key
+        steps = _table(_table_path(folder, "validation_steps"))
+        agent_steps = _table(_table_path(folder, "validation_agent_steps"))
+        scenario = _scenario(folder)
+
+        if agents is None or steps is None or agent_steps is None or not scenario:
+            return None
+
+        saved = saved_validation(
+            folder, validation_key((agent_steps, steps, scenario))
+        ) or day_references(agent_steps, steps, scenario, keep_end=False)
+
+    if agents is None:
         return None
 
-    top, alone = day_references(agent_steps, steps, scenario, keep_end=False)
+    top, alone = saved
 
     if top is None:
         return None

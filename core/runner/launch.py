@@ -398,6 +398,9 @@ def job(run_dir: str | Path) -> None:
         if arm.test_days and experiment.is_market:
             _heldout(experiment, run, run_dir, spec.variant)
 
+        if experiment.is_market:
+            store_references(run_dir)
+
         write_status(
             run_dir,
             state="completed",
@@ -453,6 +456,20 @@ def heldout_at(run_dir: str | Path, at: int, dest: str | Path) -> None:
     experiment = Experiment.from_dict(saved, check_files=False)
     run = SimpleNamespace(env_class=_load_class(record["env_class"]))
     _heldout(experiment, run, dest, None, source=(run_dir, at))
+    store_references(dest)
+
+
+def store_references(run_dir: Path) -> None:
+    """Compute the run's references (the VTI's ceiling and non-P2P, with the power
+    flow) from its tables and keep them in its folder (``core/evaluation/references.py``),
+    so whoever reads the run does not compute them again. A failure is printed and
+    never fails the run: a reader computes what is not stored."""
+    from core.evaluation import references  # only here: the runner reads no results
+
+    try:
+        references.store(run_dir)
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
 
 
 def _heldout(
