@@ -12,6 +12,8 @@ runs (`python -m core.runner sync <experiment> --target taltech`).
 | `table.py [summary.csv]` | that summary pooled over seeds, one row per arm (mean, sd, every seed) |
 | `stress_case.py [scales...]` | the thesis's base configuration, Step 1: `net_position` on the validation days (each on its own) per PV scale; hours over a loading or voltage limit, per season; the scale chosen. Writes `out/stress_case.csv` |
 | `curves.py` | every TalTech run's learning curve: training return at 50/75/100 % of the budget, slope over the last quarter, entropy, KL per update, evaluation returns |
+| `refresh_probes.py` | the existing short probe protocol with PPO settings read from a thesis experiment, defaulting to `thesis_base.json` / `lr1e3`; three seeds with `--seeds 0 1 2 --index <array task>`, or score one seed with `--seed`; use a new `--label` for each code version |
+| `probe_value_expectations.py <refresh folder>` | probe 6's exact one-step expected return under the final exploratory policy, from its logged Gaussian statistics and correct-category probabilities, compared with the critic and the original optimal-value target; preserves the probe's pass/fail results |
 
 `out/night_12nov_keep1.csv` and `out/night_12nov_keep0.csv` are the summaries behind
 the diary's 12 Nov tables (111 runs; `keep_end` on and off).
