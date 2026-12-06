@@ -1,17 +1,71 @@
 # Getting started: set the tool up
 
-> From an empty machine to a running Studio, a passing test and the docs in your
-> browser. About half an hour, most of it the environment's download. Then go on with
+> From an empty machine to a running Studio, a passing test and the TalTech cluster
+> ready to use. About half an hour, most of it downloads. The setup script does the
+> cluster too; the [HPC setup](hpc-setup.md) explains that part. Then go on with
 > [First steps](first-steps.md).
 
 ## What you need
 
-- **Git** and **conda** (Miniforge or Miniconda). Every Python package comes from
-  [environment.yml](../../environment.yml).
-- **Windows or Linux.** The tool is developed on Windows. The cluster is Linux.
-  A GPU is optional: PPO here trains on the CPU.
-- **For cluster runs only:** an account on the TalTech HPC and an SSH key. The
-  [HPC setup](hpc-setup.md) covers that. Everything below works without it.
+- **Windows 10 or 11**, for the setup script below, on a PC where you can approve
+  installs (Git's installer asks for administrator rights). It installs what is
+  missing: Git, conda (Miniforge) and, if you want it, VS Code. Every Python
+  package comes from [environment.yml](../../environment.yml). If your user
+  folder's name has a space or a letter such as õ or ä, install Miniforge by hand
+  into a plain folder such as `C:\miniforge3` first: conda can fail in such paths.
+- **Linux** works too, by hand (the numbered steps below); the `hpc` helper is
+  Windows only. The cluster is Linux. A GPU is optional: PPO here trains on the CPU.
+- **For cluster runs only:** an account on the TalTech HPC, and the TalTech VPN
+  when off campus. Everything else works without it.
+
+## The setup script (Windows)
+
+One script sets everything up, from wherever you start. It asks its questions
+first; after them, and your TalTech password once, it needs nothing from you for
+about 25 minutes. Each step checks first and skips what is already done, so run it
+again after a failed step, or to add the cluster once you have an account.
+
+**From nothing**, no Git and no code needed: in PowerShell, from the folder that
+should hold the code (your user folder, by default), paste:
+
+```
+irm https://raw.githubusercontent.com/KevinRapo/P2P-thesis/marlem-studio/setup.ps1 | iex
+```
+
+It downloads only the script, which installs Git, clones the code into
+`marlem-v2` and carries on there.
+
+**With Git**, clone as in step 1, then from `marlem-v2`:
+
+```
+powershell -ExecutionPolicy Bypass -File .\setup.ps1
+```
+
+**As a fallback**, without the one-liner: on the repository's GitHub page,
+Code > Download ZIP, unzip, and run the same command in the unzipped folder. It
+clones a proper checkout into `marlem-v2` beside it (a ZIP cannot pull updates)
+and carries on there; the unzipped folder can then be deleted.
+
+Options go after the command: `-LocalOnly` leaves the cluster out without asking,
+`-SkipTests` skips the tests (all options: the script's first lines). With the
+one-liner, options need this form:
+
+```
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/KevinRapo/P2P-thesis/marlem-studio/setup.ps1))) -LocalOnly
+```
+
+What it does, in order:
+
+| Step | It |
+|---|---|
+| 1. The code | outside a clone: installs Git if missing and clones into `marlem-v2`, then goes on there. A ZIP has no git history, so it too gets a clone, and its folder can be deleted |
+| 2. Questions | a git name and e-mail if unset; your TalTech user name (Enter: this PC only) and billing account; whether to install VS Code |
+| 3. Tools | allows PowerShell scripts for your user; Miniforge if there is no conda (an existing Miniconda or Anaconda is used); VS Code and its Python and Jupyter extensions |
+| 4. Connection | with a TalTech user: the `taltech` alias in `~/.ssh/config`, the VPN check, an SSH key put on the cluster (your password, once) |
+| 5. Build | the `marlem` environment (step 2 below), `.env` (step 6), the market tests (step 3); with a TalTech user, at the same time on the cluster [hpc/cluster-setup.sh](../../hpc/cluster-setup.sh) (Miniforge, the checkout, the environment, its `.env`, the Jupyter token), and here `hpc` on your PATH and the git aliases ([HPC setup](hpc-setup.md)) |
+| 6. Done | what is left by hand: restart VS Code and choose the interpreter, the first connection to the cluster's Jupyter |
+
+The numbered steps below are the same by hand, and how to start the tool afterwards.
 
 ## 1. Get the code
 

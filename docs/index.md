@@ -26,7 +26,7 @@ The tabs, from first contact to the record:
 
 | Tab | For | Start with |
 |---|---|---|
-| **Start** | Installing it, a first run, the words | [Setup](getting-started/setup.md), then [First steps](getting-started/first-steps.md); the [Glossary](getting-started/glossary.md) |
+| **Start** | Installing it, a first run, the words | [Setup](getting-started/setup.md) and the [HPC setup](getting-started/hpc-setup.md), then [First steps](getting-started/first-steps.md); the [Glossary](getting-started/glossary.md) |
 | **Use** | Data, running experiments here or on the cluster, the Studio | [Starting and following runs](using/running/runs.md), the [Studio](using/studio/index.md), the [Limitations](using/limitations.md) |
 | **Method** | What the model computes and why: market, environment, learning, evaluation, validation | [Overview](methodology/index.md) and [the full cycle](methodology/full-cycle.md) |
 | **Reference** | Looked up, not read through: every setting, every saved file, the code | [Configuration](reference/config.md), [What a run saves](reference/files.md), [Architecture](architecture/index.md) |

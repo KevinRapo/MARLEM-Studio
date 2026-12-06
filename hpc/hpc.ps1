@@ -1,6 +1,6 @@
 <#
 TalTech HPC helper: start, connect to, watch and stop the Jupyter job.
-Reference: docs/hpc/notebooks.md
+Reference: docs/getting-started/notebooks.md
 
   hpc start [sbatch options]   submit hpc/jupyter.slurm, wait until Jupyter runs, open the tunnel
                                e.g. hpc start -c 78 --mem=60G -t 01:30:00
@@ -88,7 +88,7 @@ function Start-Jupyter([string[]]$SbatchArgs) {
     $repo = "$clusterHome/$branch"
     $script = "$repo/hpc/jupyter.slurm"
     if (-not (Remote "test -f $script && echo yes")) {
-        Write-Host "No $script on the cluster. Push and pull the code there (git pushc), or clone it (docs/hpc/setup.md)."
+        Write-Host "No $script on the cluster. Push and pull the code there (git pushc), or run setup.ps1 (docs/getting-started/hpc-setup.md)."
         return
     }
     $options = @("--parsable", "--export=ALL,REPO=$repo,PORT=$Port")

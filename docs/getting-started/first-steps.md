@@ -8,7 +8,8 @@
 > 5. read the results.
 >
 > Each step names the Studio page to use and the page that explains it. It assumes
-> the [setup](setup.md) is done and the Studio is running.
+> the [setup](setup.md), with the [HPC setup](hpc-setup.md), is done and the Studio is
+> running.
 
 ## 1. Look at a network: Inspect
 

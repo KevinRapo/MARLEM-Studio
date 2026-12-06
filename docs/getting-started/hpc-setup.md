@@ -1,10 +1,28 @@
 # Setup
 
+On Windows, [setup.ps1](../../setup.ps1) does everything on this page except the
+VPN and the billing account itself ([the setup script](setup.md#the-setup-script-windows)).
+The sections below are what it does, by hand.
+
 ## Access
 
 - Login node `base.hpc.taltech.ee` with your TalTech user, through an SSH alias
   (here `taltech`, in `~/.ssh/config`, key login). Off campus, connect the TalTech
   VPN first.
+- A key without a passphrase, since `hpc`, `git pushc` and the runner connect
+  unattended. In `~/.ssh/config`:
+
+  ```
+  Host taltech
+      HostName base.hpc.taltech.ee
+      User <your TalTech user>
+      IdentityFile ~/.ssh/id_ed25519
+      ServerAliveInterval 60
+  ```
+
+  Then `ssh-keygen -t ed25519` (no passphrase), and copy the public key into the
+  cluster's `~/.ssh/authorized_keys`. The first `ssh taltech` also accepts the
+  cluster's host key, which the unattended connections cannot do themselves.
 - A billing account (a personal `user_<name>` account, about 10 EUR per quarter,
   or a project account), set as `MARLEM_SLURM_ACCOUNT` in `.env` on both machines.
   Since 2 November 2026 the runs bill to the project account; the personal one is
@@ -91,15 +109,15 @@ without contacting the cluster.
 
 ## Git aliases
 
-Two aliases in the repository's `.git/config` (shared by all worktrees, not
-cloned: set them again on a new machine with `git config --edit`). `taltech` is
-your SSH alias:
+Two aliases in [hpc/git-aliases.ini](../../hpc/git-aliases.ini). A clone does not
+bring git configuration with it, so each machine includes the file once (this is
+what `setup.ps1` does), from the repository root:
 
-```ini
-[alias]
-	pushc = "!f() { d=$(basename \"$(git rev-parse --show-toplevel)\"); if [ $# -eq 0 ]; then git push -u origin HEAD; else git push \"$@\"; fi && ssh -o BatchMode=yes taltech \"cd ~/$d && git pull --ff-only\" 2>&1 | grep -v \"^tput:\"; }; f"
-	shipc = "!f() { if [ -z \"$1\" ]; then echo \"usage: git shipc \\\"commit message\\\"\"; return 1; fi; git add -A && git commit -m \"$1\" && git pushc; }; f"
 ```
+git config --local include.path "$(pwd)/hpc/git-aliases.ini"
+```
+
+`taltech` in them is your SSH alias.
 
 | Command | Does |
 |---|---|
@@ -112,7 +130,9 @@ queued or running there ([why](../using/running/runs.md#limits)).
 
 ## Rebuild the cluster environment
 
-On `base` (free; home is not backed up):
+[hpc/cluster-setup.sh](../../hpc/cluster-setup.sh) does this and skips what is
+already there; `setup.ps1` copies it to the cluster and runs it. On `base` (free;
+home is not backed up), by hand:
 
 ```bash
 cd ~
@@ -130,3 +150,5 @@ chmod 600 ~/.jupyter_token
 The same `environment.yml` builds the environment on this PC. Jupyter listens on
 the node's network behind the token: reach it only through the tunnel, and keep
 the token file private.
+
+With this PC and the cluster set up, go on with [First steps](first-steps.md).

@@ -49,11 +49,11 @@ marlem-v2/
 │  └─ scenarios/                   saved scenarios (JSON)
 ├─ notebooks/                      market/, rl/, runner/; they call core/ only
 ├─ tests/                          market/, rl/, runner/, evaluation/, studio/
-├─ hpc/                            where experiments run (targets.toml), the cluster jobs
+├─ hpc/                            where experiments run (targets.toml), the cluster jobs, the helpers
 ├─ docs/                           this documentation (Markdown)
 ├─ docs_site/                      builds the website from docs/
 ├─ runs/                           training runs and results (not in git)
-└─ run_studio.py, mkdocs.yml, …    entry points, the docs site's settings
+└─ setup.ps1, run_studio.py, …     setup, entry points, the docs site's settings
 ```
 
 A package shows one landmark module; `…` stands for the others, listed one line each

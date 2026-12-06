@@ -41,7 +41,8 @@ tests/       market/, rl/, runner/, evaluation/, studio/
 studio/      the NiceGUI Studio: pages/ and components/ on top of adapters/
 docs/        the documentation (Markdown); docs_site/ builds the website from it
 hpc/         targets.toml: where experiments run (local, TalTech); the Jupyter job
-             on the cluster (hpc.ps1 / hpc.cmd, jupyter.slurm)
+             on the cluster (hpc.ps1 / hpc.cmd, jupyter.slurm); the cluster's setup
+             (cluster-setup.sh, run by setup.ps1 in the root) and the git aliases
 runs/        training runs and results (git-ignored); the runner's one source of truth
 ```
 
