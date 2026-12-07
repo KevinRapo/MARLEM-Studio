@@ -1,7 +1,7 @@
 # Getting started: set the tool up
 
 > From an empty machine to a running Studio, a passing test and the TalTech cluster
-> ready to use. About half an hour, most of it downloads. The setup script does the
+> ready to use. About ten minutes, most of it downloads. The setup script does the
 > cluster too; the [HPC setup](hpc-setup.md) explains that part. Then go on with
 > [First steps](first-steps.md).
 
@@ -21,7 +21,7 @@
 
 One script sets everything up, from wherever you start. It asks its questions
 first; after them, and your TalTech password once, it needs nothing from you for
-about 25 minutes. Each step checks first and skips what is already done, so run it
+about five to ten minutes, the environment on this PC and the cluster built side by side. Each step checks first and skips what is already done, so run it
 again after a failed step, or to add the cluster once you have an account.
 
 **From nothing**, no Git and no code needed: in PowerShell, from the folder that
