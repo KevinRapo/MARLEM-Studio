@@ -134,7 +134,6 @@ finally:
     target.close()
 ```
 
-[targets_demo.ipynb](../../../notebooks/runner/targets_demo.ipynb) walks through it.
 
 One run without the runner, in the terminal's own process. This is the Python API,
 not an experiment file: `MarketEnv`'s config needs only the scenario and the days,

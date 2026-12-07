@@ -114,7 +114,7 @@ No fee part saturates. $C_t$ is the highest loading on the trade's path as a rat
 
 **Why.** With the capped parts the fee reached its ceiling at 86 % loading (thermal at its 0.3 cap) and 100 % (congestion, with $C_t$ capped at 1): a line at 101 % and one at 160 % cost the same, so the fee stopped signalling exactly where the limits are broken, and the development runs found that the fees barely change what is learned. The thermal part read the same loading as the congestion part a second time, with another slope and a cap. A fee may now exceed the trade's value: on a badly overloaded path a trade stops paying
 
-**Evidence.** Discussion of 17 Nov 2026; [edge_cases.ipynb](../../notebooks/market/illustration/edge_cases.ipynb) §4 (the thermal part at its cap from 44 % loading with the paper's threshold); `tests/market/test_fees_timing.py`, `test_untraded_fees.py`, `test_voltage_drop.py`; [market_1_formulas.ipynb](../../notebooks/market/market_1_formulas.ipynb), [market_2_step.ipynb](../../notebooks/market/market_2_step.ipynb)
+**Evidence.** Discussion of 17 Nov 2026; the edge-cases notebook §4 (`notebooks/market/illustration/edge_cases.ipynb`, removed 7 Dec 2026; in the git history) (the thermal part at its cap from 44 % loading with the paper's threshold); `tests/market/test_fees_timing.py`, `test_untraded_fees.py`, `test_voltage_drop.py`; [market_1_formulas.ipynb](../../notebooks/market/market_1_formulas.ipynb), [market_2_step.ipynb](../../notebooks/market/market_2_step.ipynb)
 
 **Implemented in.** [`Dso.congestion`, `fees_of`](../../core/market/dso.py), `GridFees` (no `thermal`), `DsoSetup` (no `thermal_threshold`, `thermal_cap`, `voltage_threshold`), `thesis_rural1.json`, the Studio's Scenario and Summary pages
 
