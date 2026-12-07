@@ -17,4 +17,5 @@
 
 | Experiment | Question | Page |
 |---|---|---|
+| The probes, `probes_screen_*`, `probe_methods` | Does PPO learn the probes, with which action head and training settings? | [Probe runs](probe-runs.md) |
 | `market_s3`, `market_s3_ctce`, `market_s4_*`, `scale_*` | Do the paradigms learn the market reliably over seeds, and with more agents? | [Market runs](market-s3.md) |

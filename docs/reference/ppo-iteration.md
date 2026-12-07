@@ -163,7 +163,7 @@ but replaced, so their weights never get a gradient.
     Adam step, slow enough for the mean to follow (6 of 6). The tanh keeps the mean
     inside $(-1, 1)$: beyond the bounds the clipped action makes the reward flat
     and the mean can drift there without any gradient bringing it back.
-    Evidence: [probes, The continuous parts](../methodology/validation/probes.md#the-continuous-parts-26-october-2026).
+    Evidence: [probes, The continuous parts](../experiments/probe-runs.md#the-continuous-parts-26-october-2026).
 
 What $y$ and the output size are per paradigm:
 

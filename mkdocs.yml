@@ -243,6 +243,7 @@ nav:
           - Thesis experiments:
               - experiments/thesis/index.md
               - Reward and observation: experiments/thesis/reward-obs.md
+          - "Probe runs (October 2026)": experiments/probe-runs.md
           - "Market runs: seeds, CTCE, more agents": experiments/market-s3.md
           - Experiment diary: experiments/diary.md
           - Cluster measurements: experiments/measurements.md
