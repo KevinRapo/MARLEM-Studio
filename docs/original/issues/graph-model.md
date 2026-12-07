@@ -7,7 +7,7 @@
 
 The decision is recorded as MP-4e in the [decision log](../../temp/decisions.md).
 The last version with both models is the tag
-[`v2-graph-model`](https://github.com/KevinRapo/P2P-thesis/tree/v2-graph-model).
+[`v2-graph-model`](https://github.com/KevinRapo/MARLEM-Studio/tree/v2-graph-model).
 
 ## The paper's model in short
 

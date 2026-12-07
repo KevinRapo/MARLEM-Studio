@@ -70,4 +70,4 @@ docstring says what the page shows.
 | [`container`](../../api/studio/adapters/container.md), [`models`](../../api/studio/adapters/models.md), [`profile_classes`](../../api/studio/adapters/profile_classes.md) | Building the adapters once; the Studio's own data types; profile classes |
 
 The rules for the Studio's code (the core first, the page only draws what the core
-computes) are in [AGENTS.md](https://github.com/KevinRapo/P2P-thesis/blob/marlem-studio/AGENTS.md).
+computes) are in [AGENTS.md](https://github.com/KevinRapo/MARLEM-Studio/blob/marlem-studio/AGENTS.md).

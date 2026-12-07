@@ -4,7 +4,7 @@ wherever you start. Docs: docs/getting-started/setup.md
 
 With nothing installed yet (no Git, no code), in PowerShell:
 
-  irm https://raw.githubusercontent.com/KevinRapo/P2P-thesis/marlem-studio/setup.ps1 | iex
+  irm https://raw.githubusercontent.com/KevinRapo/MARLEM-Studio/marlem-studio/setup.ps1 | iex
 
 In a clone, or an unzipped download, from its folder:
 
@@ -32,7 +32,7 @@ param(
 # variables or functions behind in the PowerShell window.
 & {
 
-$RepoUrl = "https://github.com/KevinRapo/P2P-thesis.git"
+$RepoUrl = "https://github.com/KevinRapo/MARLEM-Studio.git"
 $Branch = "marlem-studio"
 $Folder = "marlem-v2"                 # the cluster's checkout has the same name
 $HostAlias = "taltech"                # MARLEM_SSH_HOST's default

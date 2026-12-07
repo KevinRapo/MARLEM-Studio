@@ -35,10 +35,10 @@ Run `mkdocs build --strict` after a change: it stops on broken internal links
 and API documentation warnings. The site it builds goes to `site/`, which git
 ignores.
 
-The site is public at <https://kevinrapo.github.io/P2P-thesis/>. Every push to `marlem-studio` that changes
+The site is public at <https://kevinrapo.github.io/MARLEM-Studio/>. Every push to `marlem-studio` that changes
 `docs/`, `docs_site/`, `mkdocs.yml` or the code behind the API pages (`core/`,
 `studio/`) builds it with the same strict check and publishes it
-([docs.yml](https://github.com/KevinRapo/P2P-thesis/blob/marlem-studio/.github/workflows/docs.yml));
+([docs.yml](https://github.com/KevinRapo/MARLEM-Studio/blob/marlem-studio/.github/workflows/docs.yml));
 a build that fails publishes nothing and leaves the previous version online.
 
 ## The API reference

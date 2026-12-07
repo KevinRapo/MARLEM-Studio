@@ -10,7 +10,7 @@ set -euo pipefail
 
 ACCOUNT="${1:-}"
 REPO="${2:-$HOME/marlem-v2}"
-URL="${3:-https://github.com/KevinRapo/P2P-thesis.git}"
+URL="${3:-https://github.com/KevinRapo/MARLEM-Studio.git}"
 BRANCH="${4:-marlem-studio}"
 CONDA="$HOME/miniforge3/bin/conda"
 

@@ -102,7 +102,7 @@ The graph model ([P1] §3.5) is **removed**; the power flow is the only grid the
 
 **Why.** (1) Not bounded by physical reality: the capacity split gives each edge a share of one total in inverse proportion to its length, but on a radial feeder every line on the main path carries the whole downstream load, so capacity is not additive; on IEEE-34 with [P2]'s own 1800 kW the split gives 7.5 / 44 / 185 kW per line (min / median / max) while the head line carries the full feeder load, and with the release's default of 1e6 kW nothing ever congests. (2) Awkward to compare: it sees only the trades (no background, no untraded energy, no direction), so every comparison needed extra choices (the total capacity, ratings, the voltage drop by distance) and would measure those choices rather than a method. (3) Keeping both costs effort in every new feature for no research value: on a network with real ratings and an AC power flow it adds nothing the power flow does not measure better
 
-**Evidence.** The annotated tag [`v2-graph-model`](https://github.com/KevinRapo/P2P-thesis/tree/v2-graph-model) (commit 2fa9296, `git show v2-graph-model`) keeps the last version with both methods
+**Evidence.** The annotated tag [`v2-graph-model`](https://github.com/KevinRapo/MARLEM-Studio/tree/v2-graph-model) (commit 2fa9296, `git show v2-graph-model`) keeps the last version with both methods
 
 **Implemented in.** `core/grid/graph.py`, `grid.method`, `graph_capacity`, `graph_total_kw`, `StepRecord.signal` and the Studio's fields removed; the DSO always observes the power flow ([Market step, 5. Grid](../methodology/market/step.md#5-grid)). Old scenario and run files that carry the keys still load
 

@@ -90,7 +90,7 @@ node's hardware threads (80 on green), not by the CPUs SLURM gave the run. Almos
 of them sleep, but the limit counts every thread that exists.
 
 Measured with
-[thread_probe.py](https://github.com/KevinRapo/P2P-thesis/blob/90839c2/core/rl/scripts/thread_probe.py)
+[thread_probe.py](https://github.com/KevinRapo/MARLEM-Studio/blob/90839c2/core/rl/scripts/thread_probe.py)
 (removed 24 October 2026) on green nodes (SLURM jobs 1043952, 1044568,
 1044587–1044591; 19–20 October 2026): one short market run with one setting changed
 (base: PPO, DTDE, 5 agents), counting the threads of the run's process tree once a

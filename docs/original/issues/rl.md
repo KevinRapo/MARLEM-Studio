@@ -23,7 +23,7 @@ The market environment itself (`lem.py`), and what it gives the agents
 the original RL code was copied out of the original repository unchanged and tested
 on small environments with known answers instead of the market (see
 [The test bench](#the-test-bench)). That copy, with its issue markers and the test
-notebooks, is kept in `RL/` at commit [`bbef313`](https://github.com/KevinRapo/P2P-thesis/tree/bbef31315e4c762d94bfd6600e29d38d61684c85/RL)
+notebooks, is kept in `RL/` at commit [`bbef313`](https://github.com/KevinRapo/MARLEM-Studio/tree/bbef31315e4c762d94bfd6600e29d38d61684c85/RL)
 of the repository; the fixed layer is `core/rl/` here, still independent of the
 market.
 
@@ -39,7 +39,7 @@ market.
   [salazarna/marlem](https://github.com/salazarna/marlem/tree/15d6715a7b7ad31700d3758f2a2dd9df053773a7),
   at commit `15d6715` (March 2026). Every code link and snippet points there,
   pinned to that commit. The RL files were copied unchanged into
-  [core/rl/](https://github.com/KevinRapo/P2P-thesis/tree/bbef31315e4c762d94bfd6600e29d38d61684c85/RL/core/rl) (commit `bf58193`), so the line numbers are the same in
+  [core/rl/](https://github.com/KevinRapo/MARLEM-Studio/tree/bbef31315e4c762d94bfd6600e29d38d61684c85/RL/core/rl) (commit `bf58193`), so the line numbers are the same in
   both.
 - **[P1]** is the MARLEM paper (Salazar-Peña et al., Applied Energy 412, 2026,
   127546). It describes the paradigms in words (§3.7) and leaves MARL training to
@@ -171,7 +171,7 @@ constant". That removes input processing from the list of suspects.
 
 **Measurements.**
 
-- **The learned networks are read directly** ([probe.py](https://github.com/KevinRapo/P2P-thesis/blob/bbef31315e4c762d94bfd6600e29d38d61684c85/RL/core/rl/probe.py)):
+- **The learned networks are read directly** ([probe.py](https://github.com/KevinRapo/MARLEM-Studio/blob/bbef31315e4c762d94bfd6600e29d38d61684c85/RL/core/rl/probe.py)):
   after training, the learner's value and action outputs are queried in the
   probe's states and compared with the correct answer (tolerance 0.15; values 0.15
   times the size of the answer). Return curves are not used to judge a probe; they
@@ -180,7 +180,7 @@ constant". That removes input processing from the list of suspects.
   training and compared after. A network that does not move is not being trained.
 - **Learner health**, as Jones recommends: entropy, KL between old and new policy,
   policy and value loss, and whether any loss is NaN or infinite
-  ([local.py](https://github.com/KevinRapo/P2P-thesis/blob/bbef31315e4c762d94bfd6600e29d38d61684c85/RL/core/rl/local.py)).
+  ([local.py](https://github.com/KevinRapo/MARLEM-Studio/blob/bbef31315e4c762d94bfd6600e29d38d61684c85/RL/core/rl/local.py)).
 
 **Controls.** DTDE uses RLlib's own network for each agent, so it is the control
 group: a probe that DTDE passes is solvable with these settings and this budget,
@@ -195,7 +195,7 @@ probes 1-3 and 20 for 4-6. Training runs in one process with the trainer's own
 algorithm configuration (`build_local`), not through Ray Tune; the Tune path is not
 tested yet.
 
-**Results** ([probe_paradigms.ipynb](https://github.com/KevinRapo/P2P-thesis/blob/bbef31315e4c762d94bfd6600e29d38d61684c85/RL/notebooks/original/probe_paradigms.ipynb)):
+**Results** ([probe_paradigms.ipynb](https://github.com/KevinRapo/MARLEM-Studio/blob/bbef31315e4c762d94bfd6600e29d38d61684c85/RL/notebooks/original/probe_paradigms.ipynb)):
 
 | Probe | DTDE | CTCE | CTDE |
 |---|---|---|---|
@@ -206,7 +206,7 @@ tested yet.
 | 5 Obs → action | pass | **fail**: largest error 0.18 | **fail**: largest error 0.67 |
 | 6 Agent order | pass | pass | **fail**: largest error 0.50 |
 
-A second notebook, [validate_rl.ipynb](https://github.com/KevinRapo/P2P-thesis/blob/bbef31315e4c762d94bfd6600e29d38d61684c85/RL/notebooks/original/validate_rl.ipynb), trains
+A second notebook, [validate_rl.ipynb](https://github.com/KevinRapo/MARLEM-Studio/blob/bbef31315e4c762d94bfd6600e29d38d61684c85/RL/notebooks/original/validate_rl.ipynb), trains
 the three paradigms on two slightly larger tasks with known best returns and gives
 the same picture: DTDE learns, CTCE learns slowly, CTDE does not learn.
 
@@ -305,7 +305,7 @@ CTDE combinations are affected. Inference acts through the same heads.
 - *Result.* CTDE passes probes 1-3 and fails 4-6. In probe 4 it outputs −0.01,
   0.19 and 0.11 for targets −0.6, 0 and 0.6. Over two iterations the parameters
   change by: `pi_encoder` 0.150, `pi` 0.114, `vf_head` 0.168, **`pi_heads` 0.000**.
-  On the toy task ([validate_rl.ipynb](https://github.com/KevinRapo/P2P-thesis/blob/bbef31315e4c762d94bfd6600e29d38d61684c85/RL/notebooks/original/validate_rl.ipynb)) CTDE ends
+  On the toy task ([validate_rl.ipynb](https://github.com/KevinRapo/MARLEM-Studio/blob/bbef31315e4c762d94bfd6600e29d38d61684c85/RL/notebooks/original/validate_rl.ipynb)) CTDE ends
   at −26.3, worse than always acting 0 (−10.1).
 - *What it tells us.* The behaviour (policy probes fail, value probes pass), the
   mechanism (zero change in exactly the acting networks) and the code (heads not on

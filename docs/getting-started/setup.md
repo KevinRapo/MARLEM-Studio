@@ -29,7 +29,7 @@ again after a failed step, or to add the cluster once you have an account.
 should hold the code (your user folder, by default), paste:
 
 ```
-irm https://raw.githubusercontent.com/KevinRapo/P2P-thesis/marlem-studio/setup.ps1 | iex
+irm https://raw.githubusercontent.com/KevinRapo/MARLEM-Studio/marlem-studio/setup.ps1 | iex
 ```
 
 It downloads only the script, which installs Git, clones the code into
@@ -51,7 +51,7 @@ Options go after the command: `-LocalOnly` leaves the cluster out without asking
 one-liner, options need this form:
 
 ```
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/KevinRapo/P2P-thesis/marlem-studio/setup.ps1))) -LocalOnly
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/KevinRapo/MARLEM-Studio/marlem-studio/setup.ps1))) -LocalOnly
 ```
 
 What it does, in order:
@@ -72,7 +72,7 @@ The numbered steps below are the same by hand, and how to start the tool afterwa
 The code is the `marlem-studio` branch of one public repository:
 
 ```
-git clone -b marlem-studio https://github.com/KevinRapo/P2P-thesis.git marlem-v2
+git clone -b marlem-studio https://github.com/KevinRapo/MARLEM-Studio.git marlem-v2
 cd marlem-v2
 ```
 

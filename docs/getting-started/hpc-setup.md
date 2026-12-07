@@ -140,7 +140,7 @@ wget https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge
 bash Miniforge3-Linux-x86_64.sh -b -p ~/miniforge3
 ~/miniforge3/bin/conda init bash
 source ~/.bashrc
-git clone -b marlem-studio https://github.com/KevinRapo/P2P-thesis.git ~/marlem-v2
+git clone -b marlem-studio https://github.com/KevinRapo/MARLEM-Studio.git ~/marlem-v2
 conda env create -f ~/marlem-v2/environment.yml
 echo "MARLEM_SLURM_ACCOUNT=<account>" > ~/marlem-v2/.env
 openssl rand -hex 16 > ~/.jupyter_token

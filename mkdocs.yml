@@ -10,16 +10,16 @@
 #   python docs_site/export_drawio.py   # after editing a .drawio diagram
 
 site_name: MARLEM v2
-site_url: https://kevinrapo.github.io/P2P-thesis/
+site_url: https://kevinrapo.github.io/MARLEM-Studio/
 site_description: MARLEM rebuilt on SimBench networks (V2, PPO with mixed market actions)
-repo_url: https://github.com/KevinRapo/P2P-thesis
+repo_url: https://github.com/KevinRapo/MARLEM-Studio
 edit_uri: blob/marlem-studio/docs/
 dev_addr: 127.0.0.1:8001
 
 extra:
   # Links to code outside docs/ become links to this repository and branch.
   code_links:
-    repo: https://github.com/KevinRapo/P2P-thesis
+    repo: https://github.com/KevinRapo/MARLEM-Studio
     ref: marlem-studio
 
 hooks:

@@ -1,6 +1,6 @@
 # Builds the docs website and publishes it on GitHub Pages.
 # Runs when a push to marlem-studio (the default branch) changes the docs, or the
-# code behind the API pages; the site is https://kevinrapo.github.io/P2P-thesis/
+# code behind the API pages; the site is https://kevinrapo.github.io/MARLEM-Studio/
 name: Docs
 
 on:
