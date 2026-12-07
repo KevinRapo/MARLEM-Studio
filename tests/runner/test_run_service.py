@@ -3,7 +3,7 @@
 experiments newest first, hands the calls to the target it is given and returns the
 runner's records as they are. No training, no cluster, no browser.
 
-Run with ``python -m pytest tests/runner -q`` in the ``marlem`` conda env.
+Run with ``uv run pytest tests/runner -q``.
 """
 
 from __future__ import annotations

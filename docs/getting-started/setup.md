@@ -9,10 +9,9 @@
 
 - **Windows 10 or 11**, for the setup script below, on a PC where you can approve
   installs (Git's installer asks for administrator rights). It installs what is
-  missing: Git, conda (Miniforge) and, if you want it, VS Code. Every Python
-  package comes from [environment.yml](../../environment.yml). If your user
-  folder's name has a space or a letter such as õ or ä, install Miniforge by hand
-  into a plain folder such as `C:\miniforge3` first: conda can fail in such paths.
+  missing: Git, [uv](https://docs.astral.sh/uv/) and, if you want it, VS Code.
+  Python 3.12 and every package come through uv, from
+  [pyproject.toml](../../pyproject.toml) and its lock file `uv.lock`.
 - **Linux** works too, by hand (the numbered steps below); the `hpc` helper is
   Windows only. The cluster is Linux. A GPU is optional: PPO here trains on the CPU.
 - **For cluster runs only:** an account on the TalTech HPC, and the TalTech VPN
@@ -55,7 +54,6 @@ or change a step:
 | `-User <name>` | Your TalTech user name (your Uni-ID), so it is not asked |
 | `-Account <account>` | The SLURM billing account, e.g. `user_<name>` or `project_<name>`, so it is not asked. Your user name must be a member of it; SLURM checks that only at the first submission |
 | `-SshHost <name>` | The cluster's SSH alias in `~/.ssh/config`, if not `taltech`. Without it, an alias you already have for `base.hpc.taltech.ee` is found and used. Written to `.env` as `MARLEM_SSH_HOST`, so `hpc`, the runner and the git aliases use it too |
-| `-Update` | Also update the `marlem` environment from `environment.yml` when it exists already (without it, an existing environment is left as it is) |
 | `-SkipTests` | Skip the market tests at the end of step 5 (about a minute) |
 
 They go after the command, e.g. `.\setup.ps1 -LocalOnly`. With the one-liner,
@@ -84,10 +82,10 @@ What it does, in order:
 |---|---|
 | 1. The code | outside a clone: installs Git if missing and clones into `marlem-studio`, then goes on there. A ZIP has no git history, so it too gets a clone, and its folder can be deleted |
 | 2. Questions | a git name and e-mail if unset; your TalTech user name (Enter: this PC only) and billing account; whether to install VS Code |
-| 3. Tools | allows PowerShell scripts for your user; Miniforge if there is no conda (an existing Miniconda or Anaconda is used); VS Code and its Python and Jupyter extensions |
+| 3. Tools | allows PowerShell scripts for your user; uv if it is missing; VS Code and its Python and Jupyter extensions |
 | 4. Connection | with a TalTech user: the SSH alias in `~/.ssh/config` (`taltech`, or `-SshHost`), the VPN check, an SSH key put on the cluster (your password, once) |
-| 5. Build | the `marlem` environment (step 2 below), `.env` (step 3), the market tests (step 4); with a TalTech user, at the same time on the cluster [hpc/cluster-setup.sh](../../hpc/cluster-setup.sh) (Miniforge, the checkout, the environment, its `.env`, the Jupyter token), and here `hpc` on your PATH and the git aliases ([HPC setup](hpc-setup.md)) |
-| 6. Done | what is left by hand: restart VS Code and choose the interpreter, the first connection to the cluster's Jupyter |
+| 5. Build | the environment, `.venv` (step 2 below), `.env` (step 3), the market tests (step 4); with a TalTech user, at the same time on the cluster [hpc/cluster-setup.sh](../../hpc/cluster-setup.sh) (uv, the checkout, its `.venv`, its `.env`, the Jupyter token), and here `hpc` on your PATH and the git aliases ([HPC setup](hpc-setup.md)) |
+| 6. Done | what is left by hand: restart VS Code, the first connection to the cluster's Jupyter |
 
 The steps below do the same by hand, in the same order; then start the Studio.
 
@@ -106,25 +104,32 @@ The `main` branch holds the original MARLEM as published, for reference.
 
 ## 2. Create the environment
 
+With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed:
+
 ```
-conda env create -f environment.yml
-conda activate marlem
+uv sync
 ```
 
-This creates the `marlem` environment with Python 3.12. It holds:
+This builds the environment in `.venv` in the repository root, with Python 3.12
+(uv fetches it if needed). It holds:
 - pandapower and SimBench (the grid);
 - Ray RLlib and PyTorch (learning);
 - NiceGUI (the Studio);
-- Jupyter, pytest and MkDocs.
+- Jupyter, pytest, MkDocs and Black.
 
-The versions are pinned to the ones the results were produced with. After someone
-changes `environment.yml`, run `conda env update -f environment.yml`.
+Every version is fixed: the direct ones in [pyproject.toml](../../pyproject.toml),
+all the others in `uv.lock`, those the results were produced with. After a pull that
+changes them, run `uv sync` again; it takes seconds when little changed.
+
+Run a command in the environment with `uv run`, e.g. `uv run pytest`, or activate it
+once per window: `.venv\Scripts\activate` (Windows), `source .venv/bin/activate`
+(Linux).
 
 PyTorch comes from its CUDA 12.6 index. Without a GPU, the same wheel runs on the
 CPU.
 
-In VS Code, open the repository root as a single folder and choose `marlem` as
-the interpreter. The tests and notebooks find the root from there.
+In VS Code, open the repository root as a single folder: it finds `.venv` as the
+interpreter. The tests and notebooks find the root from there.
 
 ## 3. This machine's settings
 
@@ -143,13 +148,13 @@ Every key is listed in the [HPC setup](hpc-setup.md#this-machines-settings-env).
 ## 4. Check it works
 
 ```
-pytest tests/market
+uv run pytest tests/market
 ```
 
 The market tests load SimBench networks and run power flows. They take under a
 minute. If they pass, the grid and the market are installed correctly.
 
-`pytest tests/rl` trains small PPO policies and takes longer. Run it when you change
+`uv run pytest tests/rl` trains small PPO policies and takes longer. Run it when you change
 the learning layer.
 
 ## Start the Studio
@@ -157,8 +162,7 @@ the learning layer.
 After the script or the steps by hand, from the repository root:
 
 ```
-conda activate marlem
-python run_studio.py
+uv run python run_studio.py
 ```
 
 Then open <http://localhost:8091>. The [Studio](../using/studio/index.md) is the

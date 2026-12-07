@@ -64,7 +64,7 @@ print(socket.gethostname(), os.environ.get("SLURM_JOB_ID"), os.environ.get("SLUR
 ```
 
 **Stop:** `scancel -n jupyter` on the cluster (billing stops here), Ctrl+C in the
-tunnel window, and switch the notebook back to the local `marlem` kernel. A
+tunnel window, and switch the notebook back to the local `.venv` kernel. A
 forgotten job ends at its `-t` limit.
 
 ## Changing the job

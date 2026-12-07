@@ -3,7 +3,7 @@
 Fast checks without training: specs are expanded and validated, and the registry
 reads hand-written status files in a temporary ``runs/``.
 
-Run with ``python -m pytest tests/runner -q`` in the ``marlem`` conda env.
+Run with ``uv run pytest tests/runner -q``.
 """
 
 from __future__ import annotations

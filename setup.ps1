@@ -18,7 +18,6 @@ In a clone, or an unzipped download, from its folder:
   -User <name>     your TalTech user name (asked when needed)
   -Account <acc>   the SLURM billing account (asked when needed)
   -SshHost <name>  the cluster's SSH alias in ~/.ssh/config (default taltech)
-  -Update          also update an existing environment from environment.yml
   -SkipTests       skip the market tests
 
 The questions come first. After them, and your TalTech password once, the run
@@ -30,7 +29,6 @@ param(
     [string]$User,
     [string]$Account,
     [string]$SshHost,
-    [switch]$Update,
     [switch]$SkipTests
 )
 
@@ -109,36 +107,14 @@ function Install-WithWinget([string]$Id, [string]$Name) {
     Update-SessionPath
 }
 
-function Find-Conda {
-    $command = Get-Command conda -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+function Find-Uv {
+    $command = Get-Command uv -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($command) { return $command.Source }
-    foreach ($base in "$env:USERPROFILE\miniforge3", "$env:USERPROFILE\miniconda3",
-                      "$env:USERPROFILE\anaconda3", "$env:LOCALAPPDATA\miniforge3",
-                      "$env:LOCALAPPDATA\miniconda3", "$env:ProgramData\miniforge3",
-                      "$env:ProgramData\miniconda3", "$env:ProgramData\anaconda3") {
-        $exe = Join-Path $base "Scripts\conda.exe"
+    foreach ($exe in "$env:USERPROFILE\.local\bin\uv.exe", "$env:LOCALAPPDATA\Microsoft\WinGet\Links\uv.exe",
+                     "$env:USERPROFILE\.cargo\bin\uv.exe") {
         if (Test-Path $exe) { return $exe }
     }
-    # Anywhere else: the folder its installer registered with Windows.
-    $keys = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*",
-            "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*",
-            "HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*"
-    $entries = Get-ItemProperty $keys -ErrorAction SilentlyContinue |
-               Where-Object { "$($_.DisplayName)" -match "^(Miniforge|Miniconda|Anaconda)" }
-    foreach ($entry in $entries) {
-        $base = "$($entry.InstallLocation)"
-        if (-not $base -and "$($entry.UninstallString)" -match '^"?(.+?\\)[^\\]+\.exe') { $base = $Matches[1] }
-        if ($base) {
-            $exe = Join-Path $base.Trim('"') "Scripts\conda.exe"
-            if (Test-Path $exe) { return $exe }
-        }
-    }
     return $null
-}
-
-function Find-MarlemEnv([string]$Conda) {
-    $envs = (& $Conda env list --json | Out-String | ConvertFrom-Json).envs
-    return $envs | Where-Object { (Split-Path $_ -Leaf) -eq "marlem" } | Select-Object -First 1
 }
 
 function Find-Code {
@@ -240,7 +216,6 @@ if ($fromFile -and (Test-Path (Join-Path $here ".git"))) {
     if ($User) { $forward += @("-User", $User) }
     if ($Account) { $forward += @("-Account", $Account) }
     if ($SshHost) { $forward += @("-SshHost", $SshHost) }
-    if ($Update) { $forward += "-Update" }
     if ($SkipTests) { $forward += "-SkipTests" }
     Say "continuing with $target\setup.ps1"
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $target "setup.ps1") @forward
@@ -343,16 +318,6 @@ if ($Cluster) {
     }
 }
 
-# Miniforge goes into the user folder; conda advises against paths with spaces or
-# non-ASCII letters, and some packages fail there. Better to know before the build.
-if (-not (Find-Conda) -and $env:USERPROFILE -match "[^\x21-\x7E]") {
-    Say "Your user folder, $env:USERPROFILE, has a space or a non-ASCII letter: conda,"
-    Say "installed there, may fail to build the environment."
-    if (-not (Confirm-Choice "Continue anyway?" $false)) {
-        Fail "Install Miniforge by hand into a plain folder such as C:\miniforge3 (https://conda-forge.org/download/), then run the setup again: it finds it."
-    }
-}
-
 $installCode = $false
 if (-not (Find-Code)) {
     $installCode = Confirm-Choice "VS Code is not installed. Install it, with the Python and Jupyter extensions?"
@@ -371,18 +336,14 @@ if ("$policy" -notin "RemoteSigned", "Unrestricted", "Bypass") {
     # Run with -ExecutionPolicy Bypass, PowerShell reports the process scope as
     # overriding this one; the user setting is saved all the same.
     try { Set-ExecutionPolicy -Scope CurrentUser RemoteSigned -Force -ErrorAction Stop } catch { }
-    Say "PowerShell scripts allowed for you (RemoteSigned, was $policy): 'hpc' and conda's hook can run"
+    Say "PowerShell scripts allowed for you (RemoteSigned, was $policy): 'hpc' and .venv's activation can run"
 }
 
-$Conda = Find-Conda
-if (-not $Conda) {
-    Install-WithWinget "CondaForge.Miniforge3" "Miniforge"
-    $Conda = Find-Conda
-    if (-not $Conda) { Fail "Miniforge is installed but conda is not found: open a new PowerShell window." }
-}
-if (-not (Test-Command conda)) {
-    & $Conda init powershell | Out-Null
-    $Notes.Add("conda is set up for PowerShell: 'conda activate marlem' works in new windows.")
+$Uv = Find-Uv
+if (-not $Uv) {
+    Install-WithWinget "astral-sh.uv" "uv"
+    $Uv = Find-Uv
+    if (-not $Uv) { Fail "uv is installed but not found: open a new PowerShell window." }
 }
 
 if ($installCode) { Install-WithWinget "Microsoft.VisualStudioCode" "VS Code" }
@@ -395,7 +356,7 @@ if ($Code) {
 }
 
 Say "$(git --version)"
-Say "conda: $Conda"
+Say "$(& $Uv --version)"
 Say "VS Code: $(if ($Code) { 'present' } else { 'not installed' })"
 
 # --------------------------------------------------------------------------------------
@@ -443,7 +404,7 @@ if ($Cluster) {
 # 5  Build: this PC and the cluster, side by side
 # --------------------------------------------------------------------------------------
 
-Step "5  Build (nothing more to answer: about 25 minutes the first time)"
+Step "5  Build (nothing more to answer: a few minutes the first time, mostly downloads)"
 
 # The cluster builds in the background while this PC builds its environment.
 $clusterJob = $null
@@ -465,19 +426,13 @@ if ($Cluster) {
     Say "cluster: building in the background"
 }
 
-$EnvPath = Find-MarlemEnv $Conda
-if (-not $EnvPath) {
-    Say "this PC: creating the 'marlem' environment (about 20 minutes, mostly downloads)"
-    & $Conda env create -f environment.yml
-    if ($LASTEXITCODE) { Fail "conda env create failed (above)." }
-    $EnvPath = Find-MarlemEnv $Conda
-} elseif ($Update) {
-    & $Conda env update -f environment.yml
-    if ($LASTEXITCODE) { Fail "conda env update failed (above)." }
-} else {
-    Say "this PC: environment 'marlem' present (-Update updates it)"
-}
-$Python = Join-Path $EnvPath "python.exe"
+# uv sync builds .venv to match uv.lock, Python 3.12 included, and brings an existing
+# one up to date: a few minutes the first time (mostly torch), seconds afterwards.
+Say "this PC: the environment in .venv (uv sync)"
+$env:VIRTUAL_ENV = $null   # an environment active in this window is not the project's
+& $Uv sync --project $Root
+if ($LASTEXITCODE) { Fail "uv sync failed (above)." }
+$Python = Join-Path $Root ".venv\Scripts\python.exe"
 
 if ($Cluster) {
     $entries = @([Environment]::GetEnvironmentVariable("Path", "User") -split ";" |
@@ -524,8 +479,8 @@ if ($clusterJob) {
 Step "6  Done"
 foreach ($note in $Notes) { Say "- $note" }
 Say "Left to do by hand:"
-Say "- restart VS Code fully (it reads PATH at start), open $Root and choose 'marlem' as the interpreter;"
-Say "- the Studio: 'conda activate marlem', then 'python run_studio.py' (http://localhost:8091);"
+Say "- restart VS Code fully (it reads PATH at start) and open ${Root}, which uses the project's .venv;"
+Say "- the Studio: 'uv run python run_studio.py' (http://localhost:8091);"
 if ($Cluster) {
     $port = Get-DotEnv "MARLEM_JUPYTER_PORT"
     if (-not $port) { $port = "9437" }

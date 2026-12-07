@@ -16,7 +16,7 @@
     $\textcolor{mediumpurple}{\text{purple}}$, in diagrams our steps are purple boxes.
     Each purple item says why it differs, so it can be explained, kept or changed.
 
-**Sources.** RLlib is Ray 2.51.1, the version in the `marlem` conda env, read in
+**Sources.** RLlib is Ray 2.51.1, the version in the project's environment (`uv.lock`), read in
 its installed source and linked at tag
 [`ray-2.51.1`](https://github.com/ray-project/ray/tree/ray-2.51.1/rllib). The
 implementation is `core/rl/` and [rl_defaults.py](../../../core/rl_defaults.py); the

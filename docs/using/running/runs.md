@@ -24,7 +24,7 @@ observation and action are [MarketEnv](../../../core/env/market_env.py)'s
 
 ## Commands
 
-From the `marlem-studio` root, in the `marlem` environment:
+From the `marlem-studio` root, with the environment active (or after `uv run`):
 
 ```powershell
 python -m core.runner check config/experiments/smoke.json --target taltech

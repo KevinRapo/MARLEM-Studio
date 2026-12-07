@@ -6,6 +6,6 @@
     "markdown.styles": [
         "docs_site/overrides/assets/marks.css"
     ],
-    "python-envs.defaultEnvManager": "ms-python.python:conda",
-    "python-envs.defaultPackageManager": "ms-python.python:conda"
+    "python.defaultInterpreterPath": "${workspaceFolder}/.venv",
+    "python-envs.defaultEnvManager": "ms-python.python:venv"
 }

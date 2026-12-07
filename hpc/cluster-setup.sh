@@ -1,7 +1,9 @@
 #!/bin/bash
-# Set up this tool on the cluster, or check an existing setup: Miniforge, the
-# checkout, the `marlem` environment, the checkout's .env and the Jupyter token.
-# Each step is skipped when already done, so running it again is safe.
+# Set up this tool on the cluster, or check an existing setup: uv, the checkout, its
+# environment (.venv, built by uv sync), the checkout's .env and the Jupyter token.
+# Each step is skipped when already done, and uv sync only brings .venv up to date,
+# so running it again is safe. Nothing outside these touches ~/.bashrc or a conda
+# you set up before.
 #
 # setup.ps1 copies it to the cluster and runs it there. By hand, on the login node:
 #   bash cluster-setup.sh [account] [checkout folder] [repository URL] [branch]
@@ -12,26 +14,19 @@ ACCOUNT="${1:-}"
 REPO="${2:-$HOME/marlem-studio}"
 URL="${3:-https://github.com/KevinRapo/MARLEM-Studio.git}"
 BRANCH="${4:-marlem-studio}"
-CONDA="$HOME/miniforge3/bin/conda"
+UV="$HOME/.local/bin/uv"
 
 step() { printf '\n== %s\n' "$*"; }
 
-step "Miniforge (~/miniforge3)"
-if [ -x "$CONDA" ]; then
-    echo "present"
+step "uv ($UV)"
+if [ -x "$UV" ]; then
+    echo "present, $("$UV" --version)"
 else
-    installer="$(mktemp --suffix=.sh)"
-    wget -q -O "$installer" \
-        https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh
-    bash "$installer" -b -p "$HOME/miniforge3"
-    rm -f "$installer"
-    # `conda activate` in interactive logins; the job scripts source conda.sh themselves.
-    # A conda you set up before keeps ~/.bashrc: this Miniforge stays apart from it.
-    if grep -q '>>> conda initialize >>>' "$HOME/.bashrc" 2>/dev/null; then
-        echo "~/.bashrc already starts a conda: left as it is"
-    else
-        "$CONDA" init bash
-    fi
+    # The official installer, into ~/.local/bin; UV_NO_MODIFY_PATH leaves ~/.bashrc
+    # and ~/.profile as they are: this script and the jobs call uv and .venv by path.
+    wget -qO- https://astral.sh/uv/install.sh |
+        env UV_INSTALL_DIR="$HOME/.local/bin" UV_NO_MODIFY_PATH=1 sh
+    echo "installed, $("$UV" --version)"
 fi
 
 step "Checkout ($REPO, branch $BRANCH)"
@@ -41,12 +36,8 @@ else
     git clone -b "$BRANCH" "$URL" "$REPO"
 fi
 
-step "Environment marlem (about 20 minutes the first time)"
-if "$CONDA" env list | grep -q '^marlem '; then
-    echo "present"
-else
-    "$CONDA" env create -f "$REPO/environment.yml"
-fi
+step "Environment ($REPO/.venv: a few minutes the first time, seconds when up to date)"
+"$UV" sync --project "$REPO"
 
 step "Settings ($REPO/.env)"
 if [ -f "$REPO/.env" ]; then

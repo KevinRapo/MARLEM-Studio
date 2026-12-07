@@ -1,8 +1,7 @@
 """The observation signals (``core/market/signals.py``): the KPIs, market signals and
 agent signals against numbers worked out by hand, the empty cases, and one real day.
 
-Run with ``python -m pytest tests/market/test_signals.py -q`` in the ``marlem`` conda
-env. The real-day tests load the SimBench network (~10 s).
+Run with ``uv run pytest tests/market/test_signals.py -q``. The real-day tests load the SimBench network (~10 s).
 """
 
 from __future__ import annotations

@@ -2,7 +2,7 @@
 parsed from text, and submitit and the SLURM commands are replaced by fakes that
 record what they are asked, over a temporary ``runs/``. No training.
 
-Run with ``python -m pytest tests/runner -q`` in the ``marlem`` conda env.
+Run with ``uv run pytest tests/runner -q``.
 """
 
 from __future__ import annotations

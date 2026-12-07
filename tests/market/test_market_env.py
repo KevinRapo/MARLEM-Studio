@@ -5,8 +5,7 @@ order an action means, the reward, the end of the episode and the reproducibilit
 of the day draw. The market itself is validated elsewhere; here it is taken as
 given.
 
-Run with ``python -m pytest tests/test_market_env.py -q`` in the ``marlem`` conda
-env. The first market reset of the process loads the SimBench network (~10 s); the
+Run with ``uv run pytest tests/market/test_market_env.py -q``. The first market reset of the process loads the SimBench network (~10 s); the
 tests share one environment for that reason.
 """
 

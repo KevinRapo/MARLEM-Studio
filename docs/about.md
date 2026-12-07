@@ -4,11 +4,11 @@
 
 The Markdown source is `docs/` in the repository, readable on its own in VS Code
 and on GitHub. The site is built with MkDocs Material, configured in `mkdocs.yml` at
-the root; `docs_site/` holds the build hooks, the theme overrides and the
-requirements. From the root, in the marlem environment:
+the root; `docs_site/` holds the build hooks and the theme overrides; the tools are the
+`docs` group of `pyproject.toml`, which `uv sync` installs. From the root, with the
+environment active (or each command after `uv run`):
 
 ```text
-pip install -r docs_site/requirements.txt   # once
 mkdocs serve                                # live preview, http://127.0.0.1:8001
 mkdocs build --strict                       # check and build into site/
 python docs_site/export_drawio.py           # after editing a .drawio diagram

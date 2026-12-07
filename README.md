@@ -2,7 +2,7 @@
 
 [![Docs](https://img.shields.io/badge/docs-online-blue.svg)](https://kevinrapo.github.io/MARLEM-Studio/)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
-[![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](environment.yml)
+[![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](pyproject.toml)
 
 A tool for studying **local energy markets with multi-agent reinforcement learning**
 on real low-voltage networks.
@@ -36,7 +36,7 @@ are theirs. This version:
 ## Quick start
 
 On Windows, in PowerShell, **from the folder that should hold the code**. This installs
-what is missing (Git, Miniforge, VS Code), clones the code into `marlem-studio` and
+what is missing (Git, uv, VS Code), clones the code into `marlem-studio` and
 builds the environment, and on request sets up the TalTech HPC cluster as well:
 
 ```
@@ -52,15 +52,14 @@ To try it on this PC only, without the cluster:
 The [setup page](https://kevinrapo.github.io/MARLEM-Studio/getting-started/setup/) lists
 every option.
 
-With Git and conda already installed, on any system:
+With Git and [uv](https://docs.astral.sh/uv/) already installed, on any system:
 
 ```
 git clone -b marlem-studio https://github.com/KevinRapo/MARLEM-Studio.git marlem-studio
 cd marlem-studio
-conda env create -f environment.yml
-conda activate marlem
-pytest tests/market
-python run_studio.py
+uv sync
+uv run pytest tests/market
+uv run python run_studio.py
 ```
 
 The Studio opens at [http://localhost:8091](http://localhost:8091). The

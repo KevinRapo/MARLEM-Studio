@@ -8,3 +8,6 @@ runs*/
 .env
 docs/discussions
 .studio/
+
+# The Python environment (uv sync)
+.venv/

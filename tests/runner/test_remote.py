@@ -4,7 +4,7 @@ connection plumbing (one connection, closed when an operation fails, errors as
 ``RemoteError``) against a fake asyncssh connection on the real background thread.
 Nothing connects anywhere.
 
-Run with ``python -m pytest tests/runner -q`` in the ``marlem`` conda env.
+Run with ``uv run pytest tests/runner -q``.
 """
 
 from __future__ import annotations
@@ -28,11 +28,11 @@ from core.runner.remote import Remote, RemoteError
 def test_runner_command_quotes_every_argument():
     command = remote.runner_command(
         "~/marlem-slurm",
-        "~/miniforge3/envs/marlem/bin/python",
+        "~/marlem-slurm/.venv/bin/python",
         ["start", "experiments/smoke.json", "--target", "taltech", "--profile", "test"],
     )
     assert command == (
-        "cd ~/marlem-slurm && ~/miniforge3/envs/marlem/bin/python -m core.runner "
+        "cd ~/marlem-slurm && ~/marlem-slurm/.venv/bin/python -m core.runner "
         "start experiments/smoke.json --target taltech --profile test --json"
     )
     odd = remote.runner_command("~/r", "python", ["stop", "a b", "x; reboot", "$HOME"])

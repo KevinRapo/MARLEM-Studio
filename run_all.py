@@ -14,7 +14,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-# Run from the marlem environment; both servers use this checkout and interpreter.
+# Run in the project's environment (uv run python run_all.py); both servers use this checkout and interpreter.
 ROOT = Path(__file__).resolve().parent
 PYTHON = sys.executable
 

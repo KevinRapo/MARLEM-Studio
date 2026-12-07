@@ -4,7 +4,7 @@ at. Nothing is started and no cluster is needed: starting and SLURM are replaced
 recorders, and the cluster seen from the PC (``RemoteTarget``) talks to a fake
 ``Remote`` that records what it is asked. No training, no network.
 
-Run with ``python -m pytest tests/runner -q`` in the ``marlem`` conda env.
+Run with ``uv run pytest tests/runner -q``.
 """
 
 from __future__ import annotations
@@ -105,7 +105,7 @@ def test_get_a_slurm_target_is_direct_on_the_cluster_and_remote_elsewhere(
     assert isinstance(target, targets.RemoteTarget) and target.name == "taltech"
     assert isinstance(target.remote, Remote)
     assert (target.remote.host, target.remote.repo) == ("taltech", "~/marlem-studio")
-    assert target.remote.python == "~/miniforge3/envs/marlem/bin/python"
+    assert target.remote.python == "~/marlem-studio/.venv/bin/python"  # the checkout's
     assert target.remote._thread is None  # getting a target connects to nothing
     assert target.mirror == REPO / "runs" / "@taltech"
     assert targets.get("taltech", root=tmp_path).mirror == tmp_path

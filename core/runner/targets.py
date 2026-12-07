@@ -565,11 +565,10 @@ class RemoteTarget(Target):
         if remote is None:
             from core.runner.remote import Remote
 
-            remote = Remote(
-                _setting(name, settings, "host"),
-                _setting(name, settings, "repo"),
-                _setting(name, settings, "python"),
-            )
+            repo = _setting(name, settings, "repo")
+            # Without a python of its own, the one uv sync built in the checkout
+            python = _setting(name, settings, "python") or f"{repo.rstrip('/')}/.venv/bin/python"
+            remote = Remote(_setting(name, settings, "host"), repo, python)
 
         self.remote = remote
 

@@ -3,7 +3,7 @@
 Working scripts for comparing experiments, kept so the numbers in the
 [experiment diary](../docs/experiments/diary.md) can be reproduced. Not part of
 `core/` and not documented on the site; whether it stays, and in what form, is
-undecided. Run from the repository root in the marlem environment, after syncing the
+undecided. Run from the repository root in the project's environment (`uv run`, or `.venv` active), after syncing the
 runs (`python -m core.runner sync <experiment> --target taltech`).
 
 | Script | What it gives |

@@ -7,7 +7,7 @@
 
 ## Start it
 
-From a checkout, in the `marlem` environment:
+From a checkout, with the environment active (or after `uv run`):
 
 ```
 python run_studio.py

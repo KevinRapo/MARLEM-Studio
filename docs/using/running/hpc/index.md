@@ -8,7 +8,7 @@ The TalTech cluster is used in two ways:
 | Training experiments | `python -m core.runner ... --target taltech` or the Studio's Runs page: one SLURM job array per experiment | [Starting and following runs](../runs.md) |
 
 Both run the cluster's own checkout of this branch, `~/marlem-studio`, at the commit pushed from this PC
-(`git shipc`), in the conda environment of [environment.yml](../../../../environment.yml).
+(`git shipc`), in the environment of [uv.lock](../../../../pyproject.toml) in its `.venv`.
 Your own values (account, SSH host, port) are in a git-ignored `.env`
 ([.env.example](../../../../.env.example)).
 

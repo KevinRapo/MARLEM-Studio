@@ -146,7 +146,7 @@ the price level, and that is what pays for shifting energy in time. With
 
 ## Rebuilding the files
 
-From the repository root, in the `marlem` environment:
+From the repository root, with the environment active (or after `uv run`):
 
 ```
 python config/data/build_de_2024.py

@@ -1,0 +1,60 @@
+# The project's Python environment, built by uv into .venv in the repository root:
+#
+#   uv sync           # create or update .venv to match uv.lock (seconds when up to date)
+#   uv run <command>  # run in it without activating, e.g. uv run python run_studio.py
+#
+# The versions are those of the environment the results were produced with: the direct
+# dependencies are pinned here, every other package in uv.lock. torch comes from
+# PyTorch's CUDA 12.6 index (the same wheel on this PC and the cluster); without a GPU it
+# runs on the CPU.
+
+[project]
+name = "marlem-studio"
+version = "0"
+description = "Local energy markets with multi-agent reinforcement learning on SimBench networks"
+requires-python = "==3.12.*"
+dependencies = [
+    "torch==2.6.0",
+    "ray[rllib]==2.51.1",
+    "gymnasium==1.1.1",
+    "pandapower==3.5.4",
+    "simbench==1.6.2",
+    "networkx==3.6.1",
+    "numpy==2.4.6",
+    "pandas==2.3.3",
+    "scipy==1.18.1",
+    "submitit==1.5.4",
+    "asyncssh==2.24.1",
+    "psutil==7.2.2",
+    "nicegui==3.16.0",
+    "plotly==7.0.0",
+    "pydantic==2.13.5",
+    "matplotlib==3.11.1",
+    "pillow==12.3.0",
+    "jupyterlab==4.6.3",
+    "ipykernel==7.3.0",
+    "pytest==9.1.1",
+]
+
+[dependency-groups]
+# The docs website (docs_site/). MkDocs 2.0 drops plugins and themes, so stay on 1.x.
+docs = [
+    "mkdocs>=1.6,<2",
+    "mkdocs-material>=9.7,<10",
+    "mkdocstrings[python]>=1.0,<2",
+    "mkdocs-git-revision-date-localized-plugin>=1.4,<2",
+]
+# Code style: new Python files follow Black (AGENTS.md).
+dev = ["black==26.5.1"]
+
+[tool.uv]
+package = false            # an application: nothing to build or install
+default-groups = ["docs", "dev"]  # uv sync installs the docs and style tools too
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true            # used for torch only, never for other packages
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu126" }
