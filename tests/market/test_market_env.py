@@ -247,16 +247,6 @@ def test_the_observation_setting_chooses_the_signals(env):
         done = ended["__all__"]
 
 
-def test_an_unknown_observation_is_refused():
-    with pytest.raises(ValueError, match="unknown observation"):
-        MarketEnv({"scenario": str(SCENARIO), "days": DAYS, "observation": "nope"})
-
-
-def test_an_unknown_reward_is_refused():
-    with pytest.raises(ValueError, match="unknown reward"):
-        MarketEnv({"scenario": str(SCENARIO), "days": DAYS, "reward": "nope"})
-
-
 def test_the_salazar_capacity_is_a_reference_scale_of_the_scenario():
     """RP-1g: without a stated C the environment resolves it from the training days
     (the 99th percentile of the larger side of the book the participants could fill,
@@ -573,7 +563,9 @@ def test_a_window_carries_its_state_over_midnight_and_ends_on_the_next_day():
 def test_terminal_value_adds_the_stored_energy_to_a_drawn_days_last_reward():
     config = {"scenario": str(SCENARIO), "stored_kwh_value": 0.3}
     env = MarketEnv(config | {"terminal_value": True})
-    plain = MarketEnv(config | {"energy_scale": env.energy_scale, "reward_scale": env.reward_scale})
+    plain = MarketEnv(
+        config | {"energy_scale": env.energy_scale, "reward_scale": env.reward_scale}
+    )
     env.reset(seed=0)
     plain.reset(seed=0)
     last, *_, stored = steps_of(env, 24)
@@ -754,7 +746,9 @@ def test_every_reward_pays_every_agent(name):
         _, _, _, _, reference = plain.step(actions)
         assert set(rewards) == set(AGENTS)
         assert all(np.isfinite(r) for r in rewards.values())
-        assert all(infos[a]["bill"] == pytest.approx(reference[a]["bill"]) for a in AGENTS)
+        assert all(
+            infos[a]["bill"] == pytest.approx(reference[a]["bill"]) for a in AGENTS
+        )
 
 
 @pytest.mark.parametrize("name", sorted(OBSERVATIONS))

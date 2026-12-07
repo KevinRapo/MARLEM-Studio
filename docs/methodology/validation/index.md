@@ -62,9 +62,11 @@ fix the hash seed only if the notebook sets `PYTHONHASHSEED`.
 
 | Folder | Covers | Time |
 |---|---|---|
-| [tests/market/](../../../tests/market/) | Market, grid methods, power flow, fees, battery, signals, the environment, and that the Studio shows what the core computes | minutes |
+| [tests/market/](../../../tests/market/) | Market, grid methods, power flow, fees, battery, signals, the environment, and that the Studio shows what the core computes; energy and money conserved in every step of every saved scenario | about a minute |
 | [tests/rl/](../../../tests/rl/) | The probes, the action heads, evaluation tables, training metrics | longer: trains small policies |
-| [tests/runner/](../../../tests/runner/) | Specs, targets, SLURM, results, indicators, the ceiling | seconds |
-| [tests/studio/](../../../tests/studio/) | Charts and pages, driven by a simulated user | seconds |
+| [tests/runner/](../../../tests/runner/) | Specs, run states, targets, SLURM and SSH without a cluster | seconds |
+| [tests/evaluation/](../../../tests/evaluation/) | Reading run folders, arms compared over seeds, validation scores | seconds |
+| [tests/studio/](../../../tests/studio/) | Every page opens without an error; the numbers the Results page computes | under a minute |
 
 Run one folder at a time from the repository root, for example `pytest tests/market`.
+Which tests are kept, and what gets a new one: [Around the code](../../architecture/around.md#what-gets-a-test).

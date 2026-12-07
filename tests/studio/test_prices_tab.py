@@ -5,11 +5,8 @@ from __future__ import annotations
 import csv
 from datetime import date
 from statistics import fmean
-from types import SimpleNamespace
 
 import pytest
-from nicegui import ui
-from nicegui.testing.user_simulation import user_simulation
 
 from core.config.scenario import PRICES_DIR, read_prices
 from studio.adapters.profile_service import ProfileService
@@ -19,11 +16,6 @@ PRICES = ProfileService()
 FILE = "de_2024"
 MARKET_DAY = "2016-06-15"
 PRICE_DAY = inspect.PRICE_START  # what the market trades on MARKET_DAY
-
-
-@pytest.fixture
-def anyio_backend() -> str:
-    return "asyncio"
 
 
 def test_without_a_start_a_file_with_dates_shows_its_mean_day():
@@ -88,41 +80,3 @@ def test_a_file_without_dates_has_its_one_day():
 def test_a_start_outside_the_files_dates_says_so(start):
     with pytest.raises(ValueError):
         PRICES.price_series(FILE, start)
-
-
-@pytest.mark.anyio
-async def test_the_controls_change_the_window(monkeypatch):
-    charts: list = []
-
-    class Chart(inspect.PriceChart):
-        def __init__(self, *args, **options):
-            super().__init__(*args, **options)
-            charts.append(self)
-
-    monkeypatch.setattr(inspect, "PriceChart", Chart)
-
-    def root() -> None:
-        inspect._prices_tab(SimpleNamespace(profiles=PRICES))
-
-    async with user_simulation(root) as user:
-        await user.open("/")
-        await user.should_see(
-            "Prices of every date from 2024-01-05 to 2025-01-04. A market day trades "
-            "at the date with its weekday: 2016-01-01 at 2024-01-05."
-        )
-        figure = charts[0].fig
-        assert figure.data[0].x[0] == "2024-06-19 00:00"
-        day = next(iter(user.find(kind=ui.input).elements))
-
-        day.set_value("2024-02-")  # being typed
-        await user.should_see(
-            "The start day is a date from 2024-01-05 to 2025-01-04, written YYYY-MM-DD."
-        )
-
-        day.set_value("2024-02-03")
-        assert charts[0].fig.data[0].x[0] == "2024-02-03 00:00"
-
-        next(iter(user.find(marker="price-file").elements)).set_value("synthetic_day")
-        await user.should_see("One day of prices, the same on every date.")
-        assert charts[0].fig.data[0].x[0] == "00:00"
-        assert not day.enabled

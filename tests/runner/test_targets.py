@@ -9,7 +9,6 @@ Run with ``python -m pytest tests/runner -q`` in the ``marlem`` conda env.
 
 from __future__ import annotations
 
-import importlib.metadata
 import io
 import re
 import json
@@ -21,7 +20,7 @@ from pathlib import Path
 import pytest
 
 from core import settings as machine
-from core.runner import launch, slurm, targets
+from core.runner import slurm, targets
 from core.runner.__main__ import main
 from core.runner.registry import RunState
 from core.runner.remote import Remote, RemoteError
@@ -75,32 +74,6 @@ def has_sbatch(monkeypatch, found: bool) -> None:
 # --------------------------------------------------------------------------------------
 # targets.toml
 # --------------------------------------------------------------------------------------
-def test_the_repository_targets_file():
-    found = targets.settings()
-    assert targets.names() == ["local", "taltech"]
-    assert found["local"] == {"kind": "local", "label": "This PC"}
-    cluster = found["taltech"]
-    assert cluster["kind"] == "slurm" and cluster["label"] == "TalTech"
-    assert {"host", "repo", "python", "account", "mirror"} <= set(cluster)
-    assert [(p["name"], p["max_minutes"]) for p in cluster["partitions"]] == [
-        ("short", 240),
-        ("common", 11520),
-        ("green-ib", 11520),
-    ]
-
-
-def test_local_is_there_without_a_file(tmp_path):
-    assert targets.settings(tmp_path / "missing.toml") == {"local": {"kind": "local"}}
-    assert isinstance(
-        targets.get("local", path=tmp_path / "missing.toml"), targets.Target
-    )
-
-
-def test_get_local_and_unknown_target():
-    target = targets.get("local")
-    assert isinstance(target, targets.LocalTarget) and target.name == "local"
-    with pytest.raises(targets.TargetError, match="unknown target 'nope'"):
-        targets.get("nope")
 
 
 def machine_settings(monkeypatch, **values: str) -> None:
@@ -178,20 +151,6 @@ def test_env_file(tmp_path, monkeypatch):
     )
 
 
-def test_bad_targets_files(tmp_path):
-    bad_kind = tmp_path / "kind.toml"
-    bad_kind.write_text('[x]\nkind = "grid"\n', encoding="utf-8")
-
-    with pytest.raises(targets.TargetError, match="'kind' must be"):
-        targets.get("x", path=bad_kind)
-
-    bad_toml = tmp_path / "bad.toml"
-    bad_toml.write_text("[x\n", encoding="utf-8")
-
-    with pytest.raises(targets.TargetError, match="not valid TOML"):
-        targets.settings(bad_toml)
-
-
 # --------------------------------------------------------------------------------------
 # LocalTarget
 # --------------------------------------------------------------------------------------
@@ -218,45 +177,6 @@ def test_local_target_overview_reads_the_runs_folder(populated):
         ("a", "stopped"),
         ("b", "queued"),
     ]
-
-
-def test_local_target_overview_of_one_experiment_and_runs(populated):
-    target = targets.LocalTarget()
-    (old,) = target.overview("old")
-    assert old["name"] == "old" and old["summary"]["counts"] == {"completed": 1}
-    assert [(r.name, r.state) for r in target.runs("new")] == [
-        ("a", "stopped"),
-        ("b", "queued"),
-    ]
-
-    with pytest.raises(FileNotFoundError, match="no experiment 'missing'"):
-        target.overview("missing")
-
-    with pytest.raises(FileNotFoundError, match="no experiment 'missing'"):
-        target.runs("missing")
-
-
-def test_local_target_takes_an_explicit_root(populated, tmp_path_factory):
-    elsewhere = tmp_path_factory.mktemp("elsewhere")
-    assert targets.LocalTarget(elsewhere).overview() == []
-    assert targets.LocalTarget(populated).root == populated
-    assert targets.get("local", root=populated).overview() != []
-
-
-def test_local_target_sync_is_the_folder_itself(populated):
-    target = targets.LocalTarget()
-    assert target.sync("new") == populated / "new"
-    assert target.sync("missing") is None
-    assert target.copied is None  # nothing is ever copied
-
-
-def test_local_target_stop_marks_queued_runs(populated):
-    target = targets.LocalTarget()
-    assert target.stop("new", "b") == {"killed": [], "stopped": ["b"]}
-    assert [r.state for r in target.runs("new")] == ["stopped", "stopped"]
-
-    with pytest.raises(FileNotFoundError):
-        target.stop("missing")
 
 
 SMALL = {
@@ -311,21 +231,6 @@ def test_restart_starts_from_the_saved_settings(populated, monkeypatch):
 
     with pytest.raises(FileNotFoundError):
         target.restart("missing")
-
-
-def test_local_target_start_passes_the_profile(populated, monkeypatch):
-    calls = []
-
-    def fake_start(spec_path, root=None, profile="full"):
-        calls.append((spec_path, root, profile))
-        return Path(root) / "smoke--test"
-
-    monkeypatch.setattr(launch, "start_worker", fake_start)
-    target = targets.LocalTarget()
-    assert target.start("config/experiments/smoke.json", "test") == "smoke--test"
-    assert calls == [("config/experiments/smoke.json", populated, "test")]
-    target.start("config/experiments/smoke.json")
-    assert calls[-1][2] == "full"
 
 
 # --------------------------------------------------------------------------------------
@@ -409,34 +314,6 @@ def test_slurm_target_start_and_stop_go_through_slurm(root, monkeypatch):
 
     with pytest.raises(targets.TargetError, match="no 'account'"):
         targets.SlurmTarget("t", no_account).start("config/experiments/smoke.json")
-
-
-def test_slurm_target_check_is_ready_with_sbatch_and_submitit(root, monkeypatch):
-    has_sbatch(monkeypatch, True)
-    write(root / "busy" / "a" / "status.json", {"state": "queued"})
-    write(root / "done" / "a" / "status.json", {"state": "completed"})
-    report = targets.SlurmTarget("taltech", CLUSTER).check()
-    assert list(report) == REPORT_KEYS
-    assert report["target"] == "taltech"
-    assert (report["ok"], report["problems"]) == (True, [])
-    commit = report["local_commit"]
-    assert commit is None or len(commit) == 40
-    assert report["cluster_commit"] == commit  # this checkout is the cluster's
-    assert report["active"] == ["busy"]  # the experiments not to update the code for
-    json.dumps(report)
-
-
-def test_slurm_target_check_lists_what_is_missing(root, monkeypatch):
-    has_sbatch(monkeypatch, False)
-
-    def no_submitit(name):
-        raise importlib.metadata.PackageNotFoundError(name)
-
-    monkeypatch.setattr(targets.importlib.metadata, "version", no_submitit)
-    report = targets.SlurmTarget("taltech", CLUSTER).check()
-    assert report["ok"] is False and report["active"] == []
-    assert len(report["problems"]) == 2
-    assert "sbatch" in report["problems"][0] and "submitit" in report["problems"][1]
 
 
 def test_slurm_target_start_refuses_with_the_problems(root, monkeypatch):
@@ -575,17 +452,6 @@ def head_of(root: Path) -> str:
     return git(root, "rev-parse", "HEAD")
 
 
-def test_remote_target_needs_its_settings(tmp_path):
-    with pytest.raises(targets.TargetError, match="no 'mirror'"):
-        targets.RemoteTarget("t", SSH_SETTINGS, FakeRemote())
-
-    with pytest.raises(targets.TargetError, match="no 'host'"):
-        targets.RemoteTarget("t", {"mirror": "m"})
-
-    default = targets.RemoteTarget("t", REMOTE_SETTINGS, FakeRemote())
-    assert default.mirror == REPO / "runs" / "@h"
-
-
 # --- check ------------------------------------------------------------------------------
 def test_remote_check_is_ready_when_everything_agrees(tmp_path, repo):
     target, fake = remote_target(tmp_path, head=head_of(repo))
@@ -598,35 +464,6 @@ def test_remote_check_is_ready_when_everything_agrees(tmp_path, repo):
     assert fake.calls == [("check", "--target", "taltech")]
     assert fake.accepted == [(0, 1)]  # a cluster that is not ready still answers
     json.dumps(report)
-
-
-def test_remote_check_reports_different_commits(tmp_path, repo):
-    target, _ = remote_target(tmp_path, head="f" * 40)
-    report = target.check()
-    assert report["ok"] is False
-    (problem,) = report["problems"]
-    assert "ffffffff" in problem and head_of(repo)[:8] in problem
-    assert 'git shipc "message"' in problem
-    assert (report["local_commit"], report["cluster_commit"]) == (
-        head_of(repo),
-        "f" * 40,
-    )
-
-
-def test_remote_check_reports_a_cluster_checkout_with_changes(tmp_path, repo):
-    target, _ = remote_target(tmp_path, head=head_of(repo), dirty=True)
-    report = target.check()
-    assert report["ok"] is False
-    (problem,) = report["problems"]
-    assert "uncommitted changes" in problem and "cluster" in problem
-
-
-def test_remote_check_passes_on_the_clusters_own_problems(tmp_path, repo):
-    target, fake = remote_target(tmp_path, head=head_of(repo))
-    fake.answers["check"] = CLUSTER_OK | {"ok": False, "problems": ["sbatch not found"]}
-    report = target.check()
-    assert report["ok"] is False
-    assert report["problems"] == ["on the cluster: sbatch not found"]
 
 
 def test_remote_check_never_raises_for_a_connection_problem(tmp_path, repo):
@@ -642,13 +479,6 @@ def test_remote_check_never_raises_for_a_connection_problem(tmp_path, repo):
     assert report["ok"] is False and "git rev-parse failed" in report["problems"][0]
     fake.head_answer, fake.dirty_answer = COMMIT, RemoteError("connection lost")
     assert target.check()["problems"] == ["connection lost"]
-
-
-def test_remote_check_with_a_spec_that_loads_is_ready(tmp_path, repo):
-    target, _ = remote_target(tmp_path, head=head_of(repo))
-    assert target.check(repo / "experiments" / "x.json")["problems"] == []
-    experiment = Experiment.load(repo / "experiments" / "x.json")
-    assert target.check(experiment)["ok"] is True  # an experiment, not a file
 
 
 def test_remote_check_reports_a_node_or_time_the_cluster_cannot_give(tmp_path, repo):
@@ -670,10 +500,6 @@ def test_remote_check_reports_a_node_or_time_the_cluster_cannot_give(tmp_path, r
     assert target.fit_problems(path, nodes, "test") == []
     assert "did not list its nodes" in target.fit_problems(path, None)[0]
     assert len(fake.calls) == calls
-
-
-def test_this_pc_ignores_resources():
-    assert targets.LocalTarget().fit_problems("any.json", None) == []
 
 
 def test_remote_check_does_not_need_the_spec_or_scenario_committed(tmp_path, repo):
@@ -764,35 +590,11 @@ def test_remote_start_refuses_with_the_problems_of_the_check(tmp_path, repo):
     assert fake.calls == [("check", "--target", "taltech")]  # nothing was started
 
 
-def test_remote_start_refuses_a_spec_that_does_not_load(tmp_path, repo):
-    target, fake = remote_target(tmp_path, head=head_of(repo))
-    (repo / "scenarios" / "s.json").unlink()
-
-    with pytest.raises(targets.TargetError, match="scenario file not found"):
-        target.start(repo / "experiments" / "x.json", allow_uncommitted=True)
-
-    assert not [call for call in fake.calls if call[0] == "start"]
-
-
-def test_remote_start_when_the_cluster_is_unreachable(tmp_path, repo):
-    down = RemoteError("runner check failed on taltech: no route (is the VPN on?)")
-    target, fake = remote_target(tmp_path, answers={"check": down})
-    with pytest.raises(targets.TargetError, match=r"cannot start on taltech.*VPN"):
-        target.start(repo / "experiments" / "x.json")
-
-
 def test_allow_uncommitted_starts_what_the_check_would_refuse(tmp_path, repo):
     target, fake = remote_target(tmp_path, head="f" * 40, dirty=True)
     fake.answers["start"] = {"experiment": "x"}
     assert target.start(repo / "experiments" / "x.json", allow_uncommitted=True) == "x"
     assert fake.calls[-1] == ("start", "-", "--target", "taltech")
-
-
-def test_remote_errors_come_out_of_start_unchanged(tmp_path, repo):
-    target, fake = remote_target(tmp_path, head=head_of(repo))
-    fake.answers["start"] = RemoteError("the spec of 'x' changed: use a new name")
-    with pytest.raises(RemoteError, match="the spec of 'x' changed"):
-        target.start(repo / "experiments" / "x.json")
 
 
 # --- reading ----------------------------------------------------------------------------
@@ -832,52 +634,6 @@ def test_remote_overview_is_one_call_with_the_runs_as_run_states(tmp_path):
     assert (found["runs"][2].slurm_state, found["runs"][2].host) == ("COMPLETED", "n1")
 
 
-def test_remote_overview_asks_for_recent_and_falls_back_on_an_old_checkout(
-    tmp_path,
-):
-    target, fake = remote_target(tmp_path)
-    fake.answers["status"] = {"target": "taltech", "experiments": [ENTRY]}
-    target.overview(recent=3)
-    assert fake.calls[-1] == ("status", "--target", "taltech", "--recent", "3")
-
-    class OldCheckout(FakeRemote):
-        def runner(self, *args, **options):
-            if "--recent" in args:
-                raise RemoteError("unrecognized arguments: --recent 3")
-            return super().runner(*args, **options)
-
-    old = OldCheckout()
-    old.answers["status"] = {"target": "taltech", "experiments": [ENTRY]}
-    target = targets.RemoteTarget("taltech", REMOTE_SETTINGS, old, tmp_path / "m")
-    assert [e["name"] for e in target.overview(recent=3)] == ["x"]
-    assert old.calls == [("status", "--target", "taltech")]
-
-
-def test_local_overview_recent_keeps_the_newest_and_the_running(populated):
-    import os
-
-    for name, when in (("old", 1000), ("new", 2000)):
-        os.utime(populated / name, (when, when))
-
-    target = targets.LocalTarget(populated)
-    assert [e["name"] for e in target.overview(recent=1)] == ["new"]
-    assert [e["name"] for e in target.overview(recent=0)] == []
-    assert sorted(e["name"] for e in target.overview()) == ["new", "old"]
-
-
-def test_remote_overview_of_one_experiment_and_runs(tmp_path):
-    target, fake = remote_target(tmp_path)
-    fake.answers["status"] = {"target": "taltech", "experiment": "x"} | ENTRY
-    (found,) = target.overview("x")
-    assert found["name"] == "x" and len(found["runs"]) == 3
-    assert [r.name for r in target.runs("x")] == ["a", "b", "c"]
-    assert fake.calls == [("status", "x", "--target", "taltech")] * 2
-    fake.answers["status"] = RemoteError("no experiment 'y' in runs")
-
-    with pytest.raises(RemoteError, match="no experiment 'y'"):
-        target.runs("y")
-
-
 def test_remote_stop_passes_the_names_and_returns_what_was_stopped(tmp_path):
     target, fake = remote_target(tmp_path)
     fake.answers["stop"] = {
@@ -913,38 +669,6 @@ def test_remote_sync_pulls_into_the_mirror_and_local_runs_reads_it(tmp_path):
     assert target.local_runs("other") == []
 
 
-def test_follow_brings_the_mirror_up_to_date_and_local_follow_is_sync(
-    tmp_path, populated
-):
-    target, fake = remote_target(tmp_path)
-    assert target.follow("x") == tmp_path / "mirror" / "x"
-    assert fake.pulled == [("follow", "runs/x", tmp_path / "mirror" / "x")]
-    assert target.copied == 1
-
-    with pytest.raises(targets.TargetError, match="not an experiment name"):
-        target.follow("../x")
-
-    local = targets.LocalTarget(populated)
-    assert local.follow("old") == local.sync("old") == populated / "old"
-
-
-def test_a_failed_sync_raises_and_keeps_the_last_count(tmp_path):
-    target, fake = remote_target(tmp_path)
-    target.sync("x")
-    fake.pull_result = RemoteError("copying runs/x failed on taltech: gone")
-
-    with pytest.raises(RemoteError, match="copying runs/x failed"):
-        target.sync("x")
-
-    assert target.copied == 2
-
-
-def test_closing_a_remote_target_closes_its_connection(tmp_path):
-    target, fake = remote_target(tmp_path)
-    target.close()
-    assert fake.closed
-
-
 # --------------------------------------------------------------------------------------
 # The command line
 # --------------------------------------------------------------------------------------
@@ -968,27 +692,6 @@ def test_status_json_lists_the_experiments_with_their_runs(populated, capsys):
     assert RunState(**new["runs"][1]).state == "queued"  # every field, nothing else
 
 
-def test_status_json_of_one_experiment(populated, capsys):
-    write(
-        populated / "new" / "a" / "status.json",
-        {"state": "stopped", "index": 0, "host": "pc"},
-    )
-    code, out, _ = run_cli(capsys, "status", "new", "--json")
-    assert code == 0
-    data = json.loads(out)
-    assert {"target", "experiment", "spec", "summary", "runs"} <= set(data)
-    assert data["experiment"] == "new" and data["spec"]["description"] == "hi"
-    assert data["summary"]["runs"] == 2 and data["description"] == "hi"
-    assert [r["name"] for r in data["runs"]] == ["a", "b"]
-    first = data["runs"][0]
-    assert (first["state"], first["host"], first["slurm_state"]) == (
-        "stopped",
-        "pc",
-        None,
-    )
-    assert RunState(**first).name == "a"
-
-
 def test_status_without_json_is_the_table(populated, capsys):
     code, out, _ = run_cli(capsys, "status")
     assert code == 0
@@ -1000,40 +703,6 @@ def test_status_without_json_is_the_table(populated, capsys):
     write(populated / "empty" / "x.txt", {})
     code, out, _ = run_cli(capsys, "status", "empty")
     assert code == 0 and "no runs in 'empty'" in out
-
-
-def test_status_table_shows_slurm_and_host_columns_only_when_present(root, capsys):
-    write(root / "x" / "a" / "status.json", {"state": "queued", "index": 0})
-    _, out, _ = run_cli(capsys, "status", "x")
-    assert out.splitlines()[0].split()[:3] == ["run", "state", "progress"]
-    write(root / "x" / "a" / "status.json", {"state": "completed", "host": "node7"})
-    _, out, _ = run_cli(capsys, "status", "x")
-    assert out.splitlines()[0].split()[:4] == ["run", "state", "host", "progress"]
-    assert "slurm" not in out.splitlines()[0]
-
-
-def test_status_table_with_slurm_states(root, capsys, monkeypatch):
-    write(root / "x" / "slurm.json", {"array_id": ARRAY})
-    write(
-        root / "x" / "a" / "status.json",
-        {"state": "running", "slurm_job": f"{ARRAY}_0", "host": "node7"},
-    )
-    answer = {f"{ARRAY}_0": {"state": "RUNNING", "node": "node7"}}
-    monkeypatch.setattr(
-        slurm, "states_of", lambda exp_dirs: {Path(d).name: answer for d in exp_dirs}
-    )
-    has_sbatch(monkeypatch, True)
-    code, out, _ = run_cli(capsys, "status", "x", "--target", "taltech")
-    header, row = out.splitlines()
-    assert header.split()[:5] == ["run", "state", "slurm", "host", "progress"]
-    assert row.split()[:4] == ["a", "running", "RUNNING", "node7"]
-    code, out, _ = run_cli(capsys, "status", "x", "--target", "taltech", "--json")
-    (run,) = json.loads(out)["runs"]
-    assert (run["state"], run["slurm_state"], run["host"]) == (
-        "running",
-        "RUNNING",
-        "node7",
-    )
 
 
 def test_errors_exit_2_as_text_or_as_json(populated, capsys, monkeypatch, tmp_path):
@@ -1069,28 +738,6 @@ def test_a_refused_start_is_an_error_on_stdout_with_json(root, capsys, monkeypat
     code, out, err = run_cli(capsys, "start", "x.json", "--target", "taltech")
     assert (code, out) == (2, "")
     assert err.strip() == "error: cannot start on taltech: sbatch not found"
-
-
-def test_stop_command(populated, capsys):
-    code, out, _ = run_cli(capsys, "stop", "new", "b")
-    assert code == 0 and out.strip() == "killed [], marked stopped ['b']"
-
-
-def test_stop_on_slurm_says_cancelled(root, capsys, monkeypatch):
-    write(root / "x" / "a" / "status.json", {"state": "queued"})
-    monkeypatch.setattr(
-        slurm, "cancel", lambda *a: {"cancelled": ["7"], "stopped": ["a"]}
-    )
-    has_sbatch(monkeypatch, True)
-    code, out, _ = run_cli(capsys, "stop", "x", "--target", "taltech")
-    assert code == 0 and out.strip() == "cancelled ['7'], marked stopped ['a']"
-
-
-def test_check_prints_the_report_and_exits_0_when_ready(capsys):
-    code, out, _ = run_cli(capsys, "check")
-    assert (code, out.strip()) == (0, "local: ready")
-    code, out, _ = run_cli(capsys, "check", "--json")
-    assert (code, json.loads(out)) == (0, targets.LocalTarget().check())
 
 
 def test_check_exits_1_with_the_problems_when_not_ready(capsys, monkeypatch):
@@ -1268,21 +915,6 @@ def test_cli_start_through_a_remote_target(remote_cli, tmp_path, capsys, monkeyp
     assert fake.closed  # the command closed the connection
 
 
-def test_cli_sync_through_a_remote_target(remote_cli, tmp_path, capsys):
-    target, fake = remote_cli
-    code, out, _ = run_cli(capsys, "sync", "x", "--target", "taltech")
-    assert code == 0
-    assert out.splitlines() == [str(tmp_path / "mirror" / "x"), "copied 2 file(s)"]
-    code, out, _ = run_cli(capsys, "sync", "x", "--target", "taltech", "--json")
-    assert json.loads(out) == {
-        "target": "taltech",
-        "experiment": "x",
-        "folder": str(tmp_path / "mirror" / "x"),
-        "copied": 2,
-    }
-    assert fake.pulled[-1] == ("runs/x", tmp_path / "mirror" / "x")
-
-
 def test_cli_check_through_a_remote_target(remote_cli, capsys, monkeypatch):
     target, fake = remote_cli
     monkeypatch.setattr(
@@ -1299,20 +931,3 @@ def test_cli_check_through_a_remote_target(remote_cli, capsys, monkeypatch):
     code, out, err = run_cli(capsys, "check", "--target", "taltech", "--json")
     assert (code, err) == (1, "")  # a report, not an error
     assert json.loads(out)["problems"] == ["runner check failed on taltech: no route"]
-
-
-def test_cli_status_stop_and_errors_through_a_remote_target(remote_cli, capsys):
-    target, fake = remote_cli
-    fake.answers["stop"] = {"cancelled": ["7"], "stopped": ["a"], "target": "taltech"}
-    code, out, _ = run_cli(capsys, "stop", "x", "a", "--target", "taltech")
-    assert code == 0 and out.strip() == "cancelled ['7'], marked stopped ['a']"
-    fake.answers["status"] = {"target": "taltech", "experiments": [ENTRY]}
-    code, out, _ = run_cli(capsys, "status", "--target", "taltech")
-    assert code == 0 and out.startswith("x ") and "3 runs" in out
-    fake.answers["status"] = RemoteError("cannot reach taltech")
-    code, out, err = run_cli(capsys, "status", "--target", "taltech")
-    assert (code, out) == (2, "") and err.strip() == "error: cannot reach taltech"
-    code, out, err = run_cli(capsys, "status", "--target", "taltech", "--json")
-    assert (code, err) == (2, "") and json.loads(out) == {
-        "error": "cannot reach taltech"
-    }

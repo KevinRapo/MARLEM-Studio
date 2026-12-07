@@ -59,10 +59,13 @@ def test_batteries_scale_in_the_market_and_in_the_ceiling(plain):
         assert c.max_power_kw == pytest.approx(2.0 * b.max_power_kw)
         assert c.initial_soc == b.initial_soc
 
-    saved = {"grid": {"storage_scale": 2.0}, "participants": [
-        {"id": "A", "battery": {"capacity_kwh": 10.0, "max_power_kw": 5.0}},
-        {"id": "B", "battery": None},
-    ]}
+    saved = {
+        "grid": {"storage_scale": 2.0},
+        "participants": [
+            {"id": "A", "battery": {"capacity_kwh": 10.0, "max_power_kw": 5.0}},
+            {"id": "B", "battery": None},
+        ],
+    }
     assert _batteries(saved) == {"A": {"capacity_kwh": 20.0, "max_power_kw": 10.0}}
 
 
@@ -85,23 +88,3 @@ def test_a_negative_factor_is_a_scenario_problem():
     scenario = deepcopy(store.load(SCENARIO))
     scenario.grid.generation_scale = -1.0
     assert any("Generation scale" in p for p in scenario.problems())
-
-
-def test_the_studio_shows_the_scaled_day():
-    """The Scenario and Summary pages' day view reads the same scaled power as the
-    market: a participant's generation in the view is its market generation."""
-    from studio.adapters.profile_service import ProfileService
-
-    scenario = store.load(SCENARIO)
-    scenario.grid.generation_scale, scenario.grid.load_scale = 2.0, 1.5
-    day = ProfileService().day_profiles(scenario)
-    m = LocalEnergyMarket(scenario)
-    m.reset()
-    hours = scenario.grid.step_hours
-
-    for pid, (generation, demand) in m.profiles(scenario.grid.day).items():
-        mine = [e for e in day.elements if e.owner == pid]
-        g = np.sum([e.kw for e in mine if e.element_type == "sgen"] or [[0.0]], axis=0)
-        d = np.sum([e.kw for e in mine if e.element_type == "load"] or [[0.0]], axis=0)
-        np.testing.assert_allclose(np.broadcast_to(g * hours, len(generation)), generation)
-        np.testing.assert_allclose(np.broadcast_to(d * hours, len(demand)), demand)

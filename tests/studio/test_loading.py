@@ -16,30 +16,6 @@ def anyio_backend():
 
 
 @pytest.mark.anyio
-async def test_card_containers_keep_content_in_the_right_parent():
-    placed = {}
-
-    def root():
-        with cards.stat_grid() as grid:
-            with cards.section("Title", "Caption", "info") as card:
-                body = ui.label("Body")
-
-            sibling = ui.label("Sibling")
-
-        outside = ui.label("Outside")
-        placed.update(grid=grid, card=card, body=body, sibling=sibling, outside=outside)
-
-    async with user_simulation(root) as user:
-        await user.open("/")
-        assert placed["body"].parent_slot.parent is placed["card"]
-        assert placed["card"].parent_slot.parent is placed["grid"]
-        assert placed["sibling"].parent_slot.parent is placed["grid"]
-        assert placed["outside"].parent_slot.parent is not placed["grid"]
-        await user.should_see("Title")
-        await user.should_see("Caption")
-
-
-@pytest.mark.anyio
 @pytest.mark.parametrize("obsolete", [False, True])
 @pytest.mark.parametrize("fails", [False, True])
 @pytest.mark.parametrize("view", ["helper", "results"])

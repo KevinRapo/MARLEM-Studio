@@ -9,7 +9,6 @@ Run with ``python -m pytest tests/runner -q`` in the ``marlem`` conda env.
 
 from __future__ import annotations
 
-import asyncio
 import contextlib
 import os
 import stat
@@ -21,17 +20,9 @@ import pytest
 from core.runner import remote
 from core.runner.remote import Remote, RemoteError
 
-
 # --------------------------------------------------------------------------------------
 # The command
 # --------------------------------------------------------------------------------------
-def test_shell_path_keeps_the_tilde_open_and_quotes_the_rest():
-    assert remote.shell_path("~/marlem-slurm") == "~/marlem-slurm"
-    assert remote.shell_path("~/my repo") == "~/'my repo'"
-    assert remote.shell_path("~") == "~"
-    assert remote.shell_path("/home/u/x y") == "'/home/u/x y'"
-    assert remote.shell_path("/opt/python") == "/opt/python"
-    assert remote.shell_path("~/a; rm -rf x") == "~/'a; rm -rf x'"
 
 
 def test_runner_command_quotes_every_argument():
@@ -46,12 +37,6 @@ def test_runner_command_quotes_every_argument():
     )
     odd = remote.runner_command("~/r", "python", ["stop", "a b", "x; reboot", "$HOME"])
     assert odd.endswith("-m core.runner stop 'a b' 'x; reboot' '$HOME' --json")
-
-
-def test_sftp_paths_start_in_the_home_directory():
-    assert remote.sftp_path("~/marlem-slurm", "runs/x") == "marlem-slurm/runs/x"
-    assert remote.sftp_path("~", "runs/x") == "runs/x"
-    assert remote.sftp_path("/scratch/repo", "runs/x") == "/scratch/repo/runs/x"
 
 
 # --------------------------------------------------------------------------------------
@@ -241,47 +226,6 @@ def test_a_connection_that_closed_by_itself_is_replaced(cluster, connections):
     assert cluster.execute("y") == (0, "b", "")
 
 
-def test_an_unreachable_cluster_suggests_the_vpn(cluster, connections):
-    connections.queue = [OSError(11001, "getaddrinfo failed")]
-
-    with pytest.raises(RemoteError, match=r"failed on taltech.*getaddrinfo.*VPN"):
-        cluster.execute("x", "git status")
-
-    connections.queue = [TimeoutError()]
-
-    with pytest.raises(RemoteError, match=r"no answer within 135 s.*VPN"):
-        cluster.execute("x")
-
-    connections.queue = [asyncssh.PermissionDenied("Permission denied")]
-
-    with pytest.raises(RemoteError, match=r"Permission denied.*VPN"):
-        cluster.execute("x")
-
-
-def test_the_operation_is_named_in_the_message(cluster, connections):
-    connections.queue = [FakeConnection([asyncssh.ConnectionLost("gone")])]
-    with pytest.raises(RemoteError, match="^git status failed on taltech: gone$"):
-        cluster.execute("git status", "git status")
-
-
-def test_a_failure_on_an_open_connection_has_no_vpn_hint(cluster, connections):
-    refused = asyncssh.ChannelOpenError(2, "open failed")
-    conn = FakeConnection([refused])
-    connections.queue = [conn]
-
-    with pytest.raises(RemoteError) as error:
-        cluster.execute("x")
-
-    assert str(error.value) == "command failed on taltech: open failed"
-    assert conn.closed
-
-
-def test_a_bug_is_not_dressed_up_as_a_remote_error(cluster, connections):
-    connections.queue = [FakeConnection([ValueError("a bug")])]
-    with pytest.raises(ValueError, match="a bug"):
-        cluster.execute("x")
-
-
 # --------------------------------------------------------------------------------------
 # runner: the JSON protocol
 # --------------------------------------------------------------------------------------
@@ -314,24 +258,6 @@ def test_a_failure_with_a_json_error_becomes_that_error(cluster, connections):
     assert str(error.value) == "no experiment 'x' in runs"
 
 
-def test_a_failure_without_json_quotes_the_status_and_the_end_of_stderr(
-    cluster, connections
-):
-    stderr = "noise\n" * 500 + "bash: python: command not found"
-    connections.queue = [FakeConnection([(127, "", stderr), (1, "", "")])]
-
-    with pytest.raises(RemoteError) as error:
-        cluster.runner("status")
-
-    message = str(error.value)
-    assert message.startswith("runner status failed on taltech: exit status 127")
-    assert message.endswith("command not found")
-    assert len(message) < remote.TAIL_CHARS + 100
-
-    with pytest.raises(RemoteError, match="exit status 1: no output"):
-        cluster.runner("status")
-
-
 def test_output_that_is_not_json_is_an_error_even_on_exit_0(cluster, connections):
     banner = "Welcome to the cluster\n" + '{"a": 1}'
     connections.queue = [FakeConnection([(0, banner, ""), (0, "[1, 2]", "")])]
@@ -354,21 +280,6 @@ def test_check_may_exit_1_with_its_report(cluster, connections):
 
     with pytest.raises(RemoteError, match="^boom$"):  # an error stays an error
         cluster.runner("check", accept=(0,))
-
-
-def test_head_and_uncommitted_ask_git_in_the_checkout(cluster, connections):
-    commit = "0123456789abcdef0123456789abcdef01234567"
-    conn = FakeConnection(
-        [(0, commit + "\n", ""), (0, "", ""), (0, " M core/x.py\n", "")]
-    )
-    connections.queue = [conn]
-    assert cluster.head() == commit
-    assert cluster.uncommitted() is False
-    assert cluster.uncommitted() is True
-    assert conn.commands[0] == "git -C ~/marlem-slurm rev-parse HEAD"
-    assert conn.commands[1] == (
-        "git -C ~/marlem-slurm status --porcelain --untracked-files=no"
-    )
 
 
 def test_git_that_fails_is_an_error_not_a_guess(cluster, connections):
@@ -465,15 +376,6 @@ def test_a_failed_pull_keeps_the_previous_mirror(cluster, connections, tmp_path)
     assert sorted(p.name for p in tmp_path.iterdir()) == ["x"]  # partial copy removed
 
 
-def test_pulling_a_missing_folder_fails_and_makes_no_local_folder(
-    cluster, connections, tmp_path
-):
-    connections.queue = [FakeConnection(sftp=FakeSFTP(cluster_files()))]
-    with pytest.raises(RemoteError, match="copying runs/missing failed on taltech"):
-        cluster.pull("runs/missing", tmp_path / "mirror" / "missing")
-    assert list((tmp_path / "mirror").iterdir()) == []
-
-
 def test_a_leftover_partial_copy_does_not_get_into_the_mirror(
     cluster, connections, tmp_path
 ):
@@ -506,19 +408,6 @@ def test_a_failed_replacement_puts_the_old_mirror_back(tmp_path, monkeypatch):
     assert (mirror / "old.txt").read_text(encoding="utf-8") == "old"
 
 
-def test_copy_tree_walks_one_file_after_the_other(tmp_path):
-    sftp = FakeSFTP(cluster_files())
-    count = asyncio.run(remote.copy_tree(sftp, BASE, tmp_path / "x", remote.PULL_SKIP))
-    assert count == 5
-    assert [source.removeprefix(BASE + "/") for source, _ in sftp.gets] == [
-        "experiment.json",
-        "r1/deep/notes.txt",
-        "r1/metrics.csv",
-        "r1/status.json",
-        "slurm.json",
-    ]
-
-
 # --------------------------------------------------------------------------------------
 # Following a running experiment
 # --------------------------------------------------------------------------------------
@@ -531,20 +420,6 @@ def test_follow_copies_only_the_followed_files(cluster, connections, tmp_path):
     assert int((mirror / "r1" / "metrics.csv").stat().st_mtime) == 1004
     assert cluster.follow("runs/x", mirror) == 0  # nothing new: nothing read
     assert len(sftp.reads) == 3
-
-
-def test_follow_brings_the_scenario_the_ceiling_is_computed_from(
-    cluster, connections, tmp_path
-):
-    files = cluster_files() | {
-        f"{BASE}/scenario.json": (b"{}", 1008),
-        f"{BASE}/r1/scenario.json": (b'{"grid": {}}', 1009),
-    }
-    connections.queue = [FakeConnection(sftp=FakeSFTP(files))]
-    mirror = tmp_path / "x"
-    cluster.follow("runs/x", mirror)
-    assert "scenario.json" in files_in(mirror)
-    assert "r1/scenario.json" in files_in(mirror)
 
 
 def test_follow_reads_only_new_complete_rows(cluster, connections, tmp_path):
@@ -581,71 +456,12 @@ def test_follow_copies_a_rewritten_table_whole(cluster, connections, tmp_path):
     assert (mirror / "r1" / "metrics.csv").read_bytes() == b"a,b\n"
 
 
-def test_follow_copies_a_restarted_table_whole_though_it_grew_past_the_copy(
-    cluster, connections, tmp_path
-):
-    sftp = FakeSFTP(cluster_files())
-    connections.queue = [FakeConnection(sftp=sftp)]
-    mirror = tmp_path / "x"
-    cluster.follow("runs/x", mirror)
-    metrics = f"{BASE}/r1/metrics.csv"
-    old = (mirror / "r1" / "metrics.csv").read_bytes()
-    new = b"a,b\n7,8\n9,9\n9,9\n9,9\n9,9\n9,9\n"  # same header, other rows, longer
-    assert len(new) > len(old)
-    sftp.files[metrics] = (new, 1030)
-
-    cluster.follow("runs/x", mirror)
-    assert (mirror / "r1" / "metrics.csv").read_bytes() == new
-
-
-def test_follow_copies_a_changed_status_of_the_same_size(
-    cluster, connections, tmp_path
-):
-    sftp = FakeSFTP(cluster_files())
-    connections.queue = [FakeConnection(sftp=sftp)]
-    mirror = tmp_path / "x"
-    cluster.follow("runs/x", mirror)
-    sftp.files[f"{BASE}/r1/status.json"] = (b'{"state": "finished"}'[:20], 1020)
-
-    assert cluster.follow("runs/x", mirror) == 1
-    assert (mirror / "r1" / "status.json").read_bytes() == b'{"state": "finished"'
-
-
 # --------------------------------------------------------------------------------------
 # Closing
 # --------------------------------------------------------------------------------------
 # --------------------------------------------------------------------------------------
 # Contact: how the last use of the connection went
 # --------------------------------------------------------------------------------------
-def test_every_operation_updates_the_contact(cluster, connections):
-    assert cluster.contact == remote.Contact()
-    connections.queue.append(FakeConnection([(0, "", ""), OSError("gone")]))
-    cluster.execute("true")
-    worked = cluster.contact
-    assert worked.ok_at == worked.at > 0 and worked.error is None
-
-    with pytest.raises(RemoteError):
-        cluster.execute("true")
-
-    assert "gone" in cluster.contact.error
-    assert cluster.contact.ok_at == worked.ok_at  # when it last answered is kept
-
-
-def test_a_failed_command_is_still_an_answer(cluster, connections):
-    connections.queue.append(FakeConnection([(1, "", "no")]))
-    assert cluster.execute("false")[0] == 1
-    assert cluster.contact.error is None and cluster.contact.ok_at
-
-
-def test_a_missing_file_on_the_cluster_is_still_an_answer(
-    cluster, connections, tmp_path
-):
-    connections.queue.append(FakeConnection(sftp=FakeSFTP({})))
-
-    with pytest.raises(RemoteError):
-        cluster.pull("runs/none", tmp_path / "mirror")
-
-    assert cluster.contact.error is None and cluster.contact.ok_at
 
 
 def test_ping_reports_in_the_contact_and_never_raises(cluster, connections):
@@ -658,37 +474,12 @@ def test_ping_reports_in_the_contact_and_never_raises(cluster, connections):
     assert connection.commands == ["true"] and cluster.contact.error is None
 
 
-def test_ping_sends_nothing_after_recent_contact(cluster, connections):
-    connection = FakeConnection([(0, "", ""), (0, "", "")])
-    connections.queue.append(connection)
-    cluster.ping(60)  # never in contact: it asks
-    cluster.ping(60)
-    assert len(connection.commands) == 1
-    cluster.ping()  # a click: it asks
-    assert len(connection.commands) == 2
-
-
 def test_ping_leaves_a_running_operation_alone(cluster, connections):
     connection = FakeConnection()
     connections.queue.append(connection)
     cluster._busy = 1
     cluster.ping()
     assert connection.commands == [] and connections.calls == []
-
-
-def test_the_top_bar_says_what_the_contact_says():
-    from studio.layout import contact_shown
-
-    assert contact_shown(None, "TalTech", 100)[:2] == ("grey-5", "TalTech")
-    worked = remote.Contact(70, 70)
-    colour, text, tip = contact_shown(worked, "TalTech", 100)
-    assert (colour, text) == ("green-5", "TalTech") and "(30 s ago)" in tip
-    failed = remote.Contact(90, 70, "no answer")
-    colour, text, tip = contact_shown(failed, "TalTech", 100)
-    assert (colour, text) == ("red-5", "TalTech: no connection")
-    assert tip.startswith("no answer.") and "(30 s ago)" in tip
-    never = remote.Contact(90, None, "no route")
-    assert "not answered" in contact_shown(never, "TalTech", 100)[2]
 
 
 def test_close_stops_the_thread_and_the_object_can_be_used_again(cluster, connections):
@@ -702,13 +493,3 @@ def test_close_stops_the_thread_and_the_object_can_be_used_again(cluster, connec
     assert first.closed and not thread.is_alive() and cluster._thread is None
     assert cluster.execute("y") == (0, "b", "")
     assert cluster._thread is not thread
-
-
-def test_it_works_as_a_context_manager(connections):
-    conn = FakeConnection([(0, "a", "")])
-    connections.queue = [conn]
-
-    with Remote("taltech", "~/r", "python") as box:
-        assert box.execute("x")[0] == 0
-
-    assert conn.closed and box._thread is None

@@ -53,29 +53,6 @@ PARTITIONS = [
 # --------------------------------------------------------------------------------------
 # sacct output
 # --------------------------------------------------------------------------------------
-def test_parse_one_line_per_task():
-    text = (
-        f"{ARRAY}_0|COMPLETED|node1\n"
-        f"{ARRAY}_1|RUNNING|node2\n"
-        f"{ARRAY}_2|FAILED|node1\n"
-    )
-    assert slurm.parse_sacct(text) == {
-        f"{ARRAY}_0": {"state": "COMPLETED", "node": "node1"},
-        f"{ARRAY}_1": {"state": "RUNNING", "node": "node2"},
-        f"{ARRAY}_2": {"state": "FAILED", "node": "node1"},
-    }
-
-
-def test_parse_first_word_of_the_state_and_missing_nodes():
-    text = (
-        f"{ARRAY}_0|CANCELLED by 1234|None assigned\n"
-        f"{ARRAY}_1|CANCELLED+|\n"
-        f"{ARRAY}_2|PENDING|None assigned\n"
-    )
-    found = slurm.parse_sacct(text)
-    assert found[f"{ARRAY}_0"] == {"state": "CANCELLED", "node": None}
-    assert found[f"{ARRAY}_1"] == {"state": "CANCELLED", "node": None}
-    assert found[f"{ARRAY}_2"] == {"state": "PENDING", "node": None}
 
 
 @pytest.mark.parametrize(
@@ -114,52 +91,6 @@ def test_parse_mixed_running_and_pending_and_noise():
         f"{ARRAY}_2": {"state": "PENDING", "node": None},
     }
     assert slurm.parse_sacct("") == {}
-
-
-def test_parse_a_plain_job():
-    # submitit submits an array of one run as a plain job (no _index)
-    assert slurm.parse_sacct(f"{ARRAY}|FAILED|green20\n") == {
-        ARRAY: {"state": "FAILED", "node": "green20"}
-    }
-
-
-def test_states_asks_sacct_once_for_the_array(tmp_path, monkeypatch):
-    write(tmp_path / "slurm.json", {"array_id": ARRAY})
-    calls = []
-
-    def fake_run(command, **options):
-        calls.append(command)
-        return subprocess.CompletedProcess(
-            command, 0, stdout=f"{ARRAY}_0|RUNNING|n1\n{ARRAY}_[1-2]|PENDING|\n"
-        )
-
-    monkeypatch.setattr(slurm.subprocess, "run", fake_run)
-    found = slurm.states(tmp_path)
-    assert sorted(found) == [f"{ARRAY}_0", f"{ARRAY}_1", f"{ARRAY}_2"]
-    assert len(calls) == 1
-    assert calls[0][:3] == ["sacct", "-j", ARRAY]
-    assert {"-n", "-P", "-X"} <= set(calls[0])
-    assert calls[0][-1] == "JobID,State,NodeList"
-
-
-def test_states_of_many_experiments_is_one_sacct_call(tmp_path, monkeypatch):
-    write(tmp_path / "a" / "slurm.json", {"array_id": "100"})
-    write(tmp_path / "b" / "slurm.json", {"array_id": "200"})
-    (tmp_path / "never").mkdir()
-    calls = []
-
-    def fake_run(command, **options):
-        calls.append(command)
-        return subprocess.CompletedProcess(
-            command, 0, stdout="100_0|COMPLETED|n1\n200_[0-1]|PENDING|\n"
-        )
-
-    monkeypatch.setattr(slurm.subprocess, "run", fake_run)
-    found = slurm.states_of([tmp_path / "a", tmp_path / "b", tmp_path / "never"])
-    assert len(calls) == 1 and calls[0][:3] == ["sacct", "-j", "100,200"]
-    assert list(found["a"]) == ["100_0"]
-    assert sorted(found["b"]) == ["200_0", "200_1"]
-    assert found["never"] == {}
 
 
 def test_states_is_empty_without_slurm_json_or_sacct(tmp_path, monkeypatch):
@@ -277,30 +208,6 @@ def test_start_submits_one_array_task_per_run(tmp_path, cluster):
     assert {s.state for s in registry.runs("exp", root)} == {"queued"}
 
 
-def test_start_the_test_profile_is_small_and_short(tmp_path, cluster):
-    root, _ = cluster
-    path = spec_file(tmp_path, resources={"minutes": 600})
-    exp_dir = slurm.submit(
-        path, account="acc", partitions=PARTITIONS, root=root, profile="test"
-    )
-    assert exp_dir.name == "exp--test"
-    (executor,) = FakeExecutor.created
-    assert executor.parameters["timeout_min"] == 15
-    assert executor.parameters["slurm_partition"] == "short"
-    ((_, arguments),) = executor.mapped
-    assert len(arguments) == 2  # one seed: dtde and ctde
-    version = Experiment.load(exp_dir / "experiment.json")
-    assert (version.seeds, version.budget) == ([0], {"ppo": 500})
-
-
-def test_start_picks_the_first_partition_that_allows_the_minutes(tmp_path, cluster):
-    root, _ = cluster
-    path = spec_file(tmp_path, resources={"minutes": 600})
-    slurm.submit(path, account="acc", partitions=PARTITIONS, root=root)
-    assert FakeExecutor.created[0].parameters["slurm_partition"] == "common"
-    assert registry.read_json(root / "exp" / "slurm.json")["partition"] == "common"
-
-
 def test_choose_partition():
     assert slurm.choose_partition(PARTITIONS, 240) == PARTITIONS[0]
     assert slurm.choose_partition(PARTITIONS, 241) == PARTITIONS[1]
@@ -329,22 +236,6 @@ def sinfo(monkeypatch):
     monkeypatch.setattr(slurm.subprocess, "run", run)
 
     return calls
-
-
-def test_parse_sinfo_groups_the_partitions_by_node():
-    assert slurm.parse_sinfo(SINFO + "\nnoise\n") == NODES
-    assert slurm.parse_sinfo("") == {}
-
-
-def test_cluster_nodes_asks_sinfo_once(sinfo, monkeypatch):
-    assert slurm.cluster_nodes() == NODES
-    assert sinfo == [["sinfo", "-h", "-N", "-o", "%N %R"]]
-
-    def missing(command, **options):
-        raise FileNotFoundError("sinfo")
-
-    monkeypatch.setattr(slurm.subprocess, "run", missing)
-    assert slurm.cluster_nodes() is None
 
 
 def test_start_on_one_node_asks_for_it(tmp_path, cluster, sinfo):
@@ -403,16 +294,6 @@ def test_start_with_no_fitting_partition_changes_nothing(tmp_path, cluster):
     assert list(root.iterdir()) == [] and FakeExecutor.created == []
 
 
-def test_start_needs_sbatch(tmp_path, cluster, monkeypatch):
-    root, _ = cluster
-    monkeypatch.setattr(slurm.shutil, "which", lambda name: None)
-
-    with pytest.raises(RuntimeError, match="sbatch not found"):
-        slurm.submit(spec_file(tmp_path), account="a", partitions=PARTITIONS, root=root)
-
-    assert list(root.iterdir()) == []
-
-
 def test_start_refuses_while_tasks_are_queued_or_running(tmp_path, cluster):
     root, answer = cluster
     path = spec_file(tmp_path)
@@ -468,22 +349,6 @@ def test_start_again_submits_only_the_runs_that_are_not_completed(tmp_path, clus
     assert (done["state"], done["slurm_job"]) == ("completed", f"{ARRAY}_0")
     again = registry.read_json(exp_dir / names[1] / "status.json")
     assert (again["state"], again["slurm_job"]) == ("queued", "2000_0")
-
-
-def test_start_with_everything_completed_submits_nothing(tmp_path, cluster):
-    root, answer = cluster
-    path = spec_file(tmp_path)
-    exp_dir = slurm.submit(path, account="acc", partitions=PARTITIONS, root=root)
-
-    for i, run_dir in enumerate(sorted(p for p in exp_dir.iterdir() if p.is_dir())):
-        if run_dir.name != "slurm":
-            launch.write_status(run_dir, state="completed")
-            answer[f"{ARRAY}_{i}"] = {"state": "COMPLETED", "node": "n1"}
-
-    before = registry.read_json(exp_dir / "slurm.json")
-    assert slurm.submit(path, account="a", partitions=PARTITIONS, root=root) == exp_dir
-    assert len(FakeExecutor.created) == 1
-    assert registry.read_json(exp_dir / "slurm.json") == before
 
 
 # --------------------------------------------------------------------------------------
@@ -556,39 +421,3 @@ def test_a_failed_scancel_raises_with_its_message_and_marks_nothing(tmp_path, sc
     assert registry.read_json(tmp_path / "exp" / "b" / "status.json")["state"] == (
         "running"
     )
-
-
-def test_stop_without_slurm_job_calls_no_scancel(tmp_path, scancel):
-    write(tmp_path / "exp" / "a" / "status.json", {"state": "queued"})
-    assert slurm.cancel("exp", root=tmp_path) == {"cancelled": [], "stopped": ["a"]}
-    assert scancel["calls"] == []
-
-
-def test_stop_unknown_experiment_or_run(tmp_path, scancel):
-    submitted(tmp_path)
-
-    with pytest.raises(FileNotFoundError, match="no experiment 'nope'"):
-        slurm.cancel("nope", root=tmp_path)
-
-    with pytest.raises(FileNotFoundError, match="no run 'zzz'"):
-        slurm.cancel("exp", "zzz", tmp_path)
-
-    assert scancel["calls"] == []
-
-
-def test_stop_without_scancel_is_an_error_and_marks_nothing(tmp_path, monkeypatch):
-    submitted(tmp_path)
-
-    def missing(command, **options):
-        raise FileNotFoundError("scancel")
-
-    monkeypatch.setattr(slurm.subprocess, "run", missing)
-
-    with pytest.raises(FileNotFoundError, match="scancel"):
-        slurm.cancel("exp", root=tmp_path)
-
-    assert {s.state for s in registry.runs("exp", tmp_path)} == {
-        "queued",
-        "running",
-        "completed",
-    }

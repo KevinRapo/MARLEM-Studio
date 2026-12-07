@@ -4,8 +4,6 @@ Studio's ValidationService passes it on: hand-written run folders, no training."
 from __future__ import annotations
 
 import json
-import subprocess
-import sys
 
 import pandas as pd
 
@@ -18,17 +16,6 @@ from studio.adapters.validation_service import ValidationService
 def test_every_probe_is_described_under_its_own_name():
     assert set(probe_runs.ABOUT) == set(PROBES)
     assert all(probe_runs.ABOUT[k].name == p.name for k, p in PROBES.items())
-
-
-def test_the_studio_reads_it_without_loading_ray():
-    code = (
-        "import sys; import core.evaluation.probe_runs; "
-        "import studio.adapters.validation_service; print('ray' in sys.modules)"
-    )
-    found = subprocess.run(
-        [sys.executable, "-c", code], capture_output=True, text=True, check=True
-    )
-    assert found.stdout.strip() == "False"
 
 
 def _probe_run(folder, scored: bool = True):

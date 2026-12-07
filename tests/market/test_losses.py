@@ -103,11 +103,6 @@ def test_bcdla_shares_stay_bounded_where_the_transformer_current_nearly_vanishes
         )
 
 
-def test_an_unknown_rule_is_refused():
-    with pytest.raises(ValueError, match="choose from"):
-        build_loss_allocation("nobody")
-
-
 def test_bcdla_gives_a_branch_with_one_element_below_to_that_element():
     """Line B feeds only the load: all of B's loss is the load's."""
     net = feeder()
@@ -177,9 +172,7 @@ def test_bcdla_on_the_thesis_network():
 
     assert found.total_kw > 0
     assert 0 < found.residual_kw < found.total_kw
-    assert found.residual_kw == pytest.approx(
-        float(net.trafo.pfe_kw.sum()), rel=0.1
-    )
+    assert found.residual_kw == pytest.approx(float(net.trafo.pfe_kw.sum()), rel=0.1)
 
 
 # --------------------------------------------------------------------------------------

@@ -156,6 +156,12 @@ notebook shows it, the problem is in `core/`; if not, it is in `studio/`.
   triaged into that list at the end of a session. When decided, an `OPEN` becomes
   `# DEVIATION <ID>` if it departs from the paper, else it is removed and the docstring
   names the ID. Nothing else is marked.
+- **Tests.** A change gets a new test only for a result (a known answer, or an
+  invariant in `tests/market/test_invariants.py`), for data or money (runs lost,
+  jobs submitted twice) or for a contract between programs (the files and JSON one
+  writes and another reads). Not for how a page looks, a message's wording or a
+  helper a larger test goes through: `tests/studio/test_every_page_opens.py` opens
+  every page. The rule: [Around the code](docs/architecture/around.md#what-gets-a-test).
 - New Python files: Black style, 88-character lines.
 - **Blank lines inside functions.** Separate a function's logical steps with one blank
   line: before and after an `if`, `for`, `while`, `with`, `try` or `match` block that

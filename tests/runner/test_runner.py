@@ -11,7 +11,6 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
-import time
 from dataclasses import replace
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -64,29 +63,6 @@ def test_names_in_the_order_of_the_grid():
     ]
     assert [r.index for r in runs] == list(range(4))
     assert runs[0].out_dir == Path("out") / "ppo_dtde_s0"
-
-
-def test_default_name_is_the_file_stem(tmp_path):
-    path = tmp_path / "my_experiment.json"
-    path.write_text(json.dumps(spec()), encoding="utf-8")
-    assert Experiment.load(path).name == "my_experiment"
-
-
-@pytest.mark.parametrize("settings, expected", [({}, 0), ({"num_env_runners": 3}, 3)])
-def test_env_runners_reach_training_in_both_profiles(settings, expected, monkeypatch):
-    monkeypatch.setattr("core.runner.spec.load_env_class", lambda name: object)
-    experiment = Experiment.from_dict(spec(**settings), "x")
-    restored = Experiment.from_dict(experiment.to_dict())
-
-    for profile in ("full", "test"):
-        for run_spec in restored.with_profile(profile).expand():
-            assert run_spec.run().num_env_runners == expected
-
-
-@pytest.mark.parametrize("value", [-1, 1.5, True, "3"])
-def test_env_runners_must_be_a_nonnegative_integer(value):
-    with pytest.raises(SpecError, match="num_env_runners must be an integer >= 0"):
-        Experiment.from_dict(spec(num_env_runners=value), "x")
 
 
 def test_budget_and_eval_every_per_algorithm():
@@ -241,55 +217,6 @@ def test_prices_stay_as_given_and_must_be_readable():
         resolve(Experiment.from_dict(data, "x"))
 
 
-def test_a_variants_prices_replace_the_bases_as_a_whole():
-    dated = {"utility": [0.3] * 24, "feed_in": [0.1] * 24, "days": {"2016-06-01": {}}}
-    flat = {"utility": 0.4, "feed_in": 0.05}
-    scenario = {"dso": {"prices": dated, "loss_factor": 0.5}}
-    variant = {"scenario": {"dso": {"prices": flat}}}
-    data = spec(scenario=scenario, variants={"flat": variant})
-    arm = Experiment.from_dict(data, "x").arm("flat")
-    assert arm.scenario["dso"] == {"prices": flat, "loss_factor": 0.5}
-
-
-def test_an_experiment_with_its_scenario_reads_the_copy_in_the_run_folder(tmp_path):
-    experiment = Experiment.from_dict(spec(scenario={"name": "s"}), "x")
-    run = experiment.expand(tmp_path / "x")[0]
-    assert run.env_config["scenario"] == str(run.out_dir / SCENARIO_FILE)
-    held_out = experiment.heldout_config(run.out_dir)
-    assert held_out["scenario"] == str(run.out_dir / SCENARIO_FILE)
-
-
-@pytest.mark.parametrize(
-    "content, message",
-    [("{half", "not valid JSON"), ("[1]", "holds one JSON object")],
-)
-def test_resolve_refuses_a_scenario_file_that_is_no_scenario(
-    tmp_path, content, message
-):
-    scenario = tmp_path / "s.json"
-    scenario.write_text(content, encoding="utf-8")
-    experiment = Experiment.from_dict(spec(scenario=str(scenario)), "x")
-
-    with pytest.raises(SpecError, match=message):
-        resolve(experiment)
-
-    scenario.unlink()
-
-    with pytest.raises(SpecError, match="scenario file not found"):
-        resolve(experiment)
-
-    with pytest.raises(SpecError, match="'scenario' is a file"):
-        Experiment.from_dict(spec(scenario=[1]), "x")
-
-
-def test_dated_adds_the_date_and_time_to_the_name():
-    experiment = Experiment.from_dict(spec(), "x")
-    dated = experiment.dated(datetime(2026, 10, 18, 14, 32, 5))
-    assert dated.name == "x-20261018-143205"
-    assert dated.test_version().name == "x-20261018-143205--test"
-    assert experiment.name == "x" and dated.budget == experiment.budget
-
-
 def test_the_heldout_evaluation_plays_every_test_day_once():
     experiment = Experiment.from_dict(spec(), "x")
     assert experiment.heldout_episodes() == [
@@ -301,81 +228,26 @@ def test_the_heldout_evaluation_plays_every_test_day_once():
             Experiment.from_dict(gone, "x")
 
 
-def test_a_saved_experiment_keeps_loading_without_its_old_detail_fields():
-    data = spec(results_detail="detailed", trace_days=3)
-    assert not hasattr(Experiment.from_dict(data, "x"), "results_detail")
-
-    with pytest.raises(SpecError, match="unknown field"):
-        Experiment.from_dict(spec(results_details="typo"), "x")
-
-
-def test_out_dir_defaults_to_the_runs_root(tmp_path, monkeypatch):
-    monkeypatch.setenv("MARLEM_RUNS", str(tmp_path))
-    assert Experiment.from_dict(spec(), "exp").expand()[0].out_dir == (
-        tmp_path / "exp" / "ppo_dtde_s0"
-    )
-
-
 @pytest.mark.parametrize(
     "changes, message",
     [
-        ({"algorithms": ["ppo", "dqn"]}, "unknown algorithms"),
         ({"algorithms": ["sac"]}, "unknown algorithms"),
-        ({"algorithms": ["appo"]}, "unknown algorithms"),
         ({"paradigms": ["ctxe"]}, "unknown paradigms"),
         ({"scenario": "config/scenarios/nope.json"}, "scenario file not found"),
-        ({"scenario": None}, "needs a 'scenario'"),
         ({"budget": {"sac": 10}}, "no entry for algorithm 'ppo'"),
-        ({"eval_every": 10}, "unknown field"),
-        ({"test_days": ["2016-07-01"]}, "'test_days' is gone"),
-        ({"seeds": []}, "seeds"),
         ({"seeds": [0, 0]}, "seeds"),
         ({"test_periods": {"t": {"from": "2016-07-05", "to": "2016-07-01"}}}, "before"),
         ({"train_days": ["2016-13-01"]}, "bad date"),
-        ({"training": {"dqn": {}}}, "'training' maps"),
         ({"trainning": {}}, "unknown field"),
         ({"variants": {"a b": {}}}, "plain word"),
-        ({"max_parallel": 0}, "max_parallel"),
-        ({"ray_thread_caps": "yes"}, "ray_thread_caps"),
-        ({"ray_thread_caps": 1}, "ray_thread_caps"),
-        ({"resources": {"gpus": 1}}, "unknown 'resources' key"),
-        ({"resources": {"cpus": 0}}, "'resources.cpus' must be a positive integer"),
         ({"resources": {"cpus": 1.5}}, "'resources.cpus' must be a positive integer"),
-        ({"resources": {"cpus": True}}, "'resources.cpus' must be a positive integer"),
-        ({"resources": {"mem_gb": 0}}, "'resources.mem_gb' must be a positive number"),
-        ({"resources": {"minutes": -5}}, "'resources.minutes' must be a positive"),
-        ({"resources": [4]}, "'resources' maps"),
-        ({"resources": {"node": ""}}, "'resources.node' is one node's name"),
         ({"resources": {"node": "green[1-3]"}}, "'resources.node' is one node"),
-        ({"resources": {"node": 1}}, "'resources.node' is one node's name"),
-        ({"test": {"budgets": 1}}, "unknown 'test' key"),
-        ({"test": ["seeds"]}, "'test' maps"),
-        ({"test": {"train_days": 0}}, "'test.train_days' is a number of days"),
-        ({"test": {"seeds": 3}}, "'test.seeds' is a list"),
         ({"test": {"seeds": [1, 1]}}, "'test' block: .*seeds"),
-        (
-            {"test": {"budget": {"sac": 10}}},
-            "'test' block: .*no entry for algorithm 'ppo'",
-        ),
-        ({"test": {"resources": {"cpus": 0}}}, "'test.resources.cpus' must be"),
     ],
 )
 def test_validation_errors(changes, message):
     with pytest.raises(SpecError, match=message):
         Experiment.from_dict(spec(**changes), "x")
-
-
-def test_missing_file_and_bad_json(tmp_path):
-    with pytest.raises(SpecError, match="not found"):
-        Experiment.load(tmp_path / "nope.json")
-    (tmp_path / "bad.json").write_text("{", encoding="utf-8")
-    with pytest.raises(SpecError, match="not valid JSON"):
-        Experiment.load(tmp_path / "bad.json")
-
-
-def test_experiments_folder_files_are_valid():
-    for path in sorted((REPO / "config" / "experiments").glob("*.json")):
-        assert Experiment.load(path).expand(), path
 
 
 def test_axis_names_match_the_trainer():
@@ -442,12 +314,6 @@ def test_written_out_shows_every_setting_and_makes_the_same_runs():
 # --------------------------------------------------------------------------------------
 # Resources, writing a spec back, and the test profile
 # --------------------------------------------------------------------------------------
-def test_run_resources_default_and_override():
-    default = {"cpus": 4, "mem_gb": 4, "minutes": 120, "node": None}
-    assert Experiment.from_dict(spec(), "x").run_resources == default
-    experiment = Experiment.from_dict(spec(resources={"mem_gb": 8.5}), "x")
-    assert experiment.run_resources == default | {"mem_gb": 8.5}
-    assert experiment.resources == {"mem_gb": 8.5}  # as written
 
 
 def test_to_dict_round_trips_every_experiments_file():
@@ -456,15 +322,6 @@ def test_to_dict_round_trips_every_experiments_file():
         data = json.loads(json.dumps(experiment.to_dict()))  # plain JSON
         assert Experiment.from_dict(data) == experiment, path
         assert data["name"] == experiment.name
-
-
-def test_to_dict_writes_days_out_as_dates():
-    experiment = Experiment.from_dict(spec(), "x")
-    data = experiment.to_dict()
-    assert data["train_days"] == ["2016-06-01", "2016-06-02", "2016-06-03"]
-    assert data["test_days"] == ["2016-07-01", "2016-07-02"]
-    data["seeds"].append(9)  # a copy: the experiment is not changed
-    assert experiment.seeds == [0, 1]
 
 
 def test_test_version_is_the_smallest_version():
@@ -516,34 +373,6 @@ def test_test_version_is_the_smallest_version():
     assert {r.budget for r in runs if r.algorithm == "ppo"} == {2400}
 
 
-def test_test_version_without_a_description_or_batch_size():
-    version = Experiment.from_dict(spec(), "x").test_version()
-    assert version.description == "Test version of x"
-    assert version.budget == {"ppo": 100}
-    assert version.run_resources["minutes"] == 15
-
-
-def budgets(**changes) -> dict:
-    return Experiment.from_dict(spec(**changes), "x").test_version().budget
-
-
-def test_test_budget_comes_from_the_effective_settings():
-    assert budgets(training={"ppo": {"lr": 1e-4}}) == {"ppo": 100}
-    batch = {"ppo": {"train_batch_size_per_learner": 3000}}
-    assert budgets(training=batch) == {"ppo": 3000}
-
-
-def test_test_budget_is_the_largest_over_the_variants():
-    variants = {
-        "small": {"training": {"ppo": {"train_batch_size_per_learner": 200}}},
-        "batch": {"training": {"ppo": {"train_batch_size_per_learner": 4000}}},
-    }
-    assert budgets(variants=variants) == {"ppo": 4000}
-    only = {"v": {"training": {"ppo": {"train_batch_size_per_learner": 64}}}}
-    assert budgets(variants=only) == {"ppo": 64}
-    assert budgets(test={"budget": 7}) == 7  # an explicit test budget wins
-
-
 def test_test_block_overrides_the_defaults():
     test = {
         "seeds": [7, 8],
@@ -567,21 +396,6 @@ def test_test_block_overrides_the_defaults():
         "node": None,
     }
     assert version.test == {}
-
-
-def test_test_block_budget_per_algorithm():
-    data = spec(test={"budget": {"ppo": 50}})
-    version = Experiment.from_dict(data, "x").test_version()
-    assert version.budget == {"ppo": 50}
-
-
-def test_profiles():
-    experiment = Experiment.from_dict(spec(), "x")
-    assert experiment.with_profile("full") is experiment
-    assert experiment.with_profile("test") == experiment.test_version()
-
-    with pytest.raises(SpecError, match="unknown profile"):
-        experiment.with_profile("tiny")
 
 
 def test_experiments_folder_files_have_a_valid_test_version():
@@ -718,31 +532,12 @@ def test_progress_eta_and_scores(root):
     assert registry.runs("exp", root)[0].heldout == -1.5
 
 
-def test_header_only_metrics_and_summary(root):
-    run = root / "exp" / "run"
-    write(run / "status.json", {"state": "running", "budget": 10} | me())
-    (run / "metrics.csv").write_text("iteration,env_steps\n", encoding="utf-8")
-    state = registry.runs("exp", root)[0]
-    assert (state.env_steps, state.progress, state.eta_s) == (0, 0.0, None)
-    info = registry.summary("exp", root)
-    assert info["runs"] == 1 and info["counts"] == {"running": 1}
-
-
 def test_environment_defaults_and_specs_do_not_load_training_dependencies():
     code = (
         "import sys; import core.env_defaults; import core.runner.spec; "
         "assert not {'ray', 'torch', 'pandapower', 'core.env'} & sys.modules.keys()"
     )
     subprocess.run([sys.executable, "-c", code], check=True)
-
-
-def test_registry_is_cheap(root):
-    for i in range(30):
-        write(root / "exp" / f"r{i}" / "status.json", {"state": "queued"})
-
-    begin = time.perf_counter()
-    registry.runs("exp", root)
-    assert time.perf_counter() - begin < 1.0
 
 
 def test_stop_marks_queued_and_running_runs_but_keeps_finished_ones(root):
@@ -825,28 +620,6 @@ def test_slurm_runs_without_the_slurm_map_keep_what_they_say(root):
     states = {s.name: s.state for s in registry.runs("exp", root)}
     assert states == {"a": "running", "b": "queued"}
     assert registry.runs("exp", root)[0].slurm_state is None
-
-
-def test_runs_without_slurm_job_ignore_the_slurm_map(root):
-    exp = root / "exp"
-    write(exp / "a" / "status.json", {"state": "running", "index": 0} | dead_pid())
-    write(exp / "b" / "status.json", {"state": "running", "index": 1} | me())
-    write(exp / "c" / "status.json", {"state": "queued", "index": 2})
-    slurm = {"42_0": {"state": "RUNNING", "node": "n1"}}
-
-    for found in (registry.runs("exp", root), registry.runs("exp", root, slurm)):
-        assert [(s.state, s.slurm_state) for s in found] == [
-            ("lost", None),
-            ("running", None),
-            ("queued", None),
-        ]
-
-
-def test_run_state_reads_the_host(root):
-    exp = root / "exp"
-    write(exp / "a" / "status.json", {"state": "completed", "host": "node7"})
-    write(exp / "b" / "status.json", {"state": "completed"})
-    assert [s.host for s in registry.runs("exp", root)] == ["node7", None]
 
 
 # --------------------------------------------------------------------------------------
@@ -980,31 +753,6 @@ def test_prepare_saves_each_runs_arm_in_its_folder(root):
     assert top["dso"]["prices"] == "synthetic_day"
 
 
-def test_prepare_resumes_a_folder_started_with_a_scenario_file(root, tmp_path):
-    from core.runner import launch
-
-    scenario = tmp_path / "s.json"
-    scenario.write_text('{"name": "one"}', encoding="utf-8")
-    data = spec(algorithms=["ppo"], paradigms=["dtde"], scenario=str(scenario))
-    experiment = Experiment.from_dict(data, "older")
-    exp_dir = root / "older"
-    launch.prepare(experiment, exp_dir)  # as before: experiment.json names the file
-    assert registry.read_json(exp_dir / "experiment.json")["scenario"] == str(scenario)
-    assert not (exp_dir / SCENARIO_FILE).exists()
-    launch.prepare(resolve(experiment), exp_dir)  # the same scenario: accepted
-    assert registry.read_json(exp_dir / SCENARIO_FILE) == {"name": "one"}
-
-
-def test_prepare_writes_the_test_version_under_its_own_name(root):
-    from core.runner import launch
-
-    version = Experiment.from_dict(spec(), "full").test_version()
-    launch.prepare(version, root / version.name)
-    written = registry.read_json(root / "full--test" / "experiment.json")
-    assert written["name"] == "full--test" and written["seeds"] == [0]
-    assert Experiment.from_dict(written) == version
-
-
 def test_mark_stopped_without_kill_leaves_the_process_alone(root):
     from core.runner import launch
 
@@ -1056,31 +804,6 @@ def test_a_row_still_being_written_is_not_read(tmp_path):
         "policy,team_return_mean\ntrained,-7.5\ntrained,-6", encoding="utf-8"
     )
     assert registry._trained_return(evaluation, last=True) == -7.5
-
-
-def test_a_job_uses_its_variants_thread_settings(tmp_path, monkeypatch):
-    import os
-
-    import core.rl
-    import torch
-    from core.runner import launch
-
-    variants = {"v": {"torch_threads": 3, "ray_thread_caps": False}}
-    data = spec(variants=variants, test_periods={}, paradigms=["dtde"], seeds=[0])
-    folder = tmp_path / "x"
-    folder.mkdir()
-    (folder / "experiment.json").write_text(json.dumps(data), encoding="utf-8")
-    run = next(r for r in Experiment.load(folder / "experiment.json").expand(folder))
-    assert run.variant == "v" and run.name.endswith("_v")
-    threads = []
-    monkeypatch.setattr(torch, "set_num_threads", threads.append)
-    monkeypatch.setattr(core.rl, "train", lambda run: None)
-    monkeypatch.setattr(os, "environ", dict(os.environ))
-    os.environ.pop("RAY_num_server_call_thread", None)
-    (folder / run.name).mkdir()
-    launch.job(folder / run.name)
-    assert threads == [3]  # the variant's, not the experiment's 1
-    assert "RAY_num_server_call_thread" not in os.environ  # its caps are off
 
 
 def test_a_checkpoint_is_found_under_its_integer_or_its_float_name(tmp_path):

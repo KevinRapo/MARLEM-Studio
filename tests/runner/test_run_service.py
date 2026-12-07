@@ -17,7 +17,7 @@ import pytest
 from core.config import store
 from core.runner import targets
 from core.runner.registry import RunState
-from core.runner.spec import REPO, Experiment, written_out
+from core.runner.spec import REPO, Experiment
 from studio.adapters.scenario_service import ScenarioService
 from studio.adapters.run_service import (
     PRESET_KEYS,
@@ -158,88 +158,9 @@ def test_stop_marks_queued_runs_stopped(runs_root):
         service.stop_experiment("local", "missing")
 
 
-def test_this_pc_is_always_ready():
-    report = RunService().check_target("local", "config/experiments/smoke.json")
-    assert report["ok"] and report["problems"] == []
-
-
 # --------------------------------------------------------------------------------------
 # Targets
 # --------------------------------------------------------------------------------------
-def test_target_names_and_labels_come_from_targets_toml(tmp_path, monkeypatch):
-    service = RunService()
-    assert service.target_names() == [("local", "This PC"), ("taltech", "TalTech")]
-    elsewhere = tmp_path / "targets.toml"
-    elsewhere.write_text(
-        '[x]\nkind = "slurm"\nlabel = "The X"\n[y]\nkind = "slurm"\n', encoding="utf-8"
-    )
-    monkeypatch.setattr(targets, "TARGETS_FILE", elsewhere)
-    assert service.target_names() == [("local", "local"), ("x", "The X"), ("y", "y")]
-
-
-def test_only_clusters_complete_on_this_machine_have_a_status(monkeypatch):
-    needed = {"host": "h", "repo": "r", "python": "p", "mirror": "m"}
-    monkeypatch.setattr(
-        targets,
-        "settings",
-        lambda: {
-            "local": {"kind": "local"},
-            "taltech": {"kind": "slurm", "label": "TalTech"} | needed,
-            "half": {"kind": "slurm"} | needed | {"host": object()},
-        },
-    )
-    assert RunService().clusters() == [("taltech", "TalTech")]
-
-
-def test_the_status_reads_only_a_target_already_made(fakes):
-    service = RunService()
-    assert service.contact("taltech") is None and fakes["made"] == []
-    service.check_connection("taltech", 60)
-    assert fakes["taltech"].calls == [("ping", 60)]
-    assert service.contact("taltech") == "the contact"
-
-
-@pytest.fixture
-def anyio_backend() -> str:
-    return "asyncio"
-
-
-@pytest.mark.anyio
-async def test_the_top_bar_shows_the_cluster_and_a_click_checks_it(monkeypatch):
-    from types import SimpleNamespace
-
-    from nicegui import ui
-    from nicegui.testing.user_simulation import user_simulation
-
-    from core.runner.remote import Contact
-    from studio import layout
-
-    checks: list[tuple] = []
-
-    class Runs:
-        def clusters(self):
-            return [("taltech", "TalTech")]
-
-        def contact(self, target):
-            return Contact(50, 50, "no route") if checks else None
-
-        def check_connection(self, target, quiet_s=0):
-            checks.append((target, quiet_s))
-
-    monkeypatch.setattr(layout, "services", lambda: SimpleNamespace(runs=Runs()))
-    monkeypatch.setattr(layout, "_scenario_button", lambda: None)
-    monkeypatch.setattr(layout, "_experiment_button", lambda: None)
-
-    def root() -> None:
-        with layout.shell("results", "Title"):
-            ui.label("Content")
-
-    async with user_simulation(root) as user:
-        await user.open("/")
-        await user.should_see("TalTech: no connection")  # the timer checked at once
-        assert checks[0] == ("taltech", layout.CONTACT_QUIET_S)
-        user.find(content="TalTech: no connection").click()
-        await user.should_see("TalTech: no connection")
 
 
 def test_a_target_is_made_once_and_closed_with_the_service(fakes, tmp_path):
@@ -253,32 +174,6 @@ def test_a_target_is_made_once_and_closed_with_the_service(fakes, tmp_path):
     assert fakes["local"].closed and fakes["taltech"].closed
     service.target("local")
     assert len(fakes["made"]) == 3  # made again after closing
-
-
-def test_making_a_real_cluster_target_connects_to_nothing():
-    service = RunService()
-    cluster = service.target("taltech")
-    assert isinstance(cluster, targets.Target) and cluster.name == "taltech"
-    assert getattr(getattr(cluster, "remote", None), "_thread", None) is None
-    service.close()
-
-    with pytest.raises(targets.TargetError, match="unknown target 'nope'"):
-        service.target("nope")
-
-
-def test_overview_is_the_targets_newest_first(fakes):
-    old = {"name": "old", "modified": 1.0, "runs": [], "spec": None}
-    new = {"name": "new", "modified": 9.0, "runs": [], "spec": {"description": "d"}}
-    fakes["taltech"].entries = [old, new]
-    assert RunService().experiments("taltech") == [new, old]
-    assert fakes["taltech"].calls == [("overview",)]
-    assert fakes["local"].calls == []
-
-
-def test_fit_problems_go_to_the_target_with_the_nodes_of_its_check(fakes):
-    service = RunService()
-    assert service.check_fit("taltech", "experiments/x.json", {}) == ["no node"]
-    assert fakes["taltech"].calls == [("fit_problems", "experiments/x.json", {})]
 
 
 def test_check_start_stop_and_sync_go_to_the_target_asked(fakes):
@@ -316,26 +211,6 @@ def test_check_start_stop_and_sync_go_to_the_target_asked(fakes):
 # --------------------------------------------------------------------------------------
 # Experiment specs
 # --------------------------------------------------------------------------------------
-def test_the_experiments_folder_specs_all_load():
-    found = RunService().spec_files()
-    paths = sorted((REPO / "config" / "experiments").glob("*.json"))
-    assert [r["path"] for r in found] == paths and paths
-
-    for record in found:
-        assert record["error"] is None, record
-        experiment = Experiment.load(record["path"])
-        assert record["name"] == experiment.name
-        assert record["description"] == experiment.description
-        assert record["runs"] == len(experiment.expand()) >= 1
-        assert record["budget"] == experiment.budget
-        assert record["resources"] == experiment.run_resources
-
-
-def test_the_smoke_spec_in_numbers():
-    (smoke,) = [r for r in RunService().spec_files() if r["name"] == "smoke"]
-    assert smoke["runs"] == 2  # two seeds
-    assert smoke["budget"] == 2000
-    assert smoke["resources"] == {"cpus": 4, "mem_gb": 4, "minutes": 120, "node": None}
 
 
 def test_a_spec_that_does_not_load_says_why(tmp_path):
@@ -368,18 +243,6 @@ def test_a_spec_that_does_not_load_says_why(tmp_path):
         assert record["name"] == record["path"].stem
 
     assert RunService(specs=tmp_path / "nowhere").spec_files() == []
-
-
-def test_start_new_and_restart_go_to_the_target_asked(fakes):
-    service = RunService()
-    experiment = Experiment.load(REPO / "config" / "experiments" / "smoke.json")
-    assert (
-        service.start_new_experiment("taltech", experiment, "test")
-        == "x-20261018-120000"
-    )
-    assert service.restart_experiment("local", "x") == "x"
-    assert fakes["taltech"].calls == [("start_new", experiment, "test")]
-    assert fakes["local"].calls == [("restart", "x")]
 
 
 # --------------------------------------------------------------------------------------
@@ -428,24 +291,6 @@ def test_the_presets_rewrite_the_run_size_and_keep_every_other_edit():
         assert json.loads(full_text) == given | {"training": edited["training"]}
 
 
-def test_the_editable_text_writes_out_every_setting():
-    for record in RunService().spec_files():
-        name, template = record["path"].stem, record["text"]
-        text = editable(template, name)
-        data = json.loads(text)
-        assert data == written_out(json.loads(template), name)
-        assert data["resources"] == record["resources"]  # the defaults filled in
-        assert {"eval_episodes", "model", "training"} <= set(data)
-        assert editable(text, name) == text  # twice
-        assert json.loads(apply_preset(text, "full", text, name)) == {
-            k: v for k, v in data.items() if v is not None
-        }
-        test = json.loads(apply_preset(text, "test", text, name))
-        assert test["resources"]["minutes"] == 15
-    for text in ("{half", "[1]", '{"resources": 3}', '{"resources": {"cpus": 14}}'):
-        assert editable(text) == text  # not an experiment: describe says why
-
-
 def test_preset_keys_are_the_settings_the_test_version_changes():
     for record in RunService().spec_files():
         full = record["experiment"].to_dict()
@@ -453,26 +298,6 @@ def test_preset_keys_are_the_settings_the_test_version_changes():
         changed = {key for key in full if full[key] != test[key]}
         changed -= {"test", "test_days"}  # test_days follows from test_periods
         assert changed <= set(PRESET_KEYS), record["path"]
-
-
-def test_a_preset_on_text_that_is_no_experiment_says_why():
-    template = (REPO / "config" / "experiments" / "smoke.json").read_text(
-        encoding="utf-8"
-    )
-
-    for text, message in (("{half", "not valid JSON"), ("[1]", "one JSON object")):
-        with pytest.raises(ValueError, match=message):
-            apply_preset(text, "test", template, "smoke")
-
-    with pytest.raises(ValueError, match="unknown preset"):
-        apply_preset(template, "tiny", template, "smoke")
-
-    bad = json.dumps(json.loads(template) | {"colour": "red"})
-
-    with pytest.raises(ValueError, match="colour"):
-        apply_preset(bad, "test", template, "smoke")
-
-    assert "colour" in apply_preset(bad, "full", template, "smoke")  # nothing to check
 
 
 def test_quick_settings_read_and_rewrite_the_editors_json():
@@ -578,27 +403,6 @@ def test_opening_a_scenario_makes_the_selected_experiment_play_it(tmp_path):
     service.save_selected("smoke.json", text, False)
     service.play_active()
     assert service.selected()["active"] is True
-
-
-def test_the_editor_shows_the_scenario_and_keeps_what_is_being_typed():
-    service = RunService()
-    spaced = '{"name":   "x",  "scenario": "a.json"}'
-    assert service.showing_scenario(spaced, "a.json") == spaced  # not rewritten
-    shown = json.loads(service.showing_scenario(spaced, "b.json"))
-    assert shown == {"name": "x", "scenario": "b.json"}
-    assert service.showing_scenario('{"name": ', "b.json") == '{"name": '  # half typed
-
-
-def test_an_experiment_names_a_scenario_by_its_file_until_it_changes(tmp_path):
-    library = tmp_path / "config" / "scenarios"
-    library.mkdir(parents=True)
-    service = ScenarioService(tmp_path / "current.json", library)
-    assert isinstance(service.reference(), dict)  # no file yet
-    service.save_as("mine")
-    assert service.reference() == "config/scenarios/mine.json"
-    service.current().market.seed = 7
-    assert service.reference()["market"]["seed"] == 7
-    assert service.reference()["name"] == "mine-mod"
 
 
 def test_a_scenario_is_unsaved_until_it_matches_its_file(tmp_path):

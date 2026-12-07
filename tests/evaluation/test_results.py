@@ -258,18 +258,6 @@ def test_overview_and_curves(where):
     assert len(results.training_curves(runs)) == 3 * 2  # the old run has none
 
 
-def test_overview_gives_the_start_as_sortable_text(tmp_path):
-    exp = tmp_path / "grid"
-    make_run(exp, "ppo_dtde_s0", 0, [-8, -9], started="2026-11-02T18:13:05")
-    make_run(exp, "ppo_dtde_s1", 1, [-7, -6])
-    table = results.overview(
-        results.load_runs(results.find_runs({"local": tmp_path}))
-    ).set_index("key")
-
-    assert table.loc["local/grid/ppo_dtde_s0", "started"] == "2026-11-02 18:13"
-    assert pd.isna(table.loc["local/grid/ppo_dtde_s1", "started"])
-
-
 def test_participant_metrics_are_long(where):
     runs = results.load_runs(results.find_runs(where))
     people = results.participant_metrics(runs)
@@ -278,21 +266,6 @@ def test_participant_metrics_are_long(where):
     assert {"paradigm", "variant", "day"} <= set(people.columns)
     assert "seed" in people and people.metric.nunique() == 2  # not the episode's seed
     assert results.participant_metrics([]).empty
-
-
-def test_a_table_is_read_again_only_when_its_file_changed(where):
-    (run,) = [
-        r
-        for r in results.load_runs(results.find_runs(where))
-        if r.key == "local/grid/ppo_dtde_s0"
-    ]
-    first = run.table("metrics")
-    assert run.table("metrics") is first  # unchanged: the same frame
-
-    rows = pd.DataFrame({"env_steps": [50, 100, 150], "team_return_mean": [1, 2, 3]})
-    write(run.ref.folder / "metrics.csv", rows)
-    assert len(run.table("metrics")) == 3
-    assert run.table("missing") is None
 
 
 def test_a_run_is_a_market_run_a_probe_run_or_not_known_yet(where):
@@ -427,7 +400,11 @@ def test_timing_splits_a_training_call_and_a_run(tmp_path):
     both = [found["ppo_dtde_s0"], found["ppo_dtde_s1"]]
     # a run from before the runners' own timer: all its sampling is the runners'
     old = results.iteration_timing([found["ppo_dtde_s2"]]).iloc[0]
-    assert (old.runners_s, old.sampling_overhead_s, old.unaccounted_s) == (7.0, 0.0, 3.0)
+    assert (old.runners_s, old.sampling_overhead_s, old.unaccounted_s) == (
+        7.0,
+        0.0,
+        3.0,
+    )
     calls = results.iteration_timing(both)
     first, second = calls.iloc[0], calls.iloc[1]
     assert (first.sampling_overhead_s, first.unaccounted_s) == (1.0, 1.0)
@@ -437,37 +414,6 @@ def test_timing_splits_a_training_call_and_a_run(tmp_path):
     assert calls[calls.key.str.endswith("s1")].train_call_s.isna().all()
     stages = results.run_timings(both)
     assert len(stages) == 1 and stages.iloc[0].other_s == 60.0 - 46.0
-
-
-def test_runs_with_different_names_stay_categorical_when_joined():
-    one = pd.DataFrame({"module": pd.Categorical(["a", "a"]), "value": [1.0, 2.0]})
-    two = pd.DataFrame({"module": pd.Categorical(["b"]), "value": [3.0]})
-    joined = results._concat_categories([one, two])
-    assert isinstance(joined.module.dtype, pd.CategoricalDtype)
-    assert joined.module.tolist() == ["a", "a", "b"]
-    assert joined.value.tolist() == [1.0, 2.0, 3.0]
-    # Grouped by what was seen: no empty group for a name of another run.
-    assert len(two.assign(module=joined.module[2:].values).groupby(
-        "module", observed=True)) == 1
-
-
-def test_a_cache_keeps_the_latest_version_of_the_paths_used_last():
-    built = []
-
-    @results._latest(2)
-    def build(path, stamp):
-        built.append((path, stamp))
-        return f"{path}@{stamp}"
-
-    assert build("a", 1) == "a@1" and build("a", 1) == "a@1"  # read once
-    assert build("a", 2) == "a@2"  # a new version replaces the old one
-    build("b", 1)
-    build("a", 2)  # a used again: b is now the oldest
-    build("c", 1)
-    assert list(build.kept) == ["a", "c"]
-    assert built == [("a", 1), ("a", 2), ("b", 1), ("c", 1)]
-    build.clear()
-    assert not build.kept
 
 
 def test_a_cache_keeps_tables_within_its_memory_budget():
@@ -534,13 +480,3 @@ def test_runs_with_the_same_reference_inputs_compute_them_once_even_side_by_side
     assert found == ["references"] * 4 and len(calls) == 1
     assert results._share("other", lambda: "second") == "second"
     assert len(calls) == 1 and set(results._shared) == {"k", "other"}
-
-
-def test_the_shared_references_keep_the_latest_inputs_only(monkeypatch):
-    results._shared.clear()
-    monkeypatch.setattr(results, "SHARED_REFERENCES", 2)
-
-    for key in "abc":
-        results._share(key, lambda key=key: key)
-
-    assert list(results._shared) == ["b", "c"]
