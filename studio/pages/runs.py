@@ -310,9 +310,16 @@ class RunsMonitor:
         # the "updated" note with Refresh now, then the experiment cards
         with panel:
             if self.remote:
-                # Check report (grows) | Check button
+                # Check report (grows) | Update cluster | Check
                 with ui.row().classes("w-full items-start gap-3 no-wrap"):
                     self.status = ui.column().classes("grow gap-1")
+                    self.update_button = ui.button(
+                        "Update cluster", icon="download", on_click=self.on_update
+                    ).props("flat no-caps dense")
+                    self.update_button.tooltip(
+                        "git pull on the cluster (as git pullc): brings its checkout "
+                        "to the newest pushed commit"
+                    )
                     ui.button(
                         "Check", icon="wifi_tethering", on_click=self.on_check
                     ).props("flat no-caps dense")
@@ -421,6 +428,39 @@ class RunsMonitor:
 
         with self.status:
             show_report(report)
+
+    async def on_update(self) -> None:
+        """Pull the newest pushed commit into the cluster's checkout, say what changed,
+        then check again so the report shows the new state."""
+        self.update_button.props("loading")
+
+        try:
+            result = await run.io_bound(self.service.update_cluster, self.target)
+        except (OSError, RuntimeError) as error:
+            fail(f"Could not update {self.label}: {error}")
+            return
+        finally:
+            self.update_button.props(remove="loading")
+
+        before, after, local = result["before"], result["after"], result["local"]
+
+        if after != local:
+            ui.notify(
+                f"{self.label} is at {after[:8]}, the newest pushed commit, but this PC "
+                f"is at {(local or 'unknown')[:8]}: push it first (VS Code's Sync, or "
+                "git pushc)",
+                type="warning",
+                multi_line=True,
+                close_button=True,
+            )
+        elif before == after:
+            ui.notify(f"{self.label} was already at {after[:8]}")
+        else:
+            ui.notify(
+                f"{self.label} updated: {before[:8]} → {after[:8]}", type="positive"
+            )
+
+        await self.on_check()
 
     # --- Syncing ---------------------------------------------------------------------
     async def on_sync(self, experiment: str, button: ui.button) -> None:

@@ -10,6 +10,11 @@ A probe run is a folder ``ppo_<paradigm>_p<probe>_s<seed>[_x<scale>]`` under
 ``runs/probes_<preset>/``; ``probe_check.score_to_file`` writes its ``score.csv``
 (one row: result PASS, FAIL or MEASURED and ``worst``) and ``checks.csv`` (one row
 per checked output: state, output, expected, got, tolerance, error, ok).
+
+A run without a score says why (``ProbeRunInfo.status``) and what to do about it
+(``ProbeRunInfo.next_step``): still training, never finished, finished somewhere
+else (a synced run: *Sync results* leaves checkpoints on the cluster, so it can only
+be scored where it trained), finished here but not scored, or its files unreadable.
 """
 
 from __future__ import annotations
@@ -20,6 +25,8 @@ from pathlib import Path
 from typing import Optional
 
 import pandas as pd
+
+from core.runner.registry import current_state
 
 RUN_NAME = re.compile(
     r"^ppo_(?P<paradigm>[a-z]+)_p(?P<probe>\d+[ab]?)_s(?P<seed>\d+)"
@@ -175,6 +182,11 @@ class ProbeRunInfo:
         scale: Times the preset's budget (1 unless escalated).
         score: ``score.csv`` (one row), None before the run is scored.
         checks: ``checks.csv``, None before the run is scored.
+        state: The run's state (``registry.current_state``: ``completed``,
+            ``running``, ``unknown`` for a run left "running" ...).
+        checkpoint: Whether its final checkpoint is in the folder (a synced run's
+            is not).
+        unreadable: ``score.csv`` or ``checks.csv`` is there but cannot be read.
     """
 
     probe: str
@@ -183,6 +195,9 @@ class ProbeRunInfo:
     scale: float
     score: Optional[pd.DataFrame]
     checks: Optional[pd.DataFrame]
+    state: Optional[str] = None
+    checkpoint: bool = False
+    unreadable: bool = False
 
     @property
     def about(self) -> Optional[About]:
@@ -199,12 +214,67 @@ class ProbeRunInfo:
         share of coordinating pairs."""
         return None if self.score is None else float(self.score.worst.iloc[0])
 
+    @property
+    def status(self) -> str:
+        """The result (PASS, FAIL, MEASURED), else why there is none: ``unreadable``,
+        ``running``, ``incomplete`` (never finished), ``no checkpoint here`` (finished
+        elsewhere and synced) or ``not scored`` (finished here, not scored)."""
+        if self.result is not None:
+            return self.result
 
-def _csv(path: Path) -> Optional[pd.DataFrame]:
+        if self.unreadable:
+            return "unreadable"
+
+        if self.state in ("queued", "running"):
+            return "running"
+
+        if self.state != "completed":
+            return "incomplete"
+
+        return "not scored" if self.checkpoint else "no checkpoint here"
+
+    def command(self) -> str:
+        """The probe command that trains this run if it is not finished and scores it
+        once it is; ``<preset>`` is the experiment's (``runs/probes_fast``: ``fast``,
+        ``runs/probes_fast_A``: ``fast:A``)."""
+        scale = "" if self.scale == 1 else f" --budget-scale {self.scale:g}"
+
+        return (
+            "python core/rl/scripts/probe_ppo.py --preset <preset> "
+            f"--probes {self.probe} --paradigms {self.paradigm} --seed {self.seed}"
+            + scale
+        )
+
+    def next_step(self) -> Optional[str]:
+        """What to do to get a result (None when the run has one)."""
+        steps = {
+            "unreadable": "score.csv or checks.csv is in the run's folder but cannot "
+            "be read: open the files to see why, or score the run again with "
+            f"`{self.command()}`.",
+            "running": "Still training: it is scored when it finishes.",
+            "incomplete": f"It never finished (state {self.state}). "
+            f"`{self.command()}` trains it again (a run left running counts as not "
+            "run) and scores it.",
+            "no checkpoint here": "It finished where it was trained, and Sync results "
+            "copies no checkpoints. Score it there with "
+            f"`{self.command()}` (a finished run is not trained again), then sync.",
+            "not scored": f"It finished but was not scored: `{self.command()}` scores "
+            "it (a finished run is not trained again).",
+        }
+
+        return steps.get(self.status)
+
+
+def _csv(path: Path) -> tuple[Optional[pd.DataFrame], bool]:
+    """The table at ``path`` (None when there is none), and whether it is there but
+    cannot be read."""
+    if not path.is_file():
+        return None, False
+
     try:
-        return pd.read_csv(path) if path.is_file() else None
+        return pd.read_csv(path), False
     except (OSError, ValueError, pd.errors.EmptyDataError):
-        return None
+        return None, True
 
 
 def read_probe_run(folder: Path) -> Optional[ProbeRunInfo]:
@@ -215,11 +285,17 @@ def read_probe_run(folder: Path) -> Optional[ProbeRunInfo]:
     if name is None:
         return None
 
+    score, bad_score = _csv(folder / "score.csv")
+    checks, bad_checks = _csv(folder / "checks.csv")
+
     return ProbeRunInfo(
         probe=name["probe"],
         paradigm=name["paradigm"],
         seed=int(name["seed"]),
         scale=float(name["scale"] or 1.0),
-        score=_csv(folder / "score.csv"),
-        checks=_csv(folder / "checks.csv"),
+        score=score,
+        checks=checks,
+        state=current_state(folder),
+        checkpoint=(folder / "checkpoint").is_dir(),
+        unreadable=bad_score or bad_checks,
     )

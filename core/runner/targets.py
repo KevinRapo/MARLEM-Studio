@@ -650,6 +650,32 @@ class RemoteTarget(Target):
     ) -> list[str]:
         return _slurm_fit(self.name, self.settings, spec, nodes, profile)
 
+    # --- Updating the checkout --------------------------------------------------------
+    def update_checkout(self) -> dict:
+        """Bring the cluster's checkout to the newest pushed commit (``git pull
+        --ff-only`` there, as ``git pullc``): ``{"before", "after", "local"}``, the
+        cluster's commit before and after and this machine's. It pulls only what is
+        pushed, so ``after`` differs from ``local`` when this machine's commit is not.
+
+        Raises ``TargetError`` while experiments are queued or running: each task
+        reads the checkout when it starts, so a queued one would run the newer code.
+        A failed pull (diverged history, conflicting changes there) raises
+        ``RemoteError`` with git's message."""
+        active = self.remote.runner("check", "--target", self.name, accept=(0, 1))[
+            "active"
+        ]
+
+        if active:
+            raise TargetError(
+                f"{self.name} has queued or running experiments ({', '.join(active)}): "
+                "update its checkout when they have finished"
+            )
+
+        before = self.remote.head()
+        after = self.remote.update_checkout()
+
+        return {"before": before, "after": after, "local": _git("rev-parse", "HEAD")}
+
     # --- Start and stop ---------------------------------------------------------------
     def _launch(self, spec: Spec, profile: str) -> str:
         experiment = resolve(spec, profile)  # the cluster starts it as it is

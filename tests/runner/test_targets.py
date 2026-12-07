@@ -357,6 +357,8 @@ class FakeRemote:
         self.inputs: list = []  # what each runner call sent to standard input
         self.pulled: list = []
         self.pull_result: int | Exception = 2
+        self.updates = 0  # calls of update_checkout
+        self.updated_to = head
         self.closed = False
 
     def runner(self, *args, accept=(0,), input=None):
@@ -379,6 +381,10 @@ class FakeRemote:
         if isinstance(self.dirty_answer, Exception):
             raise self.dirty_answer
         return self.dirty_answer
+
+    def update_checkout(self):
+        self.updates += 1
+        return self.updated_to
 
     def pull(self, remote_dir, local_dir, skip=()):
         self.pulled.append((remote_dir, local_dir))
@@ -648,6 +654,28 @@ def test_remote_stop_passes_the_names_and_returns_what_was_stopped(tmp_path):
         ("stop", "x", "a", "--target", "taltech"),
         ("stop", "x", "--target", "taltech"),
     ]
+
+
+# --- update the checkout ----------------------------------------------------------------
+def test_remote_update_pulls_and_reports_the_commits(tmp_path, repo):
+    target, fake = remote_target(tmp_path, head="a" * 40)
+    fake.updated_to = "b" * 40
+    assert target.update_checkout() == {
+        "before": "a" * 40,
+        "after": "b" * 40,
+        "local": head_of(repo),
+    }
+    assert fake.updates == 1
+
+
+def test_remote_update_refuses_while_experiments_are_queued_or_running(tmp_path):
+    target, fake = remote_target(tmp_path)
+    fake.answers["check"] = CLUSTER_OK | {"ok": False, "active": ["x"]}
+
+    with pytest.raises(targets.TargetError, match=r"running experiments \(x\)"):
+        target.update_checkout()
+
+    assert fake.updates == 0  # a queued task would have run the newer code
 
 
 # --- sync -------------------------------------------------------------------------------

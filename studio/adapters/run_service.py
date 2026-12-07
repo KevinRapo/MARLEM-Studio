@@ -185,6 +185,17 @@ class RunService:
         every edit."""
         return self.target(target).fit_problems(spec, nodes)
 
+    def update_cluster(self, target: str) -> dict:
+        """Pull the newest pushed commit into the cluster's checkout
+        (``RemoteTarget.update_checkout``): the commits before and after, and this
+        PC's. May take seconds."""
+        found = self.target(target)
+
+        if not isinstance(found, targets.RemoteTarget):
+            raise targets.TargetError(f"{target} is not a cluster used over SSH")
+
+        return found.update_checkout()
+
     def start_experiment(
         self, target: str, spec: targets.Spec, profile: str = "full"
     ) -> str:

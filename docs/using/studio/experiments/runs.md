@@ -17,6 +17,9 @@ On a cluster tab:
 
 - it is read over SSH every 10 s, only while shown; *Refresh now* reads at once;
 - a line at the top says whether the cluster is ready to start runs (*Check*);
+  *Update cluster* pulls the newest pushed commit into the cluster's checkout (as
+  `git pullc`), for a commit pushed without `git shipc`. It pulls only what is pushed,
+  and refuses while experiments there are queued or running;
 - the table adds each run's SLURM state and node;
 - **Sync results** copies an experiment's results to this PC, where
   [Results](results/index.md) reads them. Running experiments can also be followed

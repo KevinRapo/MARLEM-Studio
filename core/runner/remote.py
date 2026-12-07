@@ -387,6 +387,12 @@ class Remote:
         """Whether the cluster's checkout has changes to tracked files."""
         return bool(self._git("status", "--porcelain", "--untracked-files=no").strip())
 
+    def update_checkout(self) -> str:
+        """``git pull --ff-only`` in the cluster's checkout (what ``git pullc`` does
+        from a terminal); returns the commit it is at afterwards."""
+        self._git("pull", "--ff-only")
+        return self.head()
+
     def _git(self, *args: str) -> str:
         what = f"git {args[0]}"
         command = f"git -C {shell_path(self.repo)} {' '.join(args)}"
