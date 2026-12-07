@@ -67,7 +67,7 @@ What it does, in order:
 
 The numbered steps below are the same by hand, and how to start the tool afterwards.
 
-## 1. Get the code
+### 1. Get the code
 
 The code is the `marlem-studio` branch of one public repository:
 
@@ -80,7 +80,7 @@ All commands on these pages run from this folder, the **repository root**.
 
 The `main` branch holds the original MARLEM as published, for reference.
 
-## 2. Create the environment
+### 2. Create the environment
 
 ```
 conda env create -f environment.yml
@@ -102,7 +102,7 @@ CPU.
 In VS Code, open the repository root as a single folder and choose `marlem` as
 the interpreter. The tests and notebooks find the root from there.
 
-## 3. Check it works
+### 3. Check it works
 
 ```
 pytest tests/market
@@ -114,7 +114,7 @@ minute. If they pass, the grid and the market are installed correctly.
 `pytest tests/rl` trains small PPO policies and takes longer. Run it when you change
 the learning layer.
 
-## 4. Start the Studio
+### 4. Start the Studio
 
 ```
 python run_studio.py
@@ -129,7 +129,7 @@ interface to the whole workflow:
 
 It reads and writes the same files as the command line, so you can mix the two.
 
-## 5. Read the docs locally
+### 5. Read the docs locally
 
 To preview the documentation on your own machine, for example while editing it:
 
@@ -149,7 +149,7 @@ This build stops on broken links.
 `python run_all.py` starts both the Studio and the docs preview, each in its own
 window (Windows only).
 
-## 6. This machine's settings (optional)
+### 6. This machine's settings (optional)
 
 Settings that belong to a person or a machine, not to the project, go in a file
 `.env` in the repository root. The file is not committed. To make one, copy
