@@ -26,8 +26,9 @@ The same table picks runs on Results and on [RL probes](../../validate/rl-probes
   experiment, run, algorithm, paradigm, seed, variant, state, start, and the
   held-out money of the trained policy and the baselines. Click a header to sort.
 - **Filters:** targets, folders, experiments, free text, and *Show test runs*.
-- **Ticking:** *Tick shown* ticks every run the filters show, *Untick all* clears,
-  *Ticked only* hides the rest. *Refresh* reads every run again.
+- **Ticking:** *Tick shown* adds every run the filters show to the ticks (ticks
+  hidden by a filter stay), *Tick only shown* ticks those and unticks all others,
+  *Untick all* clears, *Ticked only* hides the rest. *Refresh* reads every run again.
 - **Arms:** a chip per [arm](#arms) of the runs shown or ticked, with how many of its
   runs are ticked (`3/5`); a click ticks all its runs, or unticks them when all are,
   e.g. to leave one arm out for a moment. Shown up to 60 runs (it reads their files).
@@ -58,5 +59,5 @@ A click on a cell of Days opens Inspect on that day, on the arm's median seed by
 money. Charts along an axis have a *Hover* control: all series at the pointer in one
 label, or only the nearest one.
 
-The notebook [`results.ipynb`](../../../../../notebooks/runner/results.ipynb) reads the
+The notebook [`results.ipynb`](../../../../../notebooks/workflow/results.ipynb) reads the
 same tables through [`core/evaluation/results.py`](../../../../../core/evaluation/results.py).

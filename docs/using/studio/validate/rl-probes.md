@@ -5,12 +5,25 @@ the market ([The RL probes](../../../methodology/validation/probes.md)). A probe
 an ordinary run of an experiment named `probes_<preset>`.
 
 - **The run table:** as on Results ([run table](../experiments/results/index.md#the-run-table)),
-  with two more columns: the probe and its result.
+  with two more columns, the probe and its result, and a filter for each of Probe,
+  Paradigm and Result (e.g. every FAIL of probe 6, or every run without a result).
 - **Tick probe runs** to see a summary: each probe against each paradigm, PASS or
   FAIL with the worst error relative to its tolerance.
 - **One probe run at a time:** what the probe tests, its setup, the exact answer,
   what a correct learner shows, the market feature it stands for, and its checks:
   expected against what the trained networks give.
 
-A run without checks shows *not scored*. How any run's training went is on
+A run without checks says why in its Result, and its card says what to do (the
+probe command, `python core/rl/scripts/probe_ppo.py`, which trains a run that is not
+finished and only scores one that is):
+
+| Result | Means |
+|---|---|
+| *running* | Still training; scored when it finishes |
+| *incomplete* | It never finished (its process died, or it failed) |
+| *no checkpoint here* | It finished on a cluster and was synced: *Sync results* copies no checkpoints, so score it on the cluster, then sync |
+| *not scored* | It finished here and has its checkpoint, but was not scored |
+| *unreadable* | `score.csv` or `checks.csv` is there but cannot be read |
+
+How any run's training went is on
 [Results → Learning](../experiments/results/learning.md).

@@ -3,8 +3,8 @@
 One tab per target in ``hpc/targets.toml`` (This PC, TalTech). A tab has one card per
 experiment (the most recently changed first) with the number of runs in each state and
 a button to stop it, and a table of its runs: state, progress, environment steps,
-when it started, elapsed time, ETA, the latest evaluation return and the held-out return, and a Stop
-button on every run that is queued or running. Everything is read from the target's
+when it started, elapsed time, ETA, the latest evaluation return and the held-out
+return, and a Stop button on every run that is queued or running. Everything is read from the target's
 files (the same as ``python -m core.runner status``) and updated in place: a card or a
 table is only touched when what it shows has changed.
 

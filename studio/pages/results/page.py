@@ -7,7 +7,7 @@
     Inspect   what exactly happened? one run, a day at a time
 
 The runs are those of this PC and of each cluster's mirror, read from their
-folders (``core/evaluation/results.py``, the notebook ``notebooks/runner/results.ipynb``
+folders (``core/evaluation/results.py``, the notebook ``notebooks/workflow/results.ipynb``
 reads the same); an arm is grouped and compared by ``core/evaluation/comparison.py``.
 Only the open tab is built. With *Live* on, at once and then
 every 30 s, each cluster is asked which of its experiments have runs queued or

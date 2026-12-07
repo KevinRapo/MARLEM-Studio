@@ -33,8 +33,9 @@ class ValidationService:
         return {k: info for k, info in found.items() if info is not None}
 
     def rl_overview(self) -> pd.DataFrame:
-        """The Results overview with each probe run's ``probe`` and ``result``
-        (empty for other runs)."""
+        """The Results overview with each probe run's ``probe`` and ``result``: PASS,
+        FAIL, MEASURED or why it has none (``ProbeRunInfo.status``); empty for other
+        runs."""
         table = self.results.overview()
 
         if table.empty:
@@ -43,8 +44,6 @@ class ValidationService:
         found = self.probe_runs(list(table.key))
         table = table.copy()
         table["probe"] = [found[k].probe if k in found else "" for k in table.key]
-        table["result"] = [
-            (found[k].result or "not scored") if k in found else "" for k in table.key
-        ]
+        table["result"] = [found[k].status if k in found else "" for k in table.key]
 
         return table

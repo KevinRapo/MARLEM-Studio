@@ -36,9 +36,10 @@ COLUMNS = (
 # The probes: a summary of the ticked probe runs, one run's probe and checks
 # --------------------------------------------------------------------------------------
 def _result_text(info: ProbeRunInfo) -> str:
-    """``PASS 0.42``, ``FAIL 2.66``, ``share 0.50`` (8b), or ``not scored``."""
+    """``PASS 0.42``, ``FAIL 2.66``, ``share 0.50`` (8b), or why there is no result
+    (``incomplete``, ``no checkpoint here`` ...)."""
     if info.result is None:
-        return "not scored"
+        return info.status
 
     if info.result == "MEASURED":
         return f"share {info.worst:.2f}"
@@ -107,9 +108,7 @@ def _probe_card(label: str, info: ProbeRunInfo) -> None:
             )
 
         if info.checks is None:
-            ui.label(
-                "Not scored yet: probe_check.score_to_file writes its checks."
-            ).classes("mls-card-caption")
+            ui.markdown(f"**No checks: {info.status}.** {info.next_step() or ''}")
             return
 
         rows = [
@@ -169,6 +168,7 @@ class ProbesView:
             columns=COLUMNS,
             read=validation.rl_overview,
             kind="probe",
+            facets=[("probe", "Probe"), ("paradigm", "Paradigm"), ("result", "Result")],
         )
 
         # The ticked probe runs, drawn by _show_probes()

@@ -5,10 +5,12 @@ Every run of this PC and of each cluster after *Sync results* on the Runs page
 
 - what is shown: the targets, the folders inside them (at every level; a folder
   includes those under it) and the experiments (each one or more, all when none,
-  each offering what the one before it leaves), the text filter, test-profile runs
-  (``<name>--test``) or not, and *Ticked only*;
-- what is ticked: each run by its box, *Tick shown* (every run the table shows now,
-  on every page of it) and *Untick all*.
+  each offering what the one before it leaves), a select per facet the page gives
+  (a column's values, e.g. the probe page's Probe, Paradigm and Result), the text
+  filter, test-profile runs (``<name>--test``) or not, and *Ticked only*;
+- what is ticked: each run by its box, *Tick shown* (adds every run the table shows
+  now, on every page of it), *Tick only shown* (those and no others) and *Untick
+  all*.
 
 A ticked run stays ticked when a filter hides it, so runs of several experiments
 can be compared. Nothing is read again until Refresh. The ticks and the filters are
@@ -18,7 +20,8 @@ ticks still exist depend on them.
 
 from __future__ import annotations
 
-from typing import Any, Awaitable, Callable, Optional
+import re
+from typing import Any, Awaitable, Callable, Optional, Sequence
 
 import pandas as pd
 from nicegui import run, ui
@@ -66,6 +69,16 @@ def offer(choice: ui.select, options: list | dict) -> None:
         choice.set_value(kept)
 
 
+def natural(value: Any) -> list:
+    """A sort key that puts numbers in their order: ``2`` before ``10``, ``8a``
+    before ``8b`` before ``9``."""
+    return [
+        (0, int(part), "") if part.isdigit() else (1, 0, part)
+        for part in re.split(r"(\d+)", str(value))
+        if part
+    ]
+
+
 def labels_of(keys: list[str]) -> dict[str, str]:
     """A label per run key: ``experiment/run``, and ``target/experiment/run`` when
     the runs come from more than one target (so two targets' runs stay apart)."""
@@ -105,6 +118,9 @@ class RunTable:
         arms: With it, a row of the arms of the runs shown or ticked (``keys`` ->
             ``comparison.Arm``s, e.g. ``ResultsService.arms``), each a chip that ticks
             or unticks all its runs at once.
+        facets: ``(field, label)`` of the overview: a multiple select each, offering
+            the values of the runs the targets, folders and experiments leave; with
+            values chosen, only runs with one of them are shown.
     """
 
     def __init__(
@@ -116,6 +132,7 @@ class RunTable:
         read: Optional[Callable[[], pd.DataFrame]] = None,
         kind: Optional[str] = None,
         arms: Optional[Callable[[list[str]], list]] = None,
+        facets: Sequence[tuple[str, str]] = (),
     ) -> None:
         self.service = service
         self.arms = arms
@@ -179,11 +196,33 @@ class RunTable:
                 on_change=self._tests_changed,
             )
 
-        # Ticking row: Tick shown | Untick all | Ticked only
+        # Facet row (when the page gives facets): a select per column
+        self.facets: dict[str, ui.select] = {}
+
+        if facets:
+            with ui.row().classes("w-full items-center gap-3"):
+                for field, label in facets:
+                    self.facets[field] = checkboxes(
+                        ui.select(
+                            [],
+                            label=label,
+                            on_change=lambda _: self._fill(),
+                            multiple=True,
+                            clearable=True,
+                            value=[],
+                        )
+                    ).style("min-width: 160px")
+
+        # Ticking row: Tick shown | Tick only shown | Untick all | Ticked only
         with ui.row().classes("w-full items-center gap-3"):
             ui.button("Tick shown", icon="done_all", on_click=self.tick_shown).props(
                 "flat no-caps dense"
-            ).tooltip("Tick every run the table shows now, on every page")
+            ).tooltip("Add every run the table shows now, on every page, to the ticks")
+            ui.button(
+                "Tick only shown", icon="checklist", on_click=self.tick_only_shown
+            ).props("flat no-caps dense").tooltip(
+                "Tick every run the table shows now and untick all others"
+            )
             ui.button("Untick all", icon="deselect", on_click=self.untick_all).props(
                 "flat no-caps dense"
             ).tooltip("Untick every run, also those a filter hides")
@@ -230,6 +269,7 @@ class RunTable:
             (self.experiment, "experiments"),
             (self.search, "search"),
             (self.only_ticked, "ticked_only"),
+            *((select, f"facet_{field}") for field, select in self.facets.items()),
         ):
             remember(control, f"{self.memory}_{name}")
 
@@ -270,8 +310,8 @@ class RunTable:
 
     def visible(self) -> pd.DataFrame:
         """The runs the table shows: those offered, narrowed to the chosen targets,
-        folders and experiments, to the filter text (in any column shown) and, with
-        *Ticked only*, to the ticked runs."""
+        folders, experiments and facet values, to the filter text (in any column
+        shown) and, with *Ticked only*, to the ticked runs."""
         table = self._of_folders(self._of_targets(self._offered()))
 
         if table.empty:
@@ -280,6 +320,10 @@ class RunTable:
         if self.experiment.value:
             folders = table.target + "/" + table.experiment
             table = table[folders.isin(self.experiment.value)]
+
+        for field, select in self.facets.items():
+            if select.value and field in table:
+                table = table[table[field].astype(str).isin(select.value)]
 
         text = (self.search.value or "").strip().lower()
 
@@ -312,6 +356,18 @@ class RunTable:
             else []
         )
         offer(self.experiment, experiments)
+
+        if self.experiment.value and len(table):
+            names = table.target + "/" + table.experiment
+            table = table[names.isin(self.experiment.value)]
+
+        for field, select in self.facets.items():
+            values = (
+                set(table[field].dropna().astype(str)) - {""}
+                if field in table
+                else set()
+            )
+            offer(select, sorted(values, key=natural))
 
     def _fill(self) -> None:
         offered = self._offered()
@@ -421,6 +477,12 @@ class RunTable:
         """Tick every run the table shows now (added to the ticks)."""
         shown = list(self.visible().get("key", []))
         self.selected += [k for k in shown if k not in self.selected]
+        self._fill()
+        await self.on_change()
+
+    async def tick_only_shown(self) -> None:
+        """Tick every run the table shows now, and no other."""
+        self.selected = list(self.visible().get("key", []))
         self._fill()
         await self.on_change()
 

@@ -172,7 +172,7 @@ and per-agent tables) and a checkpoint to `runs/` (not in git).
 [Experiments](../studio/build/experiments.md) edits an experiment from a template
 and starts it; [Runs](../studio/experiments/runs.md) follows, stops, restarts and
 syncs; [Results](../studio/experiments/results/index.md) compares finished and
-running runs, as does [results.ipynb](../../../notebooks/runner/results.ipynb).
+running runs, as does [results.ipynb](../../../notebooks/workflow/results.ipynb).
 
 ## Keeping experiments apart
 

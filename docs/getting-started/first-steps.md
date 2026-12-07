@@ -107,7 +107,7 @@ Open **Experiments → Results** and tick the runs. It has four tabs:
 | Market | What did the market do? |
 | Grid | What did the grid do? |
 
-The [notebook](../../notebooks/runner/results.ipynb) reads the same results in
+The [notebook](../../notebooks/workflow/results.ipynb) reads the same results in
 Python.
 
 ## Where to go next

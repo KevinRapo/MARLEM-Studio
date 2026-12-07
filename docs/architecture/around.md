@@ -18,10 +18,9 @@ environment.
 
 | Folder | What the notebooks do |
 |---|---|
-| [`notebooks/demo/`](../../notebooks/demo/) | The whole workflow with the core API, from a network to a run's results |
+| [`notebooks/workflow/`](../../notebooks/workflow/) | End to end with the core API: the whole workflow from a network to a run's results (`full_workflow`), and comparing finished runs (`results`) |
 | [`notebooks/market/`](../../notebooks/market/) | The market in three levels (worked examples, one step, the test days), SimBench's study cases, the money ceiling |
 | [`notebooks/rl/`](../../notebooks/rl/) | The RL probe check in the three paradigms |
-| [`notebooks/runner/`](../../notebooks/runner/) | Comparing finished runs |
 
 ## tests/
 
