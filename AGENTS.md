@@ -44,6 +44,8 @@ hpc/         targets.toml: where experiments run (local, TalTech); the Jupyter j
              on the cluster (hpc.ps1 / hpc.cmd, jupyter.slurm); the cluster's setup
              (cluster-setup.sh, run by setup.ps1 in the root) and the git aliases
 runs/        training runs and results (git-ignored); the runner's one source of truth
+.studio/     the Studio's workspace (git-ignored): network cache, the scenario and
+             experiment being edited, per-browser state; MARLEM_HOME moves it
 ```
 
 ### Landmarks

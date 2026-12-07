@@ -53,6 +53,7 @@ marlem-v2/
 ├─ docs/                           this documentation (Markdown)
 ├─ docs_site/                      builds the website from docs/
 ├─ runs/                           training runs and results (not in git)
+├─ .studio/                        the Studio's workspace: network cache, scenario, browser state (not in git)
 └─ setup.ps1, run_studio.py, …     setup, entry points, the docs site's settings
 ```
 

@@ -57,7 +57,8 @@ def build_services(home: Path | None = None) -> Services:
     """Build all services.
 
     Args:
-        home: Workspace folder; default outside OneDrive (``studio/adapters/workspace.py``).
+        home: Workspace folder; default ``<repo>/.studio``
+            (``studio/adapters/workspace.py``).
     """
     workspace = Workspace(home) if home else Workspace.default()
     results = ResultsService()

@@ -46,7 +46,7 @@ repository root: git-ignored, one `KEY=VALUE` per line.
 | `MARLEM_CLUSTER_PYTHON` | `~/miniforge3/envs/marlem/bin/python` | `targets.toml` |
 | `MARLEM_JUPYTER_PORT` | `9437` | `hpc`, the Jupyter job |
 | `MARLEM_RUNS` | `<repo>/runs` | the runner |
-| `MARLEM_HOME` | `%LOCALAPPDATA%\MARLEM` | the Studio's workspace |
+| `MARLEM_HOME` | `<repo>/.studio` | the Studio's workspace |
 | `MARLEM_STUDIO_PORT`, `MARLEM_STUDIO_SHOW` | `8091`, `1` | the Studio |
 
 [hpc/targets.toml](../../hpc/targets.toml) refers to them as `${KEY}` or

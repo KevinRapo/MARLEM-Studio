@@ -15,7 +15,7 @@ from core import settings as machine
 from studio.adapters.workspace import default_home
 
 # NiceGUI fixes its storage folder when it is imported: keep the per-browser state
-# (dark mode) in the workspace, outside the repository and OneDrive.
+# (dark mode) in the workspace (.studio in the repository, or MARLEM_HOME).
 os.environ.setdefault("NICEGUI_STORAGE_PATH", str(default_home() / "studio-state"))
 
 from nicegui import app, ui  # noqa: E402

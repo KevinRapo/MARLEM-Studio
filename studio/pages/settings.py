@@ -8,7 +8,7 @@ from studio.adapters import workspace
 from studio.components.cards import section
 from studio.components.tables import data_table
 from studio.layout import shell
-from studio.state import reset_services, services
+from studio.state import services
 
 # What the "Prepare" buttons build; levels whose networks are all cached are off.
 PREPARE = (
@@ -159,24 +159,15 @@ def _cache_section() -> None:
 # Workspace folder
 # --------------------------------------------------------------------------------------
 def _workspace_section() -> None:
-    """The workspace folder: where the Studio keeps its data."""
+    """The workspace folder: where the Studio keeps its data (read only)."""
     home = workspace.default_home()
-    source = workspace.home_source()
 
     with section(
         "Workspace folder",
         "Where the Studio keeps its data",
         "storage",
     ):
-        folder = ui.input("Folder", value=str(home)).classes("w-full mls-mono")
-
-        with folder.add_slot("append"):
-            browse = (
-                ui.button(icon="folder_open", on_click=lambda: pick())
-                .props("flat round dense")
-                .tooltip("Browse")
-                .mark("browse")
-            )
+        ui.label(str(home)).classes("mls-mono")
 
         for name, what in (
             ("cache/networks", "built networks"),
@@ -186,64 +177,20 @@ def _workspace_section() -> None:
         ):
             ui.label(f"{home / name}  ·  {what}").classes("mls-card-caption mls-mono")
 
-        if source == "environment":
-            folder.disable()
-            browse.disable()
+        if workspace.home_source() == "environment":
             ui.label(
-                "Set by MARLEM_HOME (an environment variable or .env), which takes "
-                "precedence; remove it to choose the folder here."
-            ).classes("text-warning text-caption")
-        elif source == "default":
-            ui.label("Default folder (nothing chosen yet).").classes("mls-card-caption")
+                "Set by MARLEM_HOME (an environment variable or .env); without it, "
+                "the folder .studio in the repository."
+            ).classes("mls-card-caption")
+        else:
+            ui.label(
+                "The folder .studio in the repository, ignored by git. MARLEM_HOME "
+                "(an environment variable or .env) puts it elsewhere."
+            ).classes("mls-card-caption")
 
         if workspace.is_synced_folder(home):
             ui.label(
                 "This folder is synced by OneDrive: the cache holds large files, "
-                "which sync clients lock and duplicate. Choose a local folder."
+                "which sync clients lock and duplicate. Move the checkout to a local "
+                "folder, or set MARLEM_HOME."
             ).classes("text-warning text-caption")
-
-        ui.label(
-            f"Remembered in {workspace.settings_path()}. Existing files are not "
-            "moved. The per-browser state moves after a restart."
-        ).classes("mls-card-caption")
-
-        async def pick() -> None:
-            """Fill the field from the system's folder dialog; a cancel leaves it."""
-            browse.disable()
-
-            try:
-                chosen = await run.io_bound(
-                    workspace.choose_folder, folder.value, "Workspace folder"
-                )
-            except OSError as error:
-                ui.notify(f"Cannot open the folder dialog: {error}", type="negative")
-                chosen = None
-            finally:
-                browse.enable()
-
-            if chosen:
-                folder.set_value(str(chosen))
-
-        def use(path: str | None) -> None:
-            """Remember ``path`` as the workspace folder (``None`` = default),
-            rebuild the services and reload."""
-            try:
-                new_home = workspace.set_home(path)
-            except OSError as error:
-                ui.notify(f"Cannot use this folder: {error}", type="negative")
-                return
-
-            reset_services()
-            ui.notify(f"Workspace folder: {new_home}")
-            ui.navigate.reload()
-
-        # Button row: Use this folder | Reset to default
-        with ui.row().classes("gap-2"):
-            ui.button(
-                "Use this folder", icon="check", on_click=lambda: use(folder.value)
-            ).props("unelevated").set_enabled(source != "environment")
-            ui.button(
-                "Reset to default",
-                icon="restart_alt",
-                on_click=lambda: use(None),
-            ).props("outline").set_enabled(source == "settings")

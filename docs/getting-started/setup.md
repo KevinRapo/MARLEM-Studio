@@ -173,6 +173,7 @@ Every key is listed in the [HPC setup](hpc-setup.md#this-machines-settings-env).
 | `notebooks/` | Validation and analysis, calling `core/` |
 | `tests/` | `market/`, `rl/`, `runner/`, `evaluation/`, `studio/` |
 | `runs/` | Every training run and its results. Created on the first run; not committed |
+| `.studio/` | The Studio's own data: the network cache, the scenario being edited, browser state. Not committed |
 | `docs/` | These pages |
 
 Every folder and file is described in [Architecture](../architecture/index.md).
