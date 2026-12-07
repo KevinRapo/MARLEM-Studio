@@ -76,8 +76,8 @@ function Start-Jupyter([string[]]$SbatchArgs) {
         Write-Host "Use 'hpc tunnel' to connect or 'hpc stop' to end it."
         return
     }
-    # The cluster folder of the code is named after this checkout's folder
-    # (marlem-studio -> ~/marlem-studio); the job script starts Jupyter in $REPO.
+    # The cluster's checkout: MARLEM_CLUSTER_REPO, else named after this checkout's
+    # folder (marlem-studio -> ~/marlem-studio); the job script starts Jupyter in $REPO.
     $top = (git rev-parse --show-toplevel 2>$null)
     $folder = if ($top) { Split-Path $top -Leaf } else { "marlem-studio" }
     $clusterHome = "$(Remote 'echo $HOME' | Select-Object -Last 1)".Trim()
@@ -85,13 +85,16 @@ function Start-Jupyter([string[]]$SbatchArgs) {
         Write-Host "No answer from '$HostAlias' (VPN? ssh $HostAlias)."
         return
     }
-    $repo = "$clusterHome/$folder"
+    $repo = (Get-Setting "MARLEM_CLUSTER_REPO" "~/$folder") -replace '^~', $clusterHome
     $script = "$repo/hpc/jupyter.slurm"
     if (-not (Remote "test -f $script && echo yes")) {
         Write-Host "No $script on the cluster. Push and pull the code there (git pushc), or run setup.ps1 (docs/getting-started/hpc-setup.md)."
         return
     }
-    $options = @("--parsable", "--export=ALL,REPO=$repo,PORT=$Port")
+    $export = "ALL,REPO=$repo,PORT=$Port"
+    $python = Get-Setting "MARLEM_CLUSTER_PYTHON"
+    if ($python) { $export += ",MARLEM_CLUSTER_PYTHON=$python" }  # the runner's environment
+    $options = @("--parsable", "--export=$export")
     if ($Account) { $options += "--account=$Account" }
     $options += $SbatchArgs
     $id = Remote "sbatch $($options -join ' ') $script" | Select-Object -Last 1

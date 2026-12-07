@@ -26,7 +26,12 @@ else
     bash "$installer" -b -p "$HOME/miniforge3"
     rm -f "$installer"
     # `conda activate` in interactive logins; the job scripts source conda.sh themselves.
-    "$CONDA" init bash
+    # A conda you set up before keeps ~/.bashrc: this Miniforge stays apart from it.
+    if grep -q '>>> conda initialize >>>' "$HOME/.bashrc" 2>/dev/null; then
+        echo "~/.bashrc already starts a conda: left as it is"
+    else
+        "$CONDA" init bash
+    fi
 fi
 
 step "Checkout ($REPO, branch $BRANCH)"

@@ -23,9 +23,9 @@
 #SBATCH --mem=6G                 # 3G: about 40 % of the tasks were killed at start
 #SBATCH --output=probes-%A_%a.out
 
-source ~/miniforge3/etc/profile.d/conda.sh
-conda activate marlem
-cd "${REPO:-$HOME/marlem-studio}"
+REPO="${REPO:-$HOME/marlem-studio}"
+source "$REPO/hpc/activate-env.sh"   # MARLEM_CLUSTER_PYTHON's environment (the checkout's .env)
+cd "$REPO"
 export PYTHONHASHSEED=0 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 # Ray sizes its thread pools by the node's cores (about 480 threads per run on a
 # green node, docs/hpc/resources.md); one thread each brings that to about 175,

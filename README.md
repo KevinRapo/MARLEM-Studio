@@ -43,6 +43,15 @@ builds the environment, and on request sets up the TalTech HPC cluster as well:
 irm https://raw.githubusercontent.com/KevinRapo/MARLEM-Studio/marlem-studio/setup.ps1 | iex
 ```
 
+To try it on this PC only, without the cluster:
+
+```
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/KevinRapo/MARLEM-Studio/marlem-studio/setup.ps1))) -LocalOnly
+```
+
+The [setup page](https://kevinrapo.github.io/MARLEM-Studio/getting-started/setup/) lists
+every option.
+
 With Git and conda already installed, on any system:
 
 ```

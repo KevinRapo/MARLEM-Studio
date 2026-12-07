@@ -6,6 +6,10 @@ With nothing installed yet (no Git, no code), in PowerShell:
 
   irm https://raw.githubusercontent.com/KevinRapo/MARLEM-Studio/marlem-studio/setup.ps1 | iex
 
+With options, e.g. this PC only:
+
+  & ([scriptblock]::Create((irm https://raw.githubusercontent.com/KevinRapo/MARLEM-Studio/marlem-studio/setup.ps1))) -LocalOnly
+
 In a clone, or an unzipped download, from its folder:
 
   powershell -ExecutionPolicy Bypass -File .\setup.ps1
@@ -13,6 +17,7 @@ In a clone, or an unzipped download, from its folder:
   -LocalOnly       this PC only: no SSH, no cluster
   -User <name>     your TalTech user name (asked when needed)
   -Account <acc>   the SLURM billing account (asked when needed)
+  -SshHost <name>  the cluster's SSH alias in ~/.ssh/config (default taltech)
   -Update          also update an existing environment from environment.yml
   -SkipTests       skip the market tests
 
@@ -24,6 +29,7 @@ param(
     [switch]$LocalOnly,
     [string]$User,
     [string]$Account,
+    [string]$SshHost,
     [switch]$Update,
     [switch]$SkipTests
 )
@@ -35,7 +41,7 @@ param(
 $RepoUrl = "https://github.com/KevinRapo/MARLEM-Studio.git"
 $Branch = "marlem-studio"
 $Folder = "marlem-studio"                 # the cluster's checkout has the same name
-$HostAlias = "taltech"                # MARLEM_SSH_HOST's default
+$HostAlias = "taltech"                # MARLEM_SSH_HOST's default; -SshHost or the setting wins (step 2)
 $ClusterHost = "base.hpc.taltech.ee"
 $Extensions = @("ms-python.python", "ms-toolsai.jupyter")
 $Notes = New-Object System.Collections.Generic.List[string]
@@ -165,6 +171,18 @@ function Get-SshUser([string]$Path) {
     return $found
 }
 
+# The first alias in ~/.ssh/config whose HostName is the cluster's, or "": an account
+# set up before this tool, under a name of its own.
+function Find-ClusterAlias([string]$Path) {
+    if (-not (Test-Path $Path)) { return "" }
+    $aliases = @()
+    foreach ($line in Get-Content $Path) {
+        if ($line -match "^\s*Host\s+(.+)$") { $aliases = @($Matches[1].Trim() -split "\s+" | Where-Object { $_ -notmatch "[*?]" }) }
+        elseif ($line -match "^\s*HostName\s+(\S+)" -and $Matches[1] -eq $ClusterHost -and $aliases) { return $aliases[0] }
+    }
+    return ""
+}
+
 # True when the host accepts a connection on the port within 5 s. (Not
 # Test-NetConnection: its progress box ignores $ProgressPreference set here, as
 # preference variables do not reach into module functions, and draws over the output.)
@@ -221,6 +239,7 @@ if ($fromFile -and (Test-Path (Join-Path $here ".git"))) {
     if ($LocalOnly) { $forward += "-LocalOnly" }
     if ($User) { $forward += @("-User", $User) }
     if ($Account) { $forward += @("-Account", $Account) }
+    if ($SshHost) { $forward += @("-SshHost", $SshHost) }
     if ($Update) { $forward += "-Update" }
     if ($SkipTests) { $forward += "-SkipTests" }
     Say "continuing with $target\setup.ps1"
@@ -253,6 +272,29 @@ foreach ($pair in @(@("user.name", "Your name"), @("user.email", "Your e-mail"))
 if (-not (Test-Path $EnvFile)) {
     Copy-Item (Join-Path $Root ".env.example") $EnvFile
     Say ".env created from .env.example"
+}
+
+# The cluster's SSH alias: -SshHost, written to .env so hpc, the runner and the git
+# aliases use it too; else MARLEM_SSH_HOST from the environment or .env; else "taltech".
+if ($SshHost) {
+    if ($SshHost -notmatch "^[A-Za-z0-9_.-]+$") { Fail "'$SshHost' does not look like an SSH alias." }
+    $HostAlias = $SshHost
+    if ($SshHost -ne (Get-DotEnv "MARLEM_SSH_HOST")) {
+        Set-DotEnv "MARLEM_SSH_HOST" $SshHost
+        Say "MARLEM_SSH_HOST=$SshHost in .env"
+    }
+} else {
+    $alias = [Environment]::GetEnvironmentVariable("MARLEM_SSH_HOST")
+    if (-not $alias) { $alias = Get-DotEnv "MARLEM_SSH_HOST" }
+    if ($alias) { $HostAlias = $alias }
+
+    # No setting and no `taltech` alias, but one of your own for the cluster: use it.
+    $own = Find-ClusterAlias $sshConfig
+    if (-not $alias -and -not $LocalOnly -and $null -eq (Get-SshUser $sshConfig) -and $own) {
+        $HostAlias = $own
+        Set-DotEnv "MARLEM_SSH_HOST" $own
+        Say "your SSH alias '$own' for $ClusterHost is used (MARLEM_SSH_HOST=$own in .env)"
+    }
 }
 
 # The cluster: from -User, from an existing `taltech` SSH alias, or asked.

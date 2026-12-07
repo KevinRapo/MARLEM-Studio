@@ -7,7 +7,7 @@ The sections below are what it does, by hand.
 ## Access
 
 - Login node `base.hpc.taltech.ee` with your TalTech user, through an SSH alias
-  (here `taltech`, in `~/.ssh/config`, key login). Off campus, connect the TalTech
+  (`taltech` unless `MARLEM_SSH_HOST` names another, in `~/.ssh/config`, key login). Off campus, connect the TalTech
   VPN first.
 - A key without a passphrase, since `hpc`, `git pushc` and the runner connect
   unattended. In `~/.ssh/config`:
@@ -41,9 +41,9 @@ repository root: git-ignored, one `KEY=VALUE` per line.
 | Key | Default | Used by |
 |---|---|---|
 | `MARLEM_SLURM_ACCOUNT` | none (required to submit) | `targets.toml`, `hpc start` |
-| `MARLEM_SSH_HOST` | `taltech` | `targets.toml`, `hpc` |
-| `MARLEM_CLUSTER_REPO` | `~/marlem-studio` | `targets.toml` |
-| `MARLEM_CLUSTER_PYTHON` | `~/miniforge3/envs/marlem/bin/python` | `targets.toml` |
+| `MARLEM_SSH_HOST` | `taltech` | `targets.toml`, `hpc`, the git aliases, `setup.ps1` |
+| `MARLEM_CLUSTER_REPO` | `~/marlem-studio` (`hpc` and the git aliases: `~/` and this checkout's folder name; `setup.ps1` writes the key when that differs) | `targets.toml`, `hpc`, the git aliases |
+| `MARLEM_CLUSTER_PYTHON` | `~/miniforge3/envs/marlem/bin/python` | `targets.toml`, the Jupyter job (`hpc start` passes it), the probe jobs (from the cluster checkout's `.env`): every job runs in its environment ([activate-env.sh](../../hpc/activate-env.sh)) |
 | `MARLEM_JUPYTER_PORT` | `9437` | `hpc`, the Jupyter job |
 | `MARLEM_RUNS` | `<repo>/runs` | the runner |
 | `MARLEM_HOME` | `<repo>/.studio` | the Studio's workspace |
@@ -117,7 +117,7 @@ what `setup.ps1` does), from the repository root:
 git config --local include.path "$(pwd)/hpc/git-aliases.ini"
 ```
 
-`taltech` in them is your SSH alias.
+They reach the cluster through [pull-cluster.sh](../../hpc/pull-cluster.sh), with the same `MARLEM_SSH_HOST` and `MARLEM_CLUSTER_REPO` as `hpc` and the runner.
 
 | Command | Does |
 |---|---|
@@ -139,16 +139,19 @@ home is not backed up), by hand:
 cd ~
 wget https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh
 bash Miniforge3-Linux-x86_64.sh -b -p ~/miniforge3
-~/miniforge3/bin/conda init bash
-source ~/.bashrc
+grep -q '>>> conda initialize >>>' ~/.bashrc || ~/miniforge3/bin/conda init bash
 git clone -b marlem-studio https://github.com/KevinRapo/MARLEM-Studio.git ~/marlem-studio
-conda env create -f ~/marlem-studio/environment.yml
+~/miniforge3/bin/conda env create -f ~/marlem-studio/environment.yml
 echo "MARLEM_SLURM_ACCOUNT=<account>" > ~/marlem-studio/.env
 openssl rand -hex 16 > ~/.jupyter_token
 chmod 600 ~/.jupyter_token
 ```
 
-The same `environment.yml` builds the environment on this PC. Jupyter listens on
+This Miniforge stays apart from any conda you had before: `conda init` runs only when
+`~/.bashrc` starts none, and the jobs load the environment themselves. With your own
+conda in `~/.bashrc`, activate this one by its path:
+`conda activate ~/miniforge3/envs/marlem`. The same `environment.yml` builds the
+environment on this PC. Jupyter listens on
 the node's network behind the token: reach it only through the tunnel, and keep
 the token file private.
 
