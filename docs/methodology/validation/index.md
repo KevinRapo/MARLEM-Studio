@@ -14,7 +14,7 @@ the participants bid by fixed rules.
 |---|---|---|
 | 1. Formulas | Every equation of the market step on numbers small enough to work out by hand | [market_1_formulas.ipynb](../../../notebooks/market/market_1_formulas.ipynb) |
 | 2. One step | The wiring: each phase of a real step gets the right inputs from the one before | [market_2_step.ipynb](../../../notebooks/market/market_2_step.ipynb), the Studio's Validate → Market → Step |
-| 3. Whole days | The 14 test days played through, every step against rules that must always hold: energy and money balance, battery limits, state carried from step to step | [market_3_days.ipynb](../../../notebooks/market/market_3_days.ipynb) |
+| 3. Whole days | The 14 test days played through, every step against rules that must always hold: energy and money balance, battery limits, state carried from step to step. The rules are [rules.py](../../../core/market/rules.py); the tests assert them on every saved scenario | [market_3_days.ipynb](../../../notebooks/market/market_3_days.ipynb), [test_invariants.py](../../../tests/market/test_invariants.py) |
 | Probes | Scripted cases with a known outcome (M1–M4) | [probes.py](../../../core/market/probes.py), [test_market_probes.py](../../../tests/market/test_market_probes.py), Validate → Market → Probes |
 
 Two notebooks set the references the results are read against:

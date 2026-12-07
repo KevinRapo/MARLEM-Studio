@@ -23,7 +23,8 @@ core/        the MARLEM functionality: everything a notebook can call
   config/      the scenario: network, participants, market rules; save and load
   market/      orders, matching, pricing, DSO, agents, reputation; LocalEnergyMarket;
                indicators.py and ceiling.py: the scoring of a run's tables and the
-               VTI's references (they read tables and run the market's own code)
+               VTI's references (they read tables and run the market's own code);
+               rules.py: the rules every step keeps, checked on played days
   env/         MarketEnv: the market as an RLlib multi-agent environment
   rl/          the RL layer (paradigms on RLlib), with envs/ (the probe
                environments) and scripts/ (the probe check)
