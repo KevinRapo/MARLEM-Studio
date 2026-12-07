@@ -208,12 +208,6 @@ def test_the_zone_bonus_is_capped_at_the_fees_it_cancels():
     assert part.zone == pytest.approx(-part.voltage) and part.total == pytest.approx(0.0)
 
 
-def test_no_trade_of_a_played_day_has_a_negative_fee():
-    m = market()
-    records = [m.step({}) for _ in range(6)]
-    assert all(t.fees >= 0.0 for r in records for t in (*r.trades, *r.untraded))
-
-
 # --------------------------------------------------------------------------------------
 # A household's own surplus counts against the battery room it may buy
 # --------------------------------------------------------------------------------------

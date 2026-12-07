@@ -127,39 +127,23 @@ def test_spaces_and_observations(env):
 # --------------------------------------------------------------------------------------
 # Episodes
 # --------------------------------------------------------------------------------------
-def test_zero_episode_lasts_one_day(env):
+def test_zero_episode_lasts_one_day_and_submits_no_orders(env):
     """A day of zero actions takes exactly ``n_steps`` steps; only the last one
     terminates (every agent and ``__all__``) and nothing is truncated: each day is a
-    task of its own (RP-1f)."""
+    task of its own (RP-1f). The zero policy's quantity share is 0, below the
+    no-order threshold: no order at all. Each agent's reward is then only its
+    untraded energy settled at retail, less the fees of that settlement with the
+    DSO, ``(feed_in * deferred supply - utility * deferred demand - fees) /
+    reward_scale`` (MP-1e, MP-1f)."""
     zero = zero_policy(env)
-    obs = env.reset(seed=1)[0]
+    obs = env.reset(seed=2)[0]
     steps = 0
 
     while True:
-        obs, _, terminated, truncated, _ = env.step(zero(obs))
+        obs, rewards, terminated, truncated, _ = env.step(zero(obs))
         steps += 1
         assert not any(truncated.values())
 
-        if steps < env.market.n_steps:
-            assert not any(terminated.values())
-        else:
-            assert terminated["__all__"] and all(terminated[a] for a in AGENTS)
-            break
-
-    assert steps == env.market.n_steps == 24
-
-
-def test_zero_actions_submit_no_orders(env):
-    """The zero policy's quantity share is 0, below the no-order threshold: no
-    order at all. Each agent's
-    reward is then only its untraded energy settled at retail, less the fees of
-    that settlement with the DSO, ``(feed_in * deferred supply - utility *
-    deferred demand - fees) / reward_scale`` (MP-1e, MP-1f)."""
-    zero = zero_policy(env)
-    obs = env.reset(seed=2)[0]
-
-    while True:
-        obs, rewards, terminated, _, _ = env.step(zero(obs))
         record = env.last_record
         assert len(record.orders) == 0
         utility = record.inputs.utility_price  # the step's
@@ -170,8 +154,13 @@ def test_zero_actions_submit_no_orders(env):
             expected = feed_in * o.deferred_supply_kwh - utility * o.deferred_demand_kwh
             assert rewards[a] == pytest.approx((expected - o.fees) / env.reward_scale)
 
-        if terminated["__all__"]:
+        if steps < env.market.n_steps:
+            assert not any(terminated.values())
+        else:
+            assert terminated["__all__"] and all(terminated[a] for a in AGENTS)
             break
+
+    assert steps == env.market.n_steps == 24
 
 
 def test_reset_plays_the_day_asked_for(env):

@@ -7,7 +7,7 @@
 
 - **One tab per target:** *This PC* and each cluster (`hpc/targets.toml`).
 - **One card per experiment,** newest first: how many runs are in each state, and a
-  table of its runs (state, progress, environment steps, elapsed time, ETA, latest
+  table of its runs (state, progress, environment steps, when it started, elapsed time, ETA, latest
   evaluation and held-out return). *All experiments* shows older ones too.
 - **Stop** a single run, or the whole experiment (asks first).
 - **Restart failed runs:** trains the failed, stopped and lost runs again, from

@@ -35,7 +35,7 @@ core/        the MARLEM functionality: everything a notebook can call
   settings.py  this machine's settings (.env)
 config/      experiments/: experiment specs (JSON, tracked), which runs to train;
              scenarios/: saved scenarios (JSON, the Studio's format)
-notebooks/   call core/ only: market/, rl/, runner/
+notebooks/   call core/ only: demo/ (the whole workflow), market/, rl/, runner/
 analysis/    working scripts that compare synced runs (the experiment diary's tables;
              README.md); trial, not yet decided whether it stays
 tests/       market/, rl/, runner/, evaluation/, studio/

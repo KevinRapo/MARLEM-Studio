@@ -1,30 +1,22 @@
-"""ValidationService: what the Validate pages read.
+"""ValidationService: what the RL probes page reads.
 
-A thin wrapper over two parts of the core:
-
-- the market probes (``core/market/probes.py``), played once
-  and kept until played again (about 10 s, most of it the first power flow);
-- the RL probes' runs: for the runs of ``ResultsService``, which probe each is and
-  what it scored (``core/evaluation/probe_runs.py``, which does not load Ray).
+A thin wrapper over the RL probes' runs: for the runs of ``ResultsService``, which
+probe each is and what it scored (``core/evaluation/probe_runs.py``, which does not
+load Ray).
 
 The pages call it through ``run.io_bound``.
 """
 
 from __future__ import annotations
 
-import threading
-from typing import Optional
-
 import pandas as pd
 
-from core.market import probes
-from core.market.probes import ProbeRun
 from core.evaluation.probe_runs import ProbeRunInfo, read_probe_run
 from studio.adapters.results_service import ResultsService
 
 
 class ValidationService:
-    """The market probes' runs, and the RL probe runs among the finished runs.
+    """The RL probe runs among the finished runs.
 
     Args:
         results: The finished runs (the Results service).
@@ -32,22 +24,7 @@ class ValidationService:
 
     def __init__(self, results: ResultsService) -> None:
         self.results = results
-        self._runs: Optional[list[ProbeRun]] = None
-        self._lock = threading.Lock()
 
-    # --- Market probes ---------------------------------------------------------------
-    def market_probes(self, again: bool = False) -> list[ProbeRun]:
-        """Every market probe; played on the first call, or with ``again``."""
-        with self._lock:
-            if self._runs is None or again:
-                self._runs = probes.play_all()
-            return self._runs
-
-    @property
-    def played(self) -> bool:
-        return self._runs is not None
-
-    # --- RL probes -------------------------------------------------------------------
     def probe_runs(self, keys: list[str]) -> dict[str, ProbeRunInfo]:
         """The probe runs among the runs ``keys``, by key (``read_probe_run``)."""
         found = {

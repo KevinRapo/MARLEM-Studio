@@ -5,8 +5,7 @@ runs it, one step at a time; the other modules are its parts. What a step does:
 [Market step](../../methodology/market/step.md).
 
 An arrow means "imports". Left out: `order.py`, which nearly every module imports;
-`signals.py`, which imports nothing from the market; `probes.py`, which plays the
-market through `lem.py`.
+and `signals.py`, which imports nothing from the market.
 
 ```mermaid
 %%{init: {"flowchart": {"rankSpacing": 34, "nodeSpacing": 18, "padding": 8}}}%%
@@ -33,7 +32,6 @@ flowchart LR
 | [`dso`](../../api/market/dso.md) | `Dso`: tariffs, the third stage, losses, grid fees and who pays them, its balance |
 | [`reputation`](../../api/market/reputation.md) | Reputation (eq. 12): reliability, price fairness and grid contribution, with the decay |
 | [`signals`](../../api/market/signals.md) | The paper's 42 observation signals, each a plain function; open definitions marked `# OPEN` |
-| [`probes`](../../api/market/probes.md) | The market probes: scripted cases with hand-worked outcomes |
 | [`indicators`](../../api/market/indicators.md) | What is computed from a run's saved tables: the indicators per policy and test day (energy money before fees, team money after, the VTI both ways) and the comparisons of runs; reads tables, imports no market code |
 | [`ceiling`](../../api/market/ceiling.md) | The two references of the VTI: the money ceiling and the non-P2P floor, linear programs on energy, and their power flow and fees through the market's own code (`assess_outcomes`) |
 | [`rules`](../../api/market/rules.md) | The rules every step keeps (clearing, energy, money, fees, reputation), checked from outside the market on played days: a PASS/FAIL table; the level 3 notebook shows it, `tests/market/test_invariants.py` asserts it on every scenario |
@@ -41,4 +39,3 @@ flowchart LR
 | [`agent/battery`](../../api/market/agent/battery.md) | `Battery`: its energy, what it can take or give (eq. 15c-d), charging and discharging (eq. 16) |
 | [`agent/rule_based_bid`](../../api/market/agent/rule_based_bid.md) | The rule that writes orders when no agent does |
 
-The market probes M1-M4 are built; M5-M9 are planned.

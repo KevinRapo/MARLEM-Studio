@@ -57,10 +57,11 @@ shown on its own:
 
 No learning is involved: the participants bid by a fixed rule.
 
-The **Probes** tab plays scripted cases whose outcome is known in advance. This is
-the place to understand the market before trusting any training result.
 [The market step](../methodology/market/step.md) explains each stage with its
-equation and the code behind it.
+equation and the code behind it, and the notebook
+[market_1_worked_examples.ipynb](../../notebooks/market/market_1_worked_examples.ipynb)
+works the stages through by hand. This is the place to understand the market before
+trusting any training result.
 
 ## 4. Train: an experiment
 

@@ -64,7 +64,7 @@ docstring says what the page shows.
 | [`run_service`](../../api/studio/adapters/run_service.md) | The runner for the Studio: experiments to edit and start, targets, runs |
 | [`results_service`](../../api/studio/adapters/results_service.md) | What the Results page reads about runs |
 | [`market_service`](../../api/studio/adapters/market_service.md) | The market the Step tab plays, built from the scenario |
-| [`validation_service`](../../api/studio/adapters/validation_service.md) | The market probes and RL probe runs for the Validate pages |
+| [`validation_service`](../../api/studio/adapters/validation_service.md) | The RL probe runs for the RL probes page |
 | [`grid_catalog_service`](../../api/studio/adapters/grid_catalog_service.md), [`profile_service`](../../api/studio/adapters/profile_service.md) | Networks, their facts and cache; profiles and price files |
 | [`workspace`](../../api/studio/adapters/workspace.md) | Where the Studio keeps its data |
 | [`container`](../../api/studio/adapters/container.md), [`models`](../../api/studio/adapters/models.md), [`profile_classes`](../../api/studio/adapters/profile_classes.md) | Building the adapters once; the Studio's own data types; profile classes |

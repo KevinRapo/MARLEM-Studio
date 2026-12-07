@@ -41,7 +41,7 @@ Energy no trade covers is **settled at retail** (without grid fees until 11 Nov 
 
 **Why.** The surplus is not spilled physically: the power flow exports it anyway, since injections follow what the participants did, not their trades. Paying it nothing made `zero` worse than a household outside any market (by 94.67 EUR on 14 July days) and pushed agents to order a sale only to reach the feed-in tariff, paying the DSO's fees for it. Retail settlement is how P2P pilots work: each household keeps its supply contract for what it does not trade, and the market's fees are the cost of using the market. A peer trade then pays off only between the two tariffs. An order that clears with the DSO pays the same tariff plus its fees, so ordering costs something when it finds no peer; naming the DSO as partner becomes pointless (RP-1h)
 
-**Evidence.** Discussion of 4 Nov 2026; [market_ceiling.ipynb](../../notebooks/market/market_ceiling.ipynb) (the gap between `zero` and non-P2P)
+**Evidence.** Discussion of 4 Nov 2026; [market_ceiling.ipynb](../../notebooks/market/market_ceiling.ipynb) (the gap between `zero` and non-P2P, in its version of 4 Nov 2026 in the git history)
 
 **Implemented in.** [reward.py](../../core/env/reward.py) (`net_bill`), `tests/market/test_market_env.py`, `tests/market/test_time_of_use.py`; [Reward](../methodology/environment/reward.md)
 
@@ -114,7 +114,7 @@ No fee part saturates. $C_t$ is the highest loading on the trade's path as a rat
 
 **Why.** With the capped parts the fee reached its ceiling at 86 % loading (thermal at its 0.3 cap) and 100 % (congestion, with $C_t$ capped at 1): a line at 101 % and one at 160 % cost the same, so the fee stopped signalling exactly where the limits are broken, and the development runs found that the fees barely change what is learned. The thermal part read the same loading as the congestion part a second time, with another slope and a cap. A fee may now exceed the trade's value: on a badly overloaded path a trade stops paying
 
-**Evidence.** Discussion of 17 Nov 2026; the edge-cases notebook §4 (`notebooks/market/illustration/edge_cases.ipynb`, removed 7 Dec 2026; in the git history) (the thermal part at its cap from 44 % loading with the paper's threshold); `tests/market/test_fees_timing.py`, `test_untraded_fees.py`, `test_voltage_drop.py`; [market_1_formulas.ipynb](../../notebooks/market/market_1_formulas.ipynb), [market_2_step.ipynb](../../notebooks/market/market_2_step.ipynb)
+**Evidence.** Discussion of 17 Nov 2026; the edge-cases notebook §4 (`notebooks/market/illustration/edge_cases.ipynb`, removed 7 Dec 2026; in the git history) (the thermal part at its cap from 44 % loading with the paper's threshold); `tests/market/test_fees_timing.py`, `test_untraded_fees.py`, `test_voltage_drop.py`; [market_1_worked_examples.ipynb](../../notebooks/market/market_1_worked_examples.ipynb) (then `market_1_formulas.ipynb`), [market_2_step.ipynb](../../notebooks/market/market_2_step.ipynb)
 
 **Implemented in.** [`Dso.congestion`, `fees_of`](../../core/market/dso.py), `GridFees` (no `thermal`), `DsoSetup` (no `thermal_threshold`, `thermal_cap`, `voltage_threshold`), `thesis_rural1.json`, the Studio's Scenario and Summary pages
 
@@ -199,6 +199,18 @@ Order prices are rounded to whole cents (`MarketSetup.price_decimals`, 2); reput
 **Evidence.** Discussion of 31 Oct 2026
 
 **Implemented in.** [lem.py](../../core/market/lem.py) (`_validate`), [scenario.py](../../core/config/scenario.py)
+
+### MP-6d: No market probes
+
+*7 Dec 2026*
+
+The market probes M1-M4 (`core/market/probes.py`, the Studio's Market → Probes tab, `tests/market/test_market_probes.py`) are **removed**, and M5-M9 will not be built.
+
+**Why.** Each probe checked what another check already holds. M1, M2 and M4 (a mutual pair trades in stage 1, a one-sided choice goes to the auction, the rest clears with the DSO) are tested through `MarketEnv` on the real market in `tests/market/test_partner_choice.py`, and the invariants check every order cleared and every DSO trade at the step's tariffs on every saved scenario. M3 (price order and partial fills in the double auction) is now one test of the three stages on five hand-made orders, which pins the trades exactly rather than on one day's profiles. The worked examples explain the same stages. About 850 lines go: one place per job, the tests to check, the notebooks to explain, the Studio to step through the real market.
+
+**Evidence.** Discussion of 7 Dec 2026 ([log](../discussions/2026-12-07-formulas-notebook-and-rl-probes-page.md)); the last version with the probes is in the git history before this change.
+
+**Implemented in.** `tests/market/test_formulas.py` (`test_the_three_stages_share_out_the_orders`); [market_1_worked_examples.ipynb](../../notebooks/market/market_1_worked_examples.ipynb), section 1
 
 ## RL (`RP-`)
 

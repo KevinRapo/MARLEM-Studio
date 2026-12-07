@@ -3,7 +3,7 @@
 One tab per target in ``hpc/targets.toml`` (This PC, TalTech). A tab has one card per
 experiment (the most recently changed first) with the number of runs in each state and
 a button to stop it, and a table of its runs: state, progress, environment steps,
-elapsed time, ETA, the latest evaluation return and the held-out return, and a Stop
+when it started, elapsed time, ETA, the latest evaluation return and the held-out return, and a Stop
 button on every run that is queued or running. Everything is read from the target's
 files (the same as ``python -m core.runner status``) and updated in place: a card or a
 table is only touched when what it shows has changed.
@@ -62,6 +62,7 @@ COLUMNS = [
     {"name": "state", "label": "State", "field": "state", "sortable": True},
     {"name": "progress", "label": "Progress", "field": "progress", "sortable": True},
     {"name": "steps", "label": "Env steps / budget", "field": "steps"},
+    {"name": "started", "label": "Started", "field": "started", "sortable": True},
     {"name": "elapsed", "label": "Elapsed", "field": "elapsed"},
     {"name": "eta", "label": "ETA", "field": "eta"},
     {"name": "last_eval", "label": "Last eval", "field": "last_eval"},
@@ -125,6 +126,12 @@ def _number(value: Optional[float]) -> str:
     return "-" if value is None else f"{value:.2f}"
 
 
+def _when(started: Optional[str]) -> str:
+    """A start time as ``2026-11-02 18:13``, text that sorts by time (``-`` when
+    not known)."""
+    return str(started)[:16].replace("T", " ") if started else "-"
+
+
 def _columns(cluster: bool) -> list[dict]:
     """The table's columns (a cluster's also has the SLURM state and the node)."""
     columns = COLUMNS[:2] + CLUSTER_COLUMNS + COLUMNS[2:] if cluster else COLUMNS
@@ -146,6 +153,7 @@ def _row(run_state: RunState) -> dict[str, Any]:
         "progress": run_state.progress,
         "percent": f"{run_state.progress:.0%}",
         "steps": f"{run_state.env_steps:,} / {budget}",
+        "started": _when(run_state.started),
         "elapsed": _clock(run_state.elapsed_s),
         "eta": _clock(run_state.eta_s),
         "last_eval": _number(run_state.last_eval),

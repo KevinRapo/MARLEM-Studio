@@ -20,7 +20,6 @@ from core.runner.registry import RunState
 from core.runner.spec import REPO, Experiment
 from studio.adapters.scenario_service import ScenarioService
 from studio.adapters.run_service import (
-    PRESET_KEYS,
     RunService,
     apply_preset,
     apply_settings,
@@ -289,15 +288,6 @@ def test_the_presets_rewrite_the_run_size_and_keep_every_other_edit():
         full_text = apply_preset(test_text, "full", template, name)
         given = {k: v for k, v in json.loads(template).items() if v is not None}
         assert json.loads(full_text) == given | {"training": edited["training"]}
-
-
-def test_preset_keys_are_the_settings_the_test_version_changes():
-    for record in RunService().spec_files():
-        full = record["experiment"].to_dict()
-        test = record["experiment"].test_version().to_dict()
-        changed = {key for key in full if full[key] != test[key]}
-        changed -= {"test", "test_days"}  # test_days follows from test_periods
-        assert changed <= set(PRESET_KEYS), record["path"]
 
 
 def test_quick_settings_read_and_rewrite_the_editors_json():

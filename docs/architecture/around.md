@@ -18,7 +18,8 @@ environment.
 
 | Folder | What the notebooks do |
 |---|---|
-| [`notebooks/market/`](../../notebooks/market/) | Validate the market in three levels (formulas, one step, the test days), SimBench's study cases, the money ceiling; `demo/`: the whole workflow with the core API |
+| [`notebooks/demo/`](../../notebooks/demo/) | The whole workflow with the core API, from a network to a run's results |
+| [`notebooks/market/`](../../notebooks/market/) | The market in three levels (worked examples, one step, the test days), SimBench's study cases, the money ceiling |
 | [`notebooks/rl/`](../../notebooks/rl/) | The RL probe check in the three paradigms |
 | [`notebooks/runner/`](../../notebooks/runner/) | Comparing finished runs |
 
@@ -29,7 +30,7 @@ checks and how long it takes: [Validation](../methodology/validation/index.md).
 
 | Folder | Checks |
 |---|---|
-| [`tests/market/`](../../tests/market/) | The market, the environment, the grid methods, the signals, the market probes; what holds in every step of every saved scenario ([test_invariants.py](../../tests/market/test_invariants.py)) |
+| [`tests/market/`](../../tests/market/) | The market, the environment, the grid methods, the signals; the formulas' known answers ([test_formulas.py](../../tests/market/test_formulas.py)); what holds in every step of every saved scenario ([test_invariants.py](../../tests/market/test_invariants.py)) |
 | [`tests/rl/`](../../tests/rl/) | The probe environments, the paradigms' structure, mixed actions, same seed same run, evaluation tables |
 | [`tests/runner/`](../../tests/runner/) | Specs, run states, targets, SLURM and SSH without a cluster, the Studio's run and results services |
 | [`tests/evaluation/`](../../tests/evaluation/) | Reading run folders, arms compared over seeds, validation scores, probe runs |
@@ -51,6 +52,15 @@ How a page looks, the wording of a message, which columns a table shows and help
 a larger test already goes through get no test of their own: the page test opens
 every page, and the invariants cover every scenario. A new page or scenario is
 checked without a new test.
+
+Keep a test when it catches a plausible, consequential mistake the existing tests
+would miss, and name that mistake or the file contract it protects. A case another
+test already covers gets no second test, however short or long the function. Reading
+the code is not a substitute where the invariants are too weak: a wrong pricing
+mechanism still prices between bid and ask.
+
+Tests check, notebooks explain. No test runs a notebook, and a notebook's
+calculations need no matching test each: it explains selected examples.
 
 ## Everything else
 

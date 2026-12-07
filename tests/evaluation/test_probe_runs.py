@@ -8,14 +8,8 @@ import json
 import pandas as pd
 
 from core.evaluation import probe_runs
-from core.rl.scripts.probe_check import PROBES
 from studio.adapters.results_service import ResultsService
 from studio.adapters.validation_service import ValidationService
-
-
-def test_every_probe_is_described_under_its_own_name():
-    assert set(probe_runs.ABOUT) == set(PROBES)
-    assert all(probe_runs.ABOUT[k].name == p.name for k, p in PROBES.items())
 
 
 def _probe_run(folder, scored: bool = True):

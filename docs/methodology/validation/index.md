@@ -12,16 +12,15 @@ the participants bid by fixed rules.
 
 | Level | What it checks | Where |
 |---|---|---|
-| 1. Formulas | Every equation of the market step on numbers small enough to work out by hand | [market_1_formulas.ipynb](../../../notebooks/market/market_1_formulas.ipynb) |
+| 1. Worked examples | The parts of a step that are not obvious from one function, on numbers small enough to follow by hand: the clearing stages, settlement, the fees, reputation. The notebook explains; the tests check the same behaviour, the cases no other test holds in [test_formulas.py](../../../tests/market/test_formulas.py) | [market_1_worked_examples.ipynb](../../../notebooks/market/market_1_worked_examples.ipynb) |
 | 2. One step | The wiring: each phase of a real step gets the right inputs from the one before | [market_2_step.ipynb](../../../notebooks/market/market_2_step.ipynb), the Studio's Validate → Market → Step |
 | 3. Whole days | The 14 test days played through, every step against rules that must always hold: energy and money balance, battery limits, state carried from step to step. The rules are [rules.py](../../../core/market/rules.py); the tests assert them on every saved scenario | [market_3_days.ipynb](../../../notebooks/market/market_3_days.ipynb), [test_invariants.py](../../../tests/market/test_invariants.py) |
-| Probes | Scripted cases with a known outcome (M1–M4) | [probes.py](../../../core/market/probes.py), [test_market_probes.py](../../../tests/market/test_market_probes.py), Validate → Market → Probes |
 
 Two notebooks set the references the results are read against:
 
 | Notebook | What it gives |
 |---|---|
-| [market_ceiling.ipynb](../../../notebooks/market/market_ceiling.ipynb) | The most money the community could make on the test days: the ceiling of the [VTI](../evaluation/metrics.md) |
+| [market_ceiling.ipynb](../../../notebooks/market/market_ceiling.ipynb) | The two ends of the [VTI](../evaluation/metrics.md) on the thesis scenario's summer test days: the most money the community could make (the ceiling) and what each participant makes on its own (the floor) |
 | [simbench_study_cases.ipynb](../../../notebooks/market/simbench_study_cases.ipynb) | How heavily the profiles and SimBench's study cases load each network |
 
 ## The learning layer

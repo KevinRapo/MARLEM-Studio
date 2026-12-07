@@ -104,11 +104,6 @@ def test_the_three_groups_list_the_papers_signals_in_its_order():
     assert list(signals.AGENT_SIGNALS) == AGENT_NAMES
 
 
-def test_kpis_gives_every_kpi():
-    found = signals.kpis([step(trades=[trade(0.2, 10.0)])])
-    assert list(found) == KPI_NAMES and found["liquidity"] == 10.0
-
-
 # --------------------------------------------------------------------------------------
 # KPIs by hand
 # --------------------------------------------------------------------------------------

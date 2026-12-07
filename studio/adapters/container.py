@@ -6,7 +6,7 @@
     market_service        MarketService        the market being stepped
     run_service           RunService           the experiments of this PC and a cluster
     results_service       ResultsService       finished runs, to compare
-    validation_service    ValidationService    the market probes; the RL probe runs' scores
+    validation_service    ValidationService    the RL probe runs' scores
 
 None of these modules loads pandapower when imported (the adapter imports it
 inside functions).

@@ -1,6 +1,6 @@
 # Market
 
-**See the market work, play the scenario before learning, and check it against cases with a known outcome.** No
+**See the market work, and play the scenario before learning.** No
 learning here: participants bid with the market's own rule.
 
 ## Step
@@ -45,16 +45,3 @@ opens it.
   below show*), the highest line and transformer loading and the voltage band per step,
   and the network at that run's step with the highest line loading, lines coloured by
   loading, buses by voltage.
-
-## Probes
-
-Small scripted cases whose result is worked out by hand, each played on the
-power flow ([Validation](../../../methodology/validation/index.md)). They play when the tab
-first opens (about 10 s); *Play again* repeats them.
-
-![Market, the Probes tab](img/market-probes.png)
-
-- **Every probe:** one row per probe, PASS or FAIL over all its steps.
-- **One probe:** pick it and a step: its orders, what a correct
-  market gives, each check against the market's value, the trades, the participants,
-  and the DSO and grid.

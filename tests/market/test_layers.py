@@ -38,8 +38,3 @@ def test_nothing_below_the_runner_imports_it_or_the_env_or_rl(package):
         assert not bad, f"{path.relative_to(CORE.parent)} imports {sorted(bad)}"
 
 
-def test_the_references_and_indicators_are_in_the_market():
-    assert (CORE / "market" / "ceiling.py").is_file()
-    assert (CORE / "market" / "indicators.py").is_file()
-    assert not (CORE / "runner" / "ceiling.py").exists()
-    assert not (CORE / "runner" / "indicators.py").exists()

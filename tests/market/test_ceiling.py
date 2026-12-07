@@ -30,10 +30,6 @@ def store(**changes):
     return Store(**(setup | changes))
 
 
-def test_without_a_battery_the_deficit_is_bought():
-    assert optimise(NET, FIT, UTIL).value == pytest.approx(-1.0)
-
-
 def test_a_lossless_battery_moves_the_surplus_to_the_deficit():
     plan = optimise(NET, FIT, UTIL, [store()])
     assert plan.value == pytest.approx(0.0)

@@ -1,6 +1,5 @@
-"""The Market page, in four files: ``page.py`` (the frame and the tab bar),
-``step.py`` (the Step tab), ``baseline.py`` (the Baseline tab) and ``probes.py``
-(the Probes tab)."""
+"""The Market page, in three files: ``page.py`` (the frame and the tab bar),
+``step.py`` (the Step tab) and ``baseline.py`` (the Baseline tab)."""
 
 from studio.pages.market.page import page
 

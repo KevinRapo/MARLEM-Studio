@@ -46,5 +46,5 @@ Not modelling choices: things to fix.
 ## Not in scope now
 
 SAC with the mixed action (RP-9a); a shared central critic or parameter sharing
-(RP-9b); market probes M5-M9 (MP-6d); replaying a run from its checkpoint (RP-7m); the
+(RP-9b); replaying a run from its checkpoint (RP-7m); the
 Results page's extra views (RP-7i, RP-7j, RP-7k).

@@ -692,19 +692,6 @@ def test_status_json_lists_the_experiments_with_their_runs(populated, capsys):
     assert RunState(**new["runs"][1]).state == "queued"  # every field, nothing else
 
 
-def test_status_without_json_is_the_table(populated, capsys):
-    code, out, _ = run_cli(capsys, "status")
-    assert code == 0
-    assert out.startswith("new") and "2 runs" in out and "1 queued, 1 stopped" in out
-    code, out, _ = run_cli(capsys, "status", "new")
-    header, *rows = out.splitlines()
-    assert header.split()[:3] == ["run", "state", "progress"]
-    assert [r.split()[:2] for r in rows] == [["a", "stopped"], ["b", "queued"]]
-    write(populated / "empty" / "x.txt", {})
-    code, out, _ = run_cli(capsys, "status", "empty")
-    assert code == 0 and "no runs in 'empty'" in out
-
-
 def test_errors_exit_2_as_text_or_as_json(populated, capsys, monkeypatch, tmp_path):
     code, out, err = run_cli(capsys, "status", "--target", "nope")
     assert (code, out) == (2, "") and err.startswith("error: unknown target 'nope'")

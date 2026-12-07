@@ -86,7 +86,7 @@ The list is ordered by ID. A decision ID's digit is the topic it belongs to (a s
 |---|---|---|---|---|
 | MP-6a, RP-7e | Which KPIs are reported next to the bill; the DSO's trades in them, $q_\text{available}$, the DSO's balance | [signals.py](../../core/market/signals.py#L71) | open | 2026-10-22 |
 | MP-6c | Battery self-consumption in the non-P2P baseline | [The floor](../methodology/evaluation/index.md#the-floor-non_p2p) | decided → [decision log](decisions.md) (with MP-1e: non-P2P is `zero`, its batteries following each owner's balance) | 2026-11-03 |
-| MP-6d (proposed) | Market probes M5-M9 (M1-M4 are built, with the Studio's page) | [probes.py](../../core/market/probes.py) | open | 2026-10-26 |
+| MP-6d | Market probes M5-M9 (M1-M4 were built, with the Studio's page) | [decision log](decisions.md#mp-6d-no-market-probes) | decided → [decision log](decisions.md): no market probes, M1-M4 removed | 2026-10-26 |
 
 ## Learning and results (`RP-`)
 
