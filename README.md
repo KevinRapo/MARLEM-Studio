@@ -35,7 +35,7 @@ are theirs. This version:
 
 ## Quick start
 
-On Windows, in PowerShell, from the folder that should hold the code. This installs
+On Windows, in PowerShell, **from the folder that should hold the code**. This installs
 what is missing (Git, Miniforge, VS Code), clones the code into `marlem-studio` and
 builds the environment, and on request sets up the TalTech HPC cluster as well:
 
@@ -54,34 +54,34 @@ pytest tests/market
 python run_studio.py
 ```
 
-The Studio opens at <http://localhost:8091>. The
+The Studio opens at [http://localhost:8091](http://localhost:8091). The
 [setup page](https://kevinrapo.github.io/MARLEM-Studio/getting-started/setup/)
 has the details, then go on with
 [First steps](https://kevinrapo.github.io/MARLEM-Studio/getting-started/first-steps/).
 
 ## Documentation
 
-**<https://kevinrapo.github.io/MARLEM-Studio/>**, built from [docs/](docs/):
+**[https://kevinrapo.github.io/MARLEM-Studio/](https://kevinrapo.github.io/MARLEM-Studio/)**, built from [docs/](docs/):
 
-| Tab | For |
-|---|---|
-| **Start** | Setup, the cluster setup, a first run, the glossary |
-| **Use** | Data, running experiments here or on the cluster, the Studio |
-| **Method** | What the model computes and why: market, environment, learning, evaluation, validation |
-| **Reference** | Every setting, every saved file, the architecture and the API |
+| Tab                       | For                                                                                      |
+| ------------------------- | ---------------------------------------------------------------------------------------- |
+| **Start**           | Setup, the cluster setup, a first run, the glossary                                      |
+| **Use**             | Data, running experiments here or on the cluster, the Studio                             |
+| **Method**          | What the model computes and why: market, environment, learning, evaluation, validation   |
+| **Reference**       | Every setting, every saved file, the architecture and the API                            |
 | **Research record** | The original as published, what was wrong with its release, and the experiments run here |
 
 ## Repository
 
-| Folder | Holds |
-|---|---|
-| `core/` | Everything that computes: `grid/`, `market/`, `env/`, `rl/`, `runner/`, `evaluation/` |
-| `studio/` | The Studio (NiceGUI), on top of `core/` |
-| `config/` | Scenarios and experiment specs |
-| `notebooks/` | Validation and analysis, calling `core/` |
-| `tests/` | The test suite (pytest) |
-| `hpc/` | The cluster: run targets, the Jupyter job, the setup script for the cluster |
-| `docs/` | The documentation |
+| Folder         | Holds                                                                                             |
+| -------------- | ------------------------------------------------------------------------------------------------- |
+| `core/`      | Everything that computes: `grid/`, `market/`, `env/`, `rl/`, `runner/`, `evaluation/` |
+| `studio/`    | The Studio (NiceGUI), on top of `core/`                                                         |
+| `config/`    | Scenarios and experiment specs                                                                    |
+| `notebooks/` | Validation and analysis, calling `core/`                                                        |
+| `tests/`     | The test suite (pytest)                                                                           |
+| `hpc/`       | The cluster: run targets, the Jupyter job, the setup script for the cluster                       |
+| `docs/`      | The documentation                                                                                 |
 
 Two branches: **`marlem-studio`** (this one, the default) and **`main`**, the
 original MARLEM as published, kept for reference.
