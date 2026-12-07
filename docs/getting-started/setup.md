@@ -46,9 +46,19 @@ Code > Download ZIP, unzip, and run the same command in the unzipped folder. It
 clones a proper checkout into `marlem-studio` beside it (a ZIP cannot pull updates)
 and carries on there; the unzipped folder can then be deleted.
 
-Options go after the command: `-LocalOnly` leaves the cluster out without asking,
-`-SkipTests` skips the tests (all options: the script's first lines). With the
-one-liner, options need this form:
+Without options the script asks what it needs. Options answer a question in advance
+or change a step:
+
+| Option | What it does |
+|---|---|
+| `-LocalOnly` | This PC only: no TalTech question, no SSH, nothing on the cluster |
+| `-User <name>` | Your TalTech user name (your Uni-ID), so it is not asked |
+| `-Account <account>` | The SLURM billing account, e.g. `user_<name>` or `project_<name>`, so it is not asked. Your user name must be a member of it; SLURM checks that only at the first submission |
+| `-Update` | Also update the `marlem` environment from `environment.yml` when it exists already (without it, an existing environment is left as it is) |
+| `-SkipTests` | Skip the market tests at the end of step 5 (about a minute) |
+
+They go after the command, e.g. `.\setup.ps1 -LocalOnly`. With the one-liner,
+options need this form:
 
 ```
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/KevinRapo/MARLEM-Studio/marlem-studio/setup.ps1))) -LocalOnly
