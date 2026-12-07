@@ -9,9 +9,9 @@
 #   mkdocs build --strict               # check, static site in site/
 #   python docs_site/export_drawio.py   # after editing a .drawio diagram
 
-site_name: MARLEM v2
+site_name: MARLEM Studio
 site_url: https://kevinrapo.github.io/MARLEM-Studio/
-site_description: MARLEM rebuilt on SimBench networks (V2, PPO with mixed market actions)
+site_description: MARLEM rebuilt on SimBench networks (PPO with mixed market actions)
 repo_url: https://github.com/KevinRapo/MARLEM-Studio
 edit_uri: blob/marlem-studio/docs/
 dev_addr: 127.0.0.1:8001

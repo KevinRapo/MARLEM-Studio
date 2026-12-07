@@ -129,7 +129,7 @@ class Run:
     """One training run.
 
     Attributes:
-        algorithm: ``"ppo"`` (the only one in V2).
+        algorithm: ``"ppo"`` (the only supported algorithm).
         paradigm: ``"ctce"``, ``"ctde"`` or ``"dtde"``.
         env_class: The multi-agent environment class.
         env_config: Its config.

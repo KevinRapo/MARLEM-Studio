@@ -62,8 +62,8 @@ from core.rl_defaults import NETWORK, SETTINGS
 
 
 class Algorithm(str, Enum):
-    """The algorithms of V2: RLlib's PPO only (kept as a name, so runs and
-    experiment files keep their ``algorithm`` field)."""
+    """RLlib's PPO, kept as a name so runs and
+    experiment files keep their ``algorithm`` field."""
 
     PPO = "ppo"
 
@@ -112,7 +112,7 @@ def build_config(
     """The RLlib configuration of one run.
 
     Args:
-        algorithm: ``"ppo"`` (the only one in V2).
+        algorithm: ``"ppo"`` (the only supported algorithm).
         paradigm: CTCE, CTDE or DTDE.
         env_class: A multi-agent environment built as ``env_class(env_config)``,
             with ``agents_id``, a flat ``Box`` observation and any action space

@@ -1,6 +1,6 @@
 # The observation vector
 
-What each agent observes in marlem-v2: the paper's 42 signals in its three groups
+What each agent observes in marlem-studio: the paper's 42 signals in its three groups
 ([P1] Table 2), then the other agents' reputations. MARLEM's own definitions, from
 the original code, are listed in
 [Learning layer §1.2](../../original/learning.md#the-42-signals-as-marlem-defines-them);
@@ -131,7 +131,7 @@ be told apart. This is open (`# OPEN E-07` in `_observe`).
 
 ## How it differs from MARLEM
 
-| Row | marlem-v2 | MARLEM |
+| Row | marlem-studio | MARLEM |
 |---|---|---|
 | Market 1-2 | sin and cos of the hour | the step and the hour as numbers |
 | Market 3 | peer trades only, carried over without any | the DSO's trades included (M-15), the tariffs' midpoint without any |

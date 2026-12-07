@@ -125,7 +125,7 @@ REPO = Path(__file__).resolve().parents[2]
 
 # Kept in step with core.rl.config (a test compares them): importing the enums from
 # there would load Ray and torch just to read a status.
-ALGORITHMS = ("ppo",)  # V2: PPO only
+ALGORITHMS = ("ppo",)  # PPO only
 PARADIGMS = ("ctce", "ctde", "dtde")
 MARKET_ENVS = ("market", "core.env:MarketEnv", "core.env.market_env:MarketEnv")
 HELDOUT_SEED_START = 2000

@@ -1,4 +1,4 @@
-# MARLEM v2
+# MARLEM Studio
 
 A tool for studying **local energy markets with multi-agent reinforcement
 learning** on real low-voltage networks.

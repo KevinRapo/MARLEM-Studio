@@ -5,11 +5,11 @@
 #
 # setup.ps1 copies it to the cluster and runs it there. By hand, on the login node:
 #   bash cluster-setup.sh [account] [checkout folder] [repository URL] [branch]
-# Defaults: no account, ~/marlem-v2, the public repository, marlem-studio.
+# Defaults: no account, ~/marlem-studio, the public repository, marlem-studio.
 set -euo pipefail
 
 ACCOUNT="${1:-}"
-REPO="${2:-$HOME/marlem-v2}"
+REPO="${2:-$HOME/marlem-studio}"
 URL="${3:-https://github.com/KevinRapo/MARLEM-Studio.git}"
 BRANCH="${4:-marlem-studio}"
 CONDA="$HOME/miniforge3/bin/conda"

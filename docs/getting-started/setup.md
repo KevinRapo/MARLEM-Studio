@@ -33,9 +33,9 @@ irm https://raw.githubusercontent.com/KevinRapo/MARLEM-Studio/marlem-studio/setu
 ```
 
 It downloads only the script, which installs Git, clones the code into
-`marlem-v2` and carries on there.
+`marlem-studio` and carries on there.
 
-**With Git**, clone as in step 1, then from `marlem-v2`:
+**With Git**, clone as in step 1, then from `marlem-studio`:
 
 ```
 powershell -ExecutionPolicy Bypass -File .\setup.ps1
@@ -43,7 +43,7 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
 
 **As a fallback**, without the one-liner: on the repository's GitHub page,
 Code > Download ZIP, unzip, and run the same command in the unzipped folder. It
-clones a proper checkout into `marlem-v2` beside it (a ZIP cannot pull updates)
+clones a proper checkout into `marlem-studio` beside it (a ZIP cannot pull updates)
 and carries on there; the unzipped folder can then be deleted.
 
 Options go after the command: `-LocalOnly` leaves the cluster out without asking,
@@ -58,7 +58,7 @@ What it does, in order:
 
 | Step | It |
 |---|---|
-| 1. The code | outside a clone: installs Git if missing and clones into `marlem-v2`, then goes on there. A ZIP has no git history, so it too gets a clone, and its folder can be deleted |
+| 1. The code | outside a clone: installs Git if missing and clones into `marlem-studio`, then goes on there. A ZIP has no git history, so it too gets a clone, and its folder can be deleted |
 | 2. Questions | a git name and e-mail if unset; your TalTech user name (Enter: this PC only) and billing account; whether to install VS Code |
 | 3. Tools | allows PowerShell scripts for your user; Miniforge if there is no conda (an existing Miniconda or Anaconda is used); VS Code and its Python and Jupyter extensions |
 | 4. Connection | with a TalTech user: the `taltech` alias in `~/.ssh/config`, the VPN check, an SSH key put on the cluster (your password, once) |
@@ -72,8 +72,8 @@ The numbered steps below are the same by hand, and how to start the tool afterwa
 The code is the `marlem-studio` branch of one public repository:
 
 ```
-git clone -b marlem-studio https://github.com/KevinRapo/MARLEM-Studio.git marlem-v2
-cd marlem-v2
+git clone -b marlem-studio https://github.com/KevinRapo/MARLEM-Studio.git marlem-studio
+cd marlem-studio
 ```
 
 All commands on these pages run from this folder, the **repository root**.

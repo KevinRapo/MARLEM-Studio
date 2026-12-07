@@ -4,7 +4,7 @@
 experiment out in full (``core.runner.spec.written_out``), so the Studio can show
 every setting with its value without loading Ray.
 
-- ``SETTINGS``: the hyperparameters per algorithm (V2: PPO only), passed to
+- ``SETTINGS``: the hyperparameters per algorithm (PPO only), passed to
   ``AlgorithmConfig.training``; an experiment's ``training`` overrides them. Any
   other key of RLlib's ``training()`` may be given too and then has RLlib's default
   until it is. The record of a run (``run.json``) holds every PPO setting with the

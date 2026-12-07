@@ -4,7 +4,7 @@ Reference: docs/getting-started/notebooks.md
 
   hpc start [sbatch options]   submit hpc/jupyter.slurm, wait until Jupyter runs, open the tunnel
                                e.g. hpc start -c 78 --mem=60G -t 01:30:00
-                               (Jupyter runs in ~/<current git branch> on the cluster)
+                               (Jupyter runs in ~/<local checkout folder> on the cluster)
   hpc tunnel                   (re)open the tunnel to the running job
   hpc status                   your jobs and the end of the Jupyter log
   hpc log                      the last 30 lines of the Jupyter log
@@ -77,15 +77,15 @@ function Start-Jupyter([string[]]$SbatchArgs) {
         return
     }
     # The cluster folder of the code is named after this checkout's folder
-    # (marlem-v2 -> ~/marlem-v2); the job script starts Jupyter in $REPO.
+    # (marlem-studio -> ~/marlem-studio); the job script starts Jupyter in $REPO.
     $top = (git rev-parse --show-toplevel 2>$null)
-    $branch = if ($top) { Split-Path $top -Leaf } else { "marlem-v2" }
+    $folder = if ($top) { Split-Path $top -Leaf } else { "marlem-studio" }
     $clusterHome = "$(Remote 'echo $HOME' | Select-Object -Last 1)".Trim()
     if (-not $clusterHome) {
         Write-Host "No answer from '$HostAlias' (VPN? ssh $HostAlias)."
         return
     }
-    $repo = "$clusterHome/$branch"
+    $repo = "$clusterHome/$folder"
     $script = "$repo/hpc/jupyter.slurm"
     if (-not (Remote "test -f $script && echo yes")) {
         Write-Host "No $script on the cluster. Push and pull the code there (git pushc), or run setup.ps1 (docs/getting-started/hpc-setup.md)."

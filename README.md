@@ -36,7 +36,7 @@ are theirs. This version:
 ## Quick start
 
 On Windows, in PowerShell, from the folder that should hold the code. This installs
-what is missing (Git, Miniforge, VS Code), clones the code into `marlem-v2` and
+what is missing (Git, Miniforge, VS Code), clones the code into `marlem-studio` and
 builds the environment, and on request sets up the TalTech HPC cluster as well:
 
 ```
@@ -46,8 +46,8 @@ irm https://raw.githubusercontent.com/KevinRapo/MARLEM-Studio/marlem-studio/setu
 With Git and conda already installed, on any system:
 
 ```
-git clone -b marlem-studio https://github.com/KevinRapo/MARLEM-Studio.git marlem-v2
-cd marlem-v2
+git clone -b marlem-studio https://github.com/KevinRapo/MARLEM-Studio.git marlem-studio
+cd marlem-studio
 conda env create -f environment.yml
 conda activate marlem
 pytest tests/market

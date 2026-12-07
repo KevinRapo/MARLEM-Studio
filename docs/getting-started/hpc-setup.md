@@ -42,7 +42,7 @@ repository root: git-ignored, one `KEY=VALUE` per line.
 |---|---|---|
 | `MARLEM_SLURM_ACCOUNT` | none (required to submit) | `targets.toml`, `hpc start` |
 | `MARLEM_SSH_HOST` | `taltech` | `targets.toml`, `hpc` |
-| `MARLEM_CLUSTER_REPO` | `~/marlem-v2` | `targets.toml` |
+| `MARLEM_CLUSTER_REPO` | `~/marlem-studio` | `targets.toml` |
 | `MARLEM_CLUSTER_PYTHON` | `~/miniforge3/envs/marlem/bin/python` | `targets.toml` |
 | `MARLEM_JUPYTER_PORT` | `9437` | `hpc`, the Jupyter job |
 | `MARLEM_RUNS` | `<repo>/runs` | the runner |
@@ -52,7 +52,7 @@ repository root: git-ignored, one `KEY=VALUE` per line.
 [hpc/targets.toml](../../hpc/targets.toml) refers to them as `${KEY}` or
 `${KEY:-default}`. A missing value is an error only where it is used: the PC
 needs no account to list or watch the cluster, but the cluster's checkout needs
-one to submit, so put a `.env` there too (`~/marlem-v2/.env`, at least
+one to submit, so put a `.env` there too (`~/marlem-studio/.env`, at least
 `MARLEM_SLURM_ACCOUNT`).
 
 ## What is where
@@ -60,9 +60,9 @@ one to submit, so put a `.env` there too (`~/marlem-v2/.env`, at least
 | Thing | Where |
 |---|---|
 | Notebook files you edit | This PC |
-| Code the cluster runs (`core/`) | Cluster: `~/marlem-v2`, a clone of branch `marlem-studio` |
+| Code the cluster runs (`core/`) | Cluster: `~/marlem-studio`, a clone of branch `marlem-studio` |
 | Submitted experiment and scenarios | Sent from this PC; saved under the cluster's `runs/<experiment>/` |
-| Results (`runs/`) | Cluster: `~/marlem-v2/runs/`; synced experiments on this PC in `runs/@taltech/` |
+| Results (`runs/`) | Cluster: `~/marlem-studio/runs/`; synced experiments on this PC in `runs/@taltech/` |
 | Python environment | Cluster: `~/miniforge3/envs/marlem` |
 | Jupyter job script | [hpc/jupyter.slurm](../../hpc/jupyter.slurm), in the cluster's checkout |
 | Jupyter token, logs | Cluster: `~/.jupyter_token`, `~/jupyter-<jobid>.out` |
@@ -90,10 +90,10 @@ that loads a file on the cluster still needs that file there.
 
 - One `jupyter` job at a time: `hpc start` refuses a second.
 - The job runs in the cluster folder named after the branch checked out here
-  (`marlem-v2` → `~/marlem-v2`), so that checkout must have `hpc/jupyter.slurm`.
+  (`marlem-studio` → `~/marlem-studio`), so that checkout must have `hpc/jupyter.slurm`.
 - sbatch options given to `hpc start` override the script's `#SBATCH` lines.
 
-**Install:** add `marlem-v2\hpc` to the user PATH, from the repository root:
+**Install:** add `marlem-studio\hpc` to the user PATH, from the repository root:
 
 ```powershell
 $helperDirectory = (Resolve-Path .\hpc).Path
@@ -121,7 +121,7 @@ git config --local include.path "$(pwd)/hpc/git-aliases.ini"
 
 | Command | Does |
 |---|---|
-| `git pushc` | Push, then `git pull --ff-only` on the cluster in the folder of the same name as this checkout (`~/marlem-v2`) |
+| `git pushc` | Push, then `git pull --ff-only` on the cluster in the folder of the same name as this checkout (`~/marlem-studio`) |
 | `git shipc "message"` | `git add -A`, commit, `git pushc`; each step only if the previous one succeeded |
 
 `add -A` stages everything, new files included (`.env` is ignored): check
@@ -140,9 +140,9 @@ wget https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge
 bash Miniforge3-Linux-x86_64.sh -b -p ~/miniforge3
 ~/miniforge3/bin/conda init bash
 source ~/.bashrc
-git clone -b marlem-studio https://github.com/KevinRapo/MARLEM-Studio.git ~/marlem-v2
-conda env create -f ~/marlem-v2/environment.yml
-echo "MARLEM_SLURM_ACCOUNT=<account>" > ~/marlem-v2/.env
+git clone -b marlem-studio https://github.com/KevinRapo/MARLEM-Studio.git ~/marlem-studio
+conda env create -f ~/marlem-studio/environment.yml
+echo "MARLEM_SLURM_ACCOUNT=<account>" > ~/marlem-studio/.env
 openssl rand -hex 16 > ~/.jupyter_token
 chmod 600 ~/.jupyter_token
 ```

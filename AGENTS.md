@@ -1,9 +1,9 @@
-# AGENTS.md: implementation guide for MARLEM v2
+# AGENTS.md: implementation guide for MARLEM Studio
 
-Branch `marlem-studio` (checked out as `marlem-v2/`): the market, grid, Studio and runner, with RLlib's PPO and the
+Branch `marlem-studio` (checked out as `marlem-studio/`): the market, grid, Studio and runner, with RLlib's PPO and the
 paper's mixed market action (continuous price and quantity, categorical side and
 partner). What it does and why is in the [overview](docs/methodology/index.md). On the cluster this
-branch is its own checkout, `~/marlem-v2`, with its own `runs/`.
+branch is its own checkout, `~/marlem-studio`, with its own `runs/`.
 
 Where things are in this repository and the rules for changing them. What the
 thesis is about, where the work stands and what comes next are in the workspace's

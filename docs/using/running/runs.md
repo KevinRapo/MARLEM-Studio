@@ -24,7 +24,7 @@ observation and action are [MarketEnv](../../../core/env/market_env.py)'s
 
 ## Commands
 
-From the `marlem-v2` root, in the `marlem` environment:
+From the `marlem-studio` root, in the `marlem` environment:
 
 ```powershell
 python -m core.runner check config/experiments/smoke.json --target taltech
@@ -57,7 +57,7 @@ starts failed, stopped and lost ones again, **from scratch** (there is no
 checkpoint resume). A changed spec, or a changed scenario, is refused: use a new
 name.
 
-The cluster's checkout is `~/marlem-v2` (branch `marlem-studio`) with its own `runs/`;
+The cluster's checkout is `~/marlem-studio` (branch `marlem-studio`) with its own `runs/`;
 synced results land in `runs/@taltech/` on this PC
 ([setup](../../getting-started/hpc-setup.md#what-is-where)).
 
@@ -81,7 +81,7 @@ flowchart LR
    Start adds a date and time if the name is already taken.
 2. **Check and send.** `RemoteTarget` checks readiness, matching Git commits, a clean
    cluster checkout and resource fit. Over SSH it runs the cluster's configured
-   Python in `~/marlem-v2`: `python -m core.runner start - --target taltech --json`.
+   Python in `~/marlem-studio`: `python -m core.runner start - --target taltech --json`.
    The `-` means read the experiment JSON from standard input. Neither source JSON
    file needs to exist in the cluster's `config/` folders.
 3. **Save and submit on the login node.** There, `sbatch` is available, so the runner
@@ -142,7 +142,7 @@ An experiment file needs at least `scenario`, `algorithms`, `paradigms`, `seeds`
 `budget`; without `train_days` it trains on `grid.day` alone, without `test_periods`
 it has no held-out evaluation ([Configuration](../../reference/config.md#run)).
 
-In Python, from the `marlem-v2` root (the RL code is imported as `core.rl`, the
+In Python, from the `marlem-studio` root (the RL code is imported as `core.rl`, the
 market as `core.*`):
 
 ```python

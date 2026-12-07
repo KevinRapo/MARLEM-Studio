@@ -8,7 +8,7 @@
 ## The folders
 
 ```text
-marlem-v2/
+marlem-studio/
 ├─ core/                           the functionality: everything a notebook can call
 │  ├─ config/                      the scenario: network, participants, market rules
 │  │  ├─ scenario.py

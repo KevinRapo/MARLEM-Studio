@@ -1,6 +1,6 @@
 # Open items
 
-The one list of every question about V2, open or decided. A decided item stays in its
+The one list of every question about MARLEM Studio, open or decided. A decided item stays in its
 section, with its status changed; a question that turns out not to be one is removed. A status is `inbox`
 (noticed, not yet looked at), `open`, `parked` (on purpose, for later) or
 `decided → ...`: what was chosen, with a link to where it is implemented or to the

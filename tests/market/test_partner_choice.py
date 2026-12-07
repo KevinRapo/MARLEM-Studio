@@ -8,7 +8,7 @@ replaced by the scenario's rule-based choice), what the partner observation hold
 and when, how stage 1 of the clearing treats compatible, incompatible and
 one-sided choices, and that a run's scales stay those of its training days.
 
-The market's clearing is not changed by V2: stage 1 pairs agents that named each
+The market's clearing is not changed by MARLEM Studio: stage 1 pairs agents that named each
 other on opposite sides with bid >= ask, every other order goes to the double
 auction, and what is left to the DSO in stage 3.
 """

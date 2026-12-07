@@ -34,7 +34,7 @@ param(
 
 $RepoUrl = "https://github.com/KevinRapo/MARLEM-Studio.git"
 $Branch = "marlem-studio"
-$Folder = "marlem-v2"                 # the cluster's checkout has the same name
+$Folder = "marlem-studio"                 # the cluster's checkout has the same name
 $HostAlias = "taltech"                # MARLEM_SSH_HOST's default
 $ClusterHost = "base.hpc.taltech.ee"
 $Extensions = @("ms-python.python", "ms-toolsai.jupyter")

@@ -25,7 +25,7 @@
 
 source ~/miniforge3/etc/profile.d/conda.sh
 conda activate marlem
-cd "${REPO:-$HOME/marlem-v2}"
+cd "${REPO:-$HOME/marlem-studio}"
 export PYTHONHASHSEED=0 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 # Ray sizes its thread pools by the node's cores (about 480 threads per run on a
 # green node, docs/hpc/resources.md); one thread each brings that to about 175,

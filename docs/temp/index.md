@@ -1,6 +1,6 @@
 # Work plan
 
-What is left to finish V2 and the thesis's experiments, in order. The questions
+What is left to finish MARLEM Studio and the thesis's experiments, in order. The questions
 themselves are in [Open items](open.md), the one list of everything open or decided;
 this page only says in which order they are taken and what settles them. The reasons
 for decisions are in the [decision log](decisions.md).
