@@ -28,11 +28,7 @@ the probe notebook's 30 runs (probes 1-10 in the three paradigms) at once; `esca
 What `hpc start` does, step by step.
 
 **1. Update the code on the cluster**, after committing: `git pushc` (push, then
-pull on the cluster), or by hand after a plain push (VS Code's Sync button):
-
-```powershell
-ssh taltech "cd ~/marlem-studio && git pull --ff-only"
-```
+pull on the cluster), or `git pullc` after a plain push (VS Code's Sync button).
 
 **2. Submit the job**, on the cluster (`ssh taltech`, then `cd ~/marlem-studio`), with
 your account (`MARLEM_SLURM_ACCOUNT` in `.env`):

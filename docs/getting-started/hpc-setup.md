@@ -121,8 +121,9 @@ git config --local include.path "$(pwd)/hpc/git-aliases.ini"
 
 | Command | Does |
 |---|---|
-| `git pushc` | Push, then `git pull --ff-only` on the cluster in the folder of the same name as this checkout (`~/marlem-studio`) |
-| `git shipc "message"` | `git add -A`, commit, `git pushc`; each step only if the previous one succeeded |
+| `git pullc` | `git pull --ff-only` on the cluster in the folder of the same name as this checkout (`~/marlem-studio`), then shows the commit it is at. For code already pushed, from here or another machine |
+| `git pushc` | Push, then `git pullc` |
+| `git shipc "message"` | `git add -A`, commit, `git pushc`. With nothing to commit, it goes straight to `git pushc` (no message needed); with nothing to push, the push says so and the pull still runs. It stops only when a step fails |
 
 `add -A` stages everything, new files included (`.env` is ignored): check
 `git status` first when unsure. Do not pull on the cluster while experiments are

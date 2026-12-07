@@ -445,10 +445,10 @@ if ($Cluster) {
     Say "hpc helper on your PATH: $hpcDir"
 
     if (git config --get alias.pushc) {
-        Say "git aliases pushc, shipc: present"
+        Say "git aliases pullc, pushc, shipc: present"
     } else {
         git config --local include.path (($Root -replace "\\", "/") + "/hpc/git-aliases.ini")
-        Say "git aliases pushc, shipc: added (hpc/git-aliases.ini)"
+        Say "git aliases pullc, pushc, shipc: added (hpc/git-aliases.ini)"
     }
 }
 
