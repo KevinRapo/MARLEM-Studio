@@ -32,7 +32,8 @@ def fake_training(monkeypatch, tmp_path, results):
     monkeypatch.setattr(training, "_record", lambda *a: {})
     monkeypatch.setattr(training, "build_algo", lambda config: algo)
     monkeypatch.setattr(training.ray, "is_initialized", lambda: True)
-    monkeypatch.setattr(training, "learner_modules", lambda algo: None)
+    modules = SimpleNamespace(save_to_path=lambda path: None)  # checkpoints not written
+    monkeypatch.setattr(training, "learner_modules", lambda algo: modules)
     monkeypatch.setattr(training, "Policy", lambda *a: None)
     monkeypatch.setattr(training, "baselines", lambda *a: {})
     monkeypatch.setattr(training, "observation_sample", lambda *a, **kw: [])
