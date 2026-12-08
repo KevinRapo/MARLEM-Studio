@@ -229,7 +229,7 @@ def test_the_test_days_come_in_periods_of_consecutive_dates():
 
 
 def test_an_arm_pools_its_seeds_and_modules_on_a_learner_chart():
-    from studio.pages.results.learning import LearnerChart
+    from studio.components.learner import LearnerChart
 
     # Two seeds of one arm, two modules each: seed a0 at 1 and 3, seed a1 at 5 and 7
     rows = [

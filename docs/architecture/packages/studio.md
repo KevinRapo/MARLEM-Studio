@@ -51,6 +51,7 @@ docstring says what the page shows.
 | [`charts`](../../api/studio/components/charts.md) | The chart classes: `Chart`, `SeriesChart`, `NetworkChart` and their controls |
 | [`network`](../../api/studio/components/network.md) | Network picker, summary, topology, elements, profile inspector |
 | [`run_table`](../../api/studio/components/run_table.md) | The table of runs to tick (Results, RL probes) |
+| [`learner`](../../api/studio/components/learner.md) | The learner's metrics over training, a chart per group (Results → Learning, RL probes) |
 | [`run_check`](../../api/studio/components/run_check.md) | An experiment and a target as Runs, Experiments and Summary show them |
 | [`cards`](../../api/studio/components/cards.md), [`tables`](../../api/studio/components/tables.md), [`choices`](../../api/studio/components/choices.md), [`labels`](../../api/studio/components/labels.md) | Cards and loading states, tables, dropdowns, the names shown for settings |
 | [`day_profiles`](../../api/studio/components/day_profiles.md), [`profiles`](../../api/studio/components/profiles.md) | The Summary's Day profiles; SimBench's profile classes |

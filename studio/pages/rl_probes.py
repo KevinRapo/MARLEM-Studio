@@ -8,11 +8,17 @@ of coordinating pairs), then one probe run at a time: what the probe tests, its
 setup, the exact answer, what a correct learner shows, the market feature it
 stands for (``core/evaluation/probe_runs.py``), and its checks (``checks.csv``:
 expected against what the trained networks give). A run is scored by
-``probe_check.score_to_file``. How any run's learner behaved is on Results →
-Learning.
+``probe_check.score_to_file``. Under it, how the ticked runs of that probe learned:
+the learner's metrics over training (losses, the critic's fit, entropy, KL, gradient
+norm; ``studio/components/learner.py``) and each action part's entropy (a
+categorical part's entropy, a continuous part's log σ), a line per run, so a FAIL
+can be read next to the paradigms or seeds that pass. The rest of a run's learning
+(its evaluation curves, the parts' means, timing) is on Results → Learning.
 """
 
 from __future__ import annotations
+
+from typing import Any
 
 from nicegui import ui
 
@@ -20,16 +26,20 @@ from core.evaluation.probe_runs import ProbeRunInfo
 from studio.adapters.results_service import ResultsService
 from studio.adapters.validation_service import ValidationService
 from studio.components.cards import fill, key_values, placeholder, section
+from studio.components.charts import SeriesChart
+from studio.components.learner import LearnerChart, learner_tables
 from studio.components.memory import remember
 from studio.components.run_table import RUN_COLUMNS, RunTable, labels_of
 from studio.components.tables import data_table
 from studio.layout import shell
 from studio.state import services
+from studio.theme import SERIES
 
 # The run table's columns: what the run was, its probe and result, its state and start.
 COLUMNS = (
     RUN_COLUMNS[:7] + [("probe", "Probe"), ("result", "Result")] + RUN_COLUMNS[7:9]
 )
+LEARNER_RUNS = 12  # most runs of one probe drawn on the learner's charts
 
 
 # --------------------------------------------------------------------------------------
@@ -144,6 +154,104 @@ def _probe_card(label: str, info: ProbeRunInfo) -> None:
         ).classes("mls-card-caption")
 
 
+def _short_labels(found: dict[str, ProbeRunInfo], keys: list[str]) -> dict[str, str]:
+    """A line's name for runs of one probe: ``CTDE s0`` (``×2`` for an escalated
+    run), the run's full label when two of them would read the same (runs of two
+    experiments)."""
+    short = {
+        k: f"{found[k].paradigm.upper()} s{found[k].seed}"
+        + ("" if found[k].scale == 1 else f" ×{found[k].scale:g}")
+        for k in keys
+    }
+
+    if len(set(short.values())) < len(short):
+        return labels_of(keys)
+
+    return short
+
+
+class PartEntropyChart(SeriesChart):
+    """One action part's entropy over training, a colour per run: a categorical
+    part's entropy; a continuous part's log σ (its Gaussian's entropy less a
+    constant, 1.42), which falls as the part stops exploring. The mean over the
+    agents, or a line per agent.
+
+    Options: ``parts`` (``learner_tables``), ``part`` (its name), ``labels`` (run key
+    -> name, in order), ``mean``.
+    """
+
+    x_title = "environment steps"
+    layout = {"showlegend": True}
+
+    def draw(self) -> None:
+        o = self.o
+        rows = o.parts[o.parts.base == o.part]
+        metric = "entropy" if (rows.metric == "entropy").any() else "log_std"
+        rows = rows[rows.metric == metric]
+        self.titles(y="entropy" if metric == "entropy" else "log σ")
+
+        for i, (key, label) in enumerate(o.labels.items()):
+            own = rows[rows.key == key]
+            color = SERIES[i % len(SERIES)]
+
+            if own.empty:
+                continue
+
+            if o.mean:
+                line = own.groupby("env_steps").value.mean()
+                self.line(line.index, line, label, color, width=1.5)
+                continue
+
+            for agent, found in own.groupby("agent"):
+                line = found.groupby("env_steps").value.mean()
+                self.line(line.index, line, f"{label} · {agent}", color, width=1.5)
+
+
+def _learner(data: dict[str, Any], labels: dict[str, str]) -> None:
+    """The learner's metric groups, then each action part's entropy, a chart each,
+    a line per run (and module or agent)."""
+    mean = ui.switch("Mean over modules and agents", value=False)
+    remember(mean, "rl_probes_learner_mean")
+    charts = []
+
+    # Two columns of cards, one per group of learner metrics
+    with ui.grid(columns=2).classes("w-full gap-4"):
+        for title, present, note in data["learner_groups"]:
+            gradient = "gradients_default_optimizer_global_norm" in present
+
+            with section(title, note):
+                chart = LearnerChart(
+                    metrics=data[f"learner:{title}"],
+                    names=present,
+                    labels=labels,
+                    mean=mean.value,
+                    clip=data["clip"] if gradient else None,
+                ).show()
+                charts.append(chart)
+
+    parts = data["parts"]
+    names = sorted(set(parts.base)) if not parts.empty else []
+
+    if names:
+        ui.label(
+            "Action parts, read in the same fixed states at every report: a "
+            "categorical part's entropy (0: one category for sure; ln 3 = 1.10 for "
+            "three equally likely), a continuous part's log σ (lower: less "
+            "exploring)."
+        ).classes("mls-card-caption")
+
+        # Two columns of cards, one per action part
+        with ui.grid(columns=2).classes("w-full gap-4"):
+            for name in names:
+                with section(f"Action part · {name}"):
+                    chart = PartEntropyChart(
+                        parts=parts, part=name, labels=labels, mean=mean.value
+                    ).show()
+                    charts.append(chart)
+
+    mean.on_value_change(lambda e: [c.set(mean=e.value) for c in charts])
+
+
 # --------------------------------------------------------------------------------------
 # The page
 # --------------------------------------------------------------------------------------
@@ -159,6 +267,7 @@ class ProbesView:
         self.service = service
         self.validation = validation
         self._drawn = 0  # the latest draw
+        self._learned = 0  # the latest draw of the learner
 
         # The run table at the top, with a tick box per run
         self.table = RunTable(
@@ -225,18 +334,22 @@ class ProbesView:
             chosen = ui.select(options, value=order[0], label="Probe run").classes(
                 "w-full"
             )
-            # The chosen run's probe card, redrawn by show()
+            # The chosen run's probe card, then how the ticked runs of its probe
+            # learned, both redrawn by show()
             card = ui.column().classes("w-full")
+            learner = ui.column().classes("w-full gap-4")
 
-            def show() -> None:
+            async def show() -> None:
                 card.clear()
 
                 with card:
                     _probe_card(labels[chosen.value], found[chosen.value])
 
+                await self._show_learner(learner, found, chosen.value)
+
             remember(chosen, "rl_probes_run")
-            chosen.on_value_change(lambda _: show())
-            show()
+            chosen.on_value_change(show)
+            ui.timer(0.01, show, once=True)
 
         await fill(
             self.probes,
@@ -244,6 +357,53 @@ class ProbesView:
             show_probes,
             "Reading the probes …",
             current=lambda: draw == self._drawn,
+        )
+
+    # --- Learner: how the ticked runs of one probe learned ----------------------------
+    async def _show_learner(
+        self, box: ui.element, found: dict[str, ProbeRunInfo], key: str
+    ) -> None:
+        """The learner's metrics of the ticked runs of ``key``'s probe, ``key``
+        first (at most ``LEARNER_RUNS``)."""
+        probe = found[key].probe
+        same = [k for k in found if found[k].probe == probe and k != key]
+        same.sort(key=lambda k: (found[k].paradigm, found[k].seed, found[k].scale))
+        keys = ([key] + same)[:LEARNER_RUNS]
+        left_out = 1 + len(same) - len(keys)
+        self._learned += 1
+        draw = self._learned
+
+        def read() -> dict[str, Any]:
+            metrics = self.service.learner_metrics(keys)
+            clip = {
+                r.key: r.settings.get("grad_clip") for r in self.service.results(keys)
+            }
+
+            return learner_tables(metrics, self.service.learner_groups) | {
+                "clip": clip,
+                "has_metrics": not metrics.empty,
+            }
+
+        def show(data: dict[str, Any]) -> None:
+            caption = f"Probe {probe}, the {len(keys)} ticked run" + (
+                "s" if len(keys) > 1 else ""
+            ) + " of it, while training: a colour per run, a line per module " "(agent, or CTCE's group) or their mean." + (
+                f" {left_out} more ticked; tick fewer to see them." if left_out else ""
+            )
+
+            with section("How it learned", caption, "psychology"):
+                if not data["has_metrics"]:
+                    ui.label("These runs have no learner metrics (metrics.csv).")
+                    return
+
+                _learner(data, _short_labels(found, keys))
+
+        await fill(
+            box,
+            read,
+            show,
+            "Reading the learner …",
+            current=lambda: draw == self._learned,
         )
 
 

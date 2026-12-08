@@ -12,6 +12,14 @@ an ordinary run of an experiment named `probes_<preset>`.
 - **One probe run at a time:** what the probe tests, its setup, the exact answer,
   what a correct learner shows, the market feature it stands for, and its checks:
   expected against what the trained networks give.
+- **How it learned:** under the chosen run, the learner's metrics over training for
+  the ticked runs of the same probe (the chosen one first, at most 12): policy and
+  value loss, the critic's fit, entropy, KL, clip fraction and gradient norm, a
+  colour per run, as on [Results → Learning](../experiments/results/learning.md)'s
+  Diagnostics; then each action part's entropy (a categorical part's entropy, a
+  continuous part's log σ), a line per run, or per run and agent. A FAIL reads next
+  to the paradigms and seeds that pass: a critic that never fits, a part that stops
+  exploring too early or never settles, updates that stop.
 
 A run without checks says why in its Result, and its card says what to do (the
 probe command, `python core/rl/scripts/probe_ppo.py`, which trains a run that is not
