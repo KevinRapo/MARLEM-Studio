@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# git pullc: `git pull --ff-only` in the cluster's checkout, then the commit it is at.
+# git pullc: `git pull --ff-only` in the cluster's checkout, then the commit it is at,
+# then `uv sync --locked`, so its .venv matches the uv.lock just pulled (about a second
+# when nothing changed). The sync is skipped while you have SLURM jobs (runs, Jupyter):
+# they import from that .venv, and swapping packages under them can break them.
 # The settings are read as hpc and the runner read them: the environment, then .env,
 # else the default.
 #   MARLEM_SSH_HOST      the cluster's SSH alias in ~/.ssh/config (default taltech)
@@ -20,4 +23,13 @@ setting() {  # setting KEY DEFAULT
 host=$(setting MARLEM_SSH_HOST taltech)
 repo=$(setting MARLEM_CLUSTER_REPO "~/$(basename "$root")")  # ~ expands on the cluster
 
-ssh -o BatchMode=yes "$host" "cd $repo && git pull --ff-only && git log -1 --oneline" 2>&1 | grep -v "^tput:"
+# $repo is filled in here; the escaped \$ parts run on the cluster.
+ssh -o BatchMode=yes "$host" bash -s <<EOF 2>&1 | grep -v "^tput:"
+cd $repo && git pull --ff-only && git log -1 --oneline || exit 1
+uv=\$(command -v uv || echo ~/.local/bin/uv)
+if [ -n "\$(squeue -h -u \$USER 2>/dev/null)" ]; then
+    echo "jobs running: .venv left as it is (git pullc again, or uv sync, once they finish)"
+else
+    "\$uv" sync --locked --quiet && echo ".venv in sync with uv.lock"
+fi
+EOF

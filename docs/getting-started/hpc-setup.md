@@ -121,7 +121,7 @@ They reach the cluster through [pull-cluster.sh](../../hpc/pull-cluster.sh), wit
 
 | Command | Does |
 |---|---|
-| `git pullc` | `git pull --ff-only` on the cluster in the folder of the same name as this checkout (`~/marlem-studio`), then shows the commit it is at. For code already pushed, from here or another machine |
+| `git pullc` | `git pull --ff-only` on the cluster in the folder of the same name as this checkout (`~/marlem-studio`), shows the commit it is at, then `uv sync --locked` so its `.venv` matches the pulled `uv.lock` (about a second when nothing changed). The sync waits while you have SLURM jobs (runs, Jupyter), which use that `.venv`; `git pullc` again once they finish. For code already pushed, from here or another machine |
 | `git pushc` | Push, then `git pullc` |
 | `git shipc "message"` | `git add -A`, commit, `git pushc`. With nothing to commit, it goes straight to `git pushc` (no message needed); with nothing to push, the push says so and the pull still runs. It stops only when a step fails |
 
