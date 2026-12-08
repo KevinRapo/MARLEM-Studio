@@ -29,3 +29,9 @@ max_minutes = 11520
 [[taltech.partitions]]
 name = "green-ib"
 max_minutes = 11520
+
+# blackwell1 is only in mig-test since 20 Nov 2026 (before: short): reached by pinning
+# a run to it ("node": "blackwell1"). A test partition: it may change without notice.
+[[taltech.partitions]]
+name = "mig-test"
+max_minutes = 240

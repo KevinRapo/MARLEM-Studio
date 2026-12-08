@@ -9,9 +9,9 @@ are in [Cluster measurements](../../../experiments/measurements.md).
 
 ## The cluster
 
-The nodes and partitions our runs use, as `sinfo` gave them on 30 November 2026
-(TalTech's [overview](https://docs.hpc.taltech.ee/) does not say which green node is
-in which partition).
+The nodes and partitions our runs use, as `sinfo` gave them on 30 November 2026,
+blackwell1 on 8 December (TalTech's [overview](https://docs.hpc.taltech.ee/) does not
+say which green node is in which partition).
 
 | Nodes | Per node | Partitions |
 |---|---|---|
@@ -20,18 +20,22 @@ in which partition).
 | green8–18 | the same | `short`, `common`, `green-ib` |
 | green19–24, green28–30 | the same | `short`, `common` |
 | ada1–2, amp1–2 | GPU nodes, 128–256 threads | `short` |
+| blackwell1 | AMD EPYC 9755: 512 threads (510 for SLURM), 1.1 TB, 4 GPUs; about 2.5 times a green node's speed per run | `mig-test` (until 19 November 2026: `short`) |
 
 | Partition | Limit | For our runs |
 |---|---|---|
-| `short` (default) | 4 h | Test runs and runs under 4 h; can land on any node above |
+| `short` (default) | 4 h | Test runs and runs under 4 h; can land on any node above but blackwell1 |
 | `common` | 8 days | Runs over 4 h |
 | `green-ib` | 8 days | A long run pinned to green4–7, which `common` does not have (the "ib" is InfiniBand, which only jobs spanning several nodes use) |
+| `mig-test` | 4 h | A run pinned to blackwell1 (`"node": "blackwell1"`), its only node. A test partition: TalTech may change or close it without notice; open to every account, billed as `short` |
 
 - **How the runner chooses** ([targets.toml](../../../../hpc/targets.toml), which lists
-  these three in this order): the first partition whose limit allows
+  these four in this order): the first partition whose limit allows
   `resources.minutes`; with `resources.node`, only the partitions that hold that node.
-  So a run that is not pinned never goes to `green-ib`, and a pinned one waits for its
-  node.
+  So a run that is not pinned never goes to `green-ib` or `mig-test`, and a pinned one
+  waits for its node. When TalTech moves a node to a partition the file does not list,
+  the check refuses a run pinned to it ("none of which the target lists"); add the
+  partition to the file to use the node again.
 - The target's check (`python -m core.runner check --target taltech`, also run by
   `start` and by the Studio's Experiments page) lists the nodes and refuses a spec the
   cluster cannot give: a node it does not have, or more minutes than its partitions

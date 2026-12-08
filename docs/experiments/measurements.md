@@ -2,7 +2,8 @@
 
 What runs cost on TalTech and why the runner's defaults are what they are, measured
 from 13 October to 5 November 2026. They are dated: the market, the settings and the
-cluster have changed since (blackwell1 has not taken jobs since 26 November 2026).
+cluster have changed since (blackwell1 moved from `short` to the `mig-test` partition
+on 20 November 2026).
 What to set today is in [Resources and parallelism](../using/running/hpc/resources.md).
 
 ## Market runs
