@@ -14,8 +14,10 @@
   [pyproject.toml](../../pyproject.toml) and its lock file `uv.lock`.
 - **Linux** works too, by hand (the numbered steps below); the `hpc` helper is
   Windows only. The cluster is Linux. A GPU is optional: PPO here trains on the CPU.
-- **For cluster runs only:** an account on the TalTech HPC, and the TalTech VPN
-  when off campus. Everything else works without it.
+- **For cluster runs only:** an account on the TalTech HPC. The cluster takes SSH
+  directly from the university and from Estonia's major internet providers; from
+  abroad, or another provider, TalTech's FortiVPN first ([TalTech HPC](https://docs.hpc.taltech.ee/quickstart.html)).
+  Everything else works without it.
 
 ## The setup script (Windows)
 

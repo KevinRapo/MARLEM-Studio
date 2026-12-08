@@ -50,7 +50,7 @@ Without a job, files can also be browsed at <https://ondemand.hpc.taltech.ee>
 
 | Symptom | Fix |
 |---|---|
-| `ssh taltech` hangs | The VPN is off |
+| `ssh taltech` hangs | From abroad, or outside Estonia's major internet providers: TalTech's FortiVPN is off |
 | Tunnel: `channel ... open failed` | The job is not running yet, or Jupyter crashed: read `~/jupyter-<jobid>.out` |
 | Port in use | Set another `MARLEM_JUPYTER_PORT` in `.env` (`hpc start` passes it to the job) |
 | VS Code cannot connect | The tunnel window is closed or the job ended |

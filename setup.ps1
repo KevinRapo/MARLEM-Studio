@@ -388,7 +388,7 @@ if ($Cluster) {
     }
 
     if (-not (Test-Port $ClusterHost 22)) {
-        Fail "$ClusterHost does not answer on port 22. Off campus: connect the TalTech VPN."
+        Fail "$ClusterHost does not answer on port 22. From abroad, or outside Estonia's major internet providers, connect TalTech's FortiVPN first."
     }
 
     if (Test-KeyLogin) {
@@ -495,7 +495,7 @@ Say "- the Studio: 'uv run python run_studio.py' (http://localhost:8091);"
 if ($Cluster) {
     $port = Get-DotEnv "MARLEM_JUPYTER_PORT"
     if (-not $port) { $port = "9437" }
-    Say "- off campus, connect the TalTech VPN before 'hpc', 'git pushc' or a cluster run;"
+    Say "- from abroad, or outside Estonia's major internet providers: TalTech's FortiVPN first, for 'hpc', 'git pushc' and cluster runs;"
     Say "- notebooks on the cluster, once: 'hpc start', then in VS Code's kernel picker:"
     Say "  Select Another Kernel > Existing Jupyter Server > http://localhost:$port/?token=<token>"
     Say "  and name it 'TalTech'. The token is private: ssh $HostAlias `"cat ~/.jupyter_token`""

@@ -553,7 +553,11 @@ class Remote:
         try:
             found = await asyncio.wait_for(self._use(operation), limit)
         except _FAILURES as error:
-            hint = " (is the VPN on?)" if self._conn is None else ""
+            hint = (
+                " (outside Estonia's major networks: is the FortiVPN on?)"
+                if self._conn is None
+                else ""
+            )
             self._drop_connection()
             reason = _reason(error, limit)
             message = f"{what} failed on {self.host}: {reason}{hint}"

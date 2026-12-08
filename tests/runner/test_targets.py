@@ -473,7 +473,9 @@ def test_remote_check_is_ready_when_everything_agrees(tmp_path, repo):
 
 
 def test_remote_check_never_raises_for_a_connection_problem(tmp_path, repo):
-    down = RemoteError("runner check failed on taltech: timed out (is the VPN on?)")
+    down = RemoteError(
+        "runner check failed on taltech: timed out (outside Estonia's major networks: is the FortiVPN on?)"
+    )
     target, fake = remote_target(tmp_path, answers={"check": down})
     report = target.check()
     assert report["ok"] is False and report["problems"] == [str(down)]

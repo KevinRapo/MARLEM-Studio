@@ -1,14 +1,15 @@
 # Setup
 
 On Windows, [setup.ps1](../../setup.ps1) does everything on this page except the
-VPN and the billing account itself ([the setup script](setup.md#the-setup-script-windows)).
+billing account itself ([the setup script](setup.md#the-setup-script-windows)).
 The sections below are what it does, by hand.
 
 ## Access
 
 - Login node `base.hpc.taltech.ee` with your TalTech user, through an SSH alias
-  (`taltech` unless `MARLEM_SSH_HOST` names another, in `~/.ssh/config`, key login). Off campus, connect the TalTech
-  VPN first.
+  (`taltech` unless `MARLEM_SSH_HOST` names another, in `~/.ssh/config`, key login). It answers directly from the university and from Estonia's major
+  internet providers; from abroad, or another provider, connect TalTech's FortiVPN
+  first ([TalTech HPC](https://docs.hpc.taltech.ee/quickstart.html)).
 - A key without a passphrase, since `hpc`, `git pushc` and the runner connect
   unattended. In `~/.ssh/config`:
 

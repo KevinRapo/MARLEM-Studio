@@ -82,7 +82,7 @@ function Start-Jupyter([string[]]$SbatchArgs) {
     $folder = if ($top) { Split-Path $top -Leaf } else { "marlem-studio" }
     $clusterHome = "$(Remote 'echo $HOME' | Select-Object -Last 1)".Trim()
     if (-not $clusterHome) {
-        Write-Host "No answer from '$HostAlias' (VPN? ssh $HostAlias)."
+        Write-Host "No answer from '$HostAlias' (outside Estonia's major networks: FortiVPN on? ssh $HostAlias)."
         return
     }
     $repo = (Get-Setting "MARLEM_CLUSTER_REPO" "~/$folder") -replace '^~', $clusterHome
