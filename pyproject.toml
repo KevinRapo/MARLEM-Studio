@@ -36,7 +36,9 @@ dependencies = [
     "pytest==9.1.1",
     # torch's Linux wheel needs NVIDIA's CUDA libraries and triton from PyPI (its Windows
     # wheel carries its own). uv reads one wheel's dependencies for every platform, so
-    # they are listed here, at the versions torch 2.6.0+cu126 asks for.
+    # they are listed here, at the versions torch 2.6.0+cu126 asks for. The list comes
+    # from `uv run python hpc/torch_linux_deps.py`, which also checks it: after a torch
+    # upgrade, paste the lines it prints in place of these, then `uv lock`.
     "nvidia-cuda-nvrtc-cu12==12.6.77; sys_platform == 'linux' and platform_machine == 'x86_64'",
     "nvidia-cuda-runtime-cu12==12.6.77; sys_platform == 'linux' and platform_machine == 'x86_64'",
     "nvidia-cuda-cupti-cu12==12.6.80; sys_platform == 'linux' and platform_machine == 'x86_64'",
