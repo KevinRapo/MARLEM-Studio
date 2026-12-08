@@ -1,8 +1,9 @@
 #!/bin/bash
 # Set up this tool on the cluster, or check an existing setup: uv, the checkout, its
 # environment (.venv, built by uv sync), the checkout's .env and the Jupyter token.
-# Each step is skipped when already done, and uv sync only brings .venv up to date,
-# so running it again is safe. Nothing outside these touches ~/.bashrc or a conda
+# Each step is skipped when already done; an existing checkout is only fast-forwarded
+# when it is clean, and nothing changes while you have SLURM jobs (they use .venv).
+# Running it again is safe. Nothing outside these touches ~/.bashrc or a conda
 # you set up before.
 #
 # setup.ps1 copies it to the cluster and runs it there. By hand, on the login node:
@@ -30,14 +31,52 @@ else
 fi
 
 step "Checkout ($REPO, branch $BRANCH)"
-if [ -d "$REPO/.git" ]; then
-    echo "present, at $(git -C "$REPO" rev-parse --abbrev-ref HEAD) $(git -C "$REPO" log -1 --format=%h)"
+KEEP=""   # set when running jobs mean the checkout and .venv must stay as they are
+if [ -e "$REPO/.git" ]; then   # a file in a worktree, a folder in a clone
+    at=$(git -C "$REPO" log -1 --format=%h)
+    on=$(git -C "$REPO" rev-parse --abbrev-ref HEAD)
+    # Your SLURM jobs use this .venv. If squeue fails, running jobs cannot be ruled out.
+    jobs=""
+    if command -v squeue >/dev/null 2>&1 && ! jobs=$(squeue -h -u "${USER:-$(id -un)}" 2>/dev/null); then
+        jobs="unknown"
+    fi
+    if [ "$jobs" = "unknown" ]; then
+        KEEP=1
+        echo "present, at $at; squeue failed, so running jobs cannot be ruled out: checkout and .venv left as they are"
+    elif [ -n "$jobs" ]; then
+        KEEP=1
+        echo "present, at $at; SLURM jobs running: checkout and .venv left as they are (git pullc once they finish)"
+    elif [ "$on" != "$BRANCH" ]; then
+        echo "present, on branch $on (not $BRANCH): left as it is"
+    elif ! git -C "$REPO" fetch -q origin "$BRANCH"; then
+        echo "present, at $at; git fetch failed: left as it is"
+    else
+        behind=$(git -C "$REPO" rev-list --count HEAD..FETCH_HEAD)
+        ahead=$(git -C "$REPO" rev-list --count FETCH_HEAD..HEAD)
+        dirty=$(git -C "$REPO" status --porcelain --untracked-files=no)   # set -e: a failure stops here
+        if [ "$behind" = 0 ]; then
+            echo "present, at $at, up to date"
+        elif [ -n "$dirty" ] || [ "$ahead" != 0 ]; then
+            echo "present, at $at; $behind behind, but with local changes or commits: left as it is"
+        else
+            git -C "$REPO" merge -q --ff-only FETCH_HEAD
+            echo "present, at $at; $behind behind, clean: pulled to $(git -C "$REPO" log -1 --format=%h)"
+        fi
+    fi
+elif [ -e "$REPO" ]; then
+    echo "$REPO exists but is not a git checkout: move it away, or choose another folder name"
+    exit 1
 else
-    git clone -b "$BRANCH" "$URL" "$REPO"
+    git clone -q -b "$BRANCH" "$URL" "$REPO"
+    echo "cloned, at $(git -C "$REPO" log -1 --format=%h)"
 fi
 
 step "Environment ($REPO/.venv: a few minutes the first time, seconds when up to date)"
-"$UV" sync --project "$REPO"
+if [ -n "$KEEP" ]; then
+    echo "left as it is (see the checkout above)"
+else
+    "$UV" sync --project "$REPO"
+fi
 
 step "Settings ($REPO/.env)"
 if [ -f "$REPO/.env" ]; then

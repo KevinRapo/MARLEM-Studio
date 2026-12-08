@@ -133,7 +133,8 @@ queued or running there ([why](../using/running/runs.md#limits)).
 ## Rebuild the cluster environment
 
 [hpc/cluster-setup.sh](../../hpc/cluster-setup.sh) does this and skips what is
-already there; `setup.ps1` copies it to the cluster and runs it. On `base` (free;
+already there (an existing checkout is fast-forwarded only when clean, and left alone
+while you have SLURM jobs); `setup.ps1` copies it to the cluster and runs it. On `base` (free;
 home is not backed up), by hand:
 
 ```bash

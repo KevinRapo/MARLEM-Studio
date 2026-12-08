@@ -33,19 +33,15 @@ should hold the code (your user folder, by default), paste:
 irm https://raw.githubusercontent.com/KevinRapo/MARLEM-Studio/marlem-studio/setup.ps1 | iex
 ```
 
-It downloads only the script, which installs Git, clones the code into
-`marlem-studio` and carries on there.
+It downloads only the latest script, which installs Git, clones the code into
+`marlem-studio` (or brings an existing copy there up to date, when that is safe) and
+finishes the setup in it, in the same run.
 
 **With Git**, clone as in step 1, then from `marlem-studio`:
 
 ```
 powershell -ExecutionPolicy Bypass -File .\setup.ps1
 ```
-
-**As a fallback**, without the one-liner: on the repository's GitHub page,
-Code > Download ZIP, unzip, and run the same command in the unzipped folder. It
-clones a proper checkout into `marlem-studio` beside it (a ZIP cannot pull updates)
-and carries on there; the unzipped folder can then be deleted.
 
 Without options the script asks what it needs. Options answer a question in advance
 or change a step:
@@ -56,7 +52,7 @@ or change a step:
 | `-User <name>` | Your TalTech user name (your Uni-ID), so it is not asked |
 | `-Account <account>` | The SLURM billing account, e.g. `user_<name>` or `project_<name>`, so it is not asked. Your user name must be a member of it; SLURM checks that only at the first submission |
 | `-SshHost <name>` | The cluster's SSH alias in `~/.ssh/config`, if not `taltech`. Without it, an alias you already have for `base.hpc.taltech.ee` is found and used. Written to `.env` as `MARLEM_SSH_HOST`, so `hpc`, the runner and the git aliases use it too |
-| `-Folder <name>` | The checkout's folder, `marlem-studio` by default; the cluster's checkout gets the same name in your home folder. A new name makes a fresh instance on both, with its own `.venv`, next to an existing one. Only when the script clones (the one-liner, or a download) |
+| `-Folder <name>` | The checkout's folder, `marlem-studio` by default; the cluster's checkout gets the same name in your home folder. A new name makes a fresh instance on both, with its own `.venv`, next to an existing one. Only with the one-liner, which clones |
 | `-Branch <name>` | The branch to clone, `marlem-studio` by default; the cluster's checkout follows it |
 | `-SkipTests` | Skip the market tests at the end of step 5 (about a minute) |
 
@@ -85,17 +81,19 @@ the branch in the URL too, in place of the first `marlem-studio`.
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/KevinRapo/MARLEM-Studio/marlem-studio/setup.ps1))) -Folder marlem-test
 ```
 
-What can still be asked: a git name and e-mail if none is set, where to put the code,
-and whether to install VS Code if it is missing.
+Without options the setup asks: a new folder name, only if `marlem-studio` exists already; a git name
+and e-mail if none is set, your Uni-ID and billing account, and whether to install VS
+Code if it is missing. Each question says what it is for, and Enter is always safe. An
+option skips its question.
 
 What it does, in order:
 
 | Step | It |
 |---|---|
-| 1. The code | outside a clone: installs Git if missing and clones into `marlem-studio`, then goes on there. A ZIP has no git history, so it too gets a clone, and its folder can be deleted |
-| 2. Questions | a git name and e-mail if unset; your TalTech user name (Enter: this PC only) and billing account; whether to install VS Code |
+| 1. The code | with the one-liner: installs Git if missing and clones into `marlem-studio` in the window's folder. If that folder exists already, it asks: a new folder name makes a separate copy (as `-Folder`); Enter updates the existing copy and uses it. The update is a fast-forward of a clean copy on the branch; a copy that is behind with uncommitted changes, diverged or on another branch stops with the reason, so the latest script never runs on older code. From your own clone (`.\setup.ps1`): that copy as it is, no pull. A copy of the script outside a git checkout (e.g. from a ZIP) stops |
+| 2. Questions | a git name and e-mail if unset; your Uni-ID for the cluster (Enter: this PC only) and the SLURM account the cluster time is billed to; whether to install VS Code |
 | 3. Tools | allows PowerShell scripts for your user; uv if it is missing; VS Code and its Python and Jupyter extensions |
-| 4. Connection | with a TalTech user: the SSH alias in `~/.ssh/config` (`taltech`, or `-SshHost`), the VPN check, an SSH key put on the cluster (your password, once) |
+| 4. Connection | with a TalTech user: the SSH alias in `~/.ssh/config` (`taltech`, or `-SshHost`), the VPN check, an SSH key put on the cluster (your password, once). If the connection fails (no VPN, no HPC access yet), it asks whether to go on with this PC only, and removes the alias it added; or stop, fix it and run again |
 | 5. Build | the environment, `.venv` (step 2 below), `.env` (step 3), the market tests (step 4); with a TalTech user, at the same time on the cluster [hpc/cluster-setup.sh](../../hpc/cluster-setup.sh) (uv, the checkout, its `.venv`, its `.env`, the Jupyter token), and here `hpc` on your PATH and the git aliases ([HPC setup](hpc-setup.md)) |
 | 6. Done | what is left by hand: restart VS Code, the first connection to the cluster's Jupyter |
 

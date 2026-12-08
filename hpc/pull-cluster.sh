@@ -27,7 +27,9 @@ repo=$(setting MARLEM_CLUSTER_REPO "~/$(basename "$root")")  # ~ expands on the 
 ssh -o BatchMode=yes "$host" bash -s <<EOF 2>&1 | grep -v "^tput:"
 cd $repo && git pull --ff-only && git log -1 --oneline || exit 1
 uv=\$(command -v uv || echo ~/.local/bin/uv)
-if [ -n "\$(squeue -h -u \$USER 2>/dev/null)" ]; then
+if ! jobs=\$(squeue -h -u "\${USER:-\$(id -un)}" 2>/dev/null); then
+    echo "squeue failed, so running jobs cannot be ruled out: .venv left as it is (uv sync by hand once sure)"
+elif [ -n "\$jobs" ]; then
     echo "jobs running: .venv left as it is (git pullc again, or uv sync, once they finish)"
 else
     "\$uv" sync --locked --quiet && echo ".venv in sync with uv.lock"

@@ -10,7 +10,7 @@ With options, e.g. this PC only:
 
   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/KevinRapo/MARLEM-Studio/marlem-studio/setup.ps1))) -LocalOnly
 
-In a clone, or an unzipped download, from its folder:
+In a clone (git clone), from its folder:
 
   powershell -ExecutionPolicy Bypass -File .\setup.ps1
 
@@ -43,6 +43,7 @@ param(
 
 $RepoUrl = "https://github.com/KevinRapo/MARLEM-Studio.git"
 $DefaultFolder = "marlem-studio"    # the runner's default cluster checkout is ~/marlem-studio
+$FolderGiven = [bool]$Folder                     # without -Folder, step 1 asks
 if (-not $Folder) { $Folder = $DefaultFolder }   # the cluster's checkout has the same name
 if (-not $Branch) { $Branch = "marlem-studio" }
 $HostAlias = "taltech"                # MARLEM_SSH_HOST's default; -SshHost or the setting wins (step 2)
@@ -97,6 +98,21 @@ function Set-DotEnv([string]$Key, [string]$Value) {
 # --------------------------------------------------------------------------------------
 
 function Test-Command([string]$Name) { [bool](Get-Command $Name -ErrorAction SilentlyContinue) }
+
+# A folder name that is also safe as the cluster's ~/<name>: no spaces, no . or .., no path.
+function Test-FolderName([string]$Name) { $Name -match "^[A-Za-z0-9_][A-Za-z0-9_.-]*$" }
+
+# git in another folder; a failure stops the run (empty output must never read as "0" or "clean").
+function Get-GitOutput([string]$Dir, [string[]]$GitArgs) {
+    $out = & git -C $Dir @GitArgs
+    if ($LASTEXITCODE) { Fail "git $($GitArgs -join ' ') failed in $Dir (above)." }
+    return ("$out").Trim()
+}
+
+# A repository address in one form: https, no .git, lower case.
+function Get-RepoId([string]$Url) {
+    ($Url.Trim() -replace "^git@github\.com:", "https://github.com/" -replace "\.git$", "" -replace "/$", "").ToLower()
+}
 
 # What an installer added to PATH, without opening a new window.
 function Update-SessionPath {
@@ -192,44 +208,77 @@ $fromFile = [bool]$PSCommandPath
 $here = if ($fromFile) { $PSScriptRoot } else { (Get-Location).Path }
 
 if ($fromFile -and (Test-Path (Join-Path $here ".git"))) {
+    # Your own clone: that copy as it is, no pull (you chose the copy and its version).
     $Root = $here
     Say "this checkout: $Root"
+} elseif ($fromFile) {
+    # A copy outside a git checkout (e.g. a ZIP download): it could not pull updates.
+    Fail "This setup.ps1 is not in a git checkout. Use the one-liner, or 'git clone' the repository and run it there (docs/getting-started/setup.md)."
 } else {
-    # Started from the web or from an unzipped download: get a real checkout (a
-    # ZIP has no git history, so it cannot pull updates), then go on from there.
+    # The one-liner: this script is the latest. It clones, or brings an existing copy up
+    # to date when that is safe, and then finishes the setup in that copy, in this run:
+    # the script and the code it works on are the same version.
     if (-not (Test-Command git)) {
         Install-WithWinget "Git.Git" "Git"
         if (-not (Test-Command git)) { Fail "Git is installed but not found yet: open a new PowerShell window." }
     }
-    $parent = if ($fromFile) { Split-Path $here -Parent } else { $here }
-    $target = Join-Path $parent $Folder
+    if (-not (Test-FolderName $Folder)) { Fail "-Folder '$Folder' is not a plain folder name (letters, digits, _ . -; no spaces, no path)." }
+    # The place is this window's folder. The folder name is asked only when that folder
+    # holds one already: a new name then makes a separate copy, here and on the cluster.
+    $target = Join-Path $here $Folder
+    if (-not $FolderGiven -and (Test-Path $target)) {
+        $isCheckout = Test-Path (Join-Path $target ".git")
+        $what = if ($isCheckout) { "a copy of the code, on branch $("$(git -C $target rev-parse --abbrev-ref HEAD)".Trim())" } else { "not a copy of the code" }
+        Say "$target exists already ($what)."
+        Say "A folder name not used yet makes a separate copy, here and on the cluster, next to it."
+        $prompt = if ($isCheckout) { "New folder name, or press Enter to update and use the existing copy" } else { "New folder name" }
+        $answer = Ask $prompt
+        if ($answer) {
+            if (-not (Test-FolderName $answer)) { Fail "'$answer' is not a plain folder name (letters, digits, _ . -; no spaces, no path)." }
+            $Folder = $answer
+            $target = Join-Path $here $Folder
+        }
+    }
 
     if (Test-Path (Join-Path $target ".git")) {
-        $onBranch = "$(git -C $target rev-parse --abbrev-ref HEAD)".Trim()
-        Say "using the existing checkout $target (branch $onBranch, not pulled)"
-        if ($onBranch -ne $Branch) { Say "it is not on ${Branch}: -Folder <new name> makes a fresh one" }
-    } elseif (Test-Path $target) {
-        Fail "$target exists but is not a git checkout: move it away first."
-    } else {
-        if (-not (Confirm-Choice "Put the code in $target ?")) {
-            Fail "Start the setup from the folder that should hold $Folder."
+        # An existing copy: updated only by a fast-forward of a clean copy on $Branch;
+        # anything else that leaves it behind stops, so the script never runs on older code.
+        $origin = Get-GitOutput $target @("remote", "get-url", "origin")
+        if ((Get-RepoId $origin) -ne (Get-RepoId $RepoUrl)) {
+            Fail "$target is a copy of $origin, not of $RepoUrl. Choose a new folder name, or run that copy's own setup.ps1 there."
         }
+        $onBranch = Get-GitOutput $target @("rev-parse", "--abbrev-ref", "HEAD")
+        if ($onBranch -ne $Branch) {
+            $where = if ($onBranch -eq "HEAD") { "is not on a branch (detached)" } else { "is on branch $onBranch" }
+            Fail "$target $where, not on $Branch. Choose a new folder name, or switch it yourself (git switch $Branch)."
+        }
+        git -C $target fetch --quiet origin $Branch
+        if ($LASTEXITCODE) { Fail "git fetch failed (above): the existing copy could not be checked against GitHub." }
+        $behind = [int](Get-GitOutput $target @("rev-list", "--count", "HEAD..FETCH_HEAD"))
+        $ahead = [int](Get-GitOutput $target @("rev-list", "--count", "FETCH_HEAD..HEAD"))
+        $at = Get-GitOutput $target @("log", "-1", "--format=%h")
+        if ($behind -eq 0) {
+            $own = if ($ahead) { ", with $ahead commit(s) of your own" } else { "" }
+            Say "updating: up to date with GitHub (at $at$own), used as it is"
+        } elseif (Get-GitOutput $target @("status", "--porcelain", "--untracked-files=no")) {
+            Fail "$target is $behind commit(s) behind and has uncommitted changes, so it cannot be updated safely. Commit them, or choose a new folder name for a separate copy."
+        } elseif ($ahead) {
+            Fail "$target is $behind commit(s) behind and has $ahead of its own (diverged), so it cannot be updated safely. Bring it together yourself, or choose a new folder name for a separate copy."
+        } else {
+            Say "updating: $behind commit(s) behind, no local changes: git pull --ff-only"
+            git -C $target merge --ff-only FETCH_HEAD
+            if ($LASTEXITCODE) { Fail "The update failed (above)." }
+            Say "now at $(Get-GitOutput $target @("log", "-1", "--format=%h"))"
+        }
+    } elseif (Test-Path $target) {
+        Fail "$target exists but is not a copy of the code: choose another folder name, or move it away."
+    } else {
+        Say "The code goes into $target, in the folder this window is in."
+        Say "(Another place: stop here with Ctrl+C, go there with cd, and start the setup again.)"
         git clone -b $Branch $RepoUrl $target
         if ($LASTEXITCODE) { Fail "git clone failed (above)." }
     }
-    if ($fromFile) { Say "The unzipped folder $here is no longer needed: the code is in $target." }
-
-    $forward = @()
-    if ($LocalOnly) { $forward += "-LocalOnly" }
-    if ($User) { $forward += @("-User", $User) }
-    if ($Account) { $forward += @("-Account", $Account) }
-    if ($SshHost) { $forward += @("-SshHost", $SshHost) }
-    # -Folder and -Branch are not passed on: the clone is in place, and an older branch's
-    # setup.ps1 may not know them.
-    if ($SkipTests) { $forward += "-SkipTests" }
-    Say "continuing with $target\setup.ps1"
-    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $target "setup.ps1") @forward
-    return
+    $Root = $target
 }
 
 Set-Location $Root
@@ -244,20 +293,23 @@ $hpcDir = Join-Path $Root "hpc"
 
 Step "2  Questions (all of them now; the rest runs by itself)"
 
+$gitAsked = $false
 foreach ($pair in @(@("user.name", "Your name"), @("user.email", "Your e-mail"))) {
     $current = git config --get $pair[0]
     if ($current) {
         Say "git $($pair[0]): $current"
     } else {
-        $value = Ask "$($pair[1]) for git commits"
+        if (-not $gitAsked) {
+            Say "git records a name and e-mail with each commit you make (kept on this PC until you push)."
+            $gitAsked = $true
+        }
+        $value = Ask $pair[1]
         if ($value) { git config --global $pair[0] $value }
     }
 }
 
-if (-not (Test-Path $EnvFile)) {
-    Copy-Item (Join-Path $Root ".env.example") $EnvFile
-    Say ".env created from .env.example"
-}
+$envCreated = -not (Test-Path $EnvFile)
+if ($envCreated) { Copy-Item (Join-Path $Root ".env.example") $EnvFile }
 
 # The cluster's SSH alias: -SshHost, written to .env so hpc, the runner and the git
 # aliases use it too; else MARLEM_SSH_HOST from the environment or .env; else "taltech".
@@ -295,16 +347,26 @@ if (-not $LocalOnly) {
         $who = if ($sshUser) { ", as $sshUser" } else { "" }
         Say "TalTech cluster: yes$who (alias '$HostAlias' in ~/.ssh/config; -LocalOnly leaves it out)"
     } else {
-        $User = Ask "Your TalTech HPC user name (Enter: no account yet, this PC only)"
+        Write-Host ""
+        Say "Training can run on TalTech's HPC cluster. That needs HPC access for your Uni-ID,"
+        Say "the name you log in to TalTech services with. Without it everything runs on this"
+        Say "PC, and the cluster can be added later by running the setup again."
+        $User = Ask "Your Uni-ID, or press Enter to skip the cluster (this PC only)"
         $Cluster = [bool]$User
     }
 }
 
 $removeHelpers = @()
+if ($Cluster -and -not (Test-FolderName (Split-Path $Root -Leaf))) {
+    Fail "This copy's folder name, '$(Split-Path $Root -Leaf)', is also the cluster's checkout (~/<name>): it must be letters, digits, _ . - (no spaces). Rename the folder, or use -LocalOnly."
+}
 if ($Cluster) {
     if (-not $Account) { $Account = Get-DotEnv "MARLEM_SLURM_ACCOUNT" }
     if (-not $Account) {
-        $Account = Ask "SLURM billing account, e.g. user_<name> or project_<name> (Enter: none yet)"
+        Write-Host ""
+        Say "Cluster time is billed to a SLURM account. This is not a login: it is either your"
+        Say "own, user_<uni-id>, or your research group's, project_<name>, from your supervisor."
+        $Account = Ask "Billing account, or press Enter if you do not know it yet (add it to .env later)"
     }
     if ($Account -and $Account -notmatch "^[A-Za-z0-9_.-]+$") { Fail "'$Account' does not look like a SLURM account." }
     if ($Account -and $Account -ne (Get-DotEnv "MARLEM_SLURM_ACCOUNT")) {
@@ -330,7 +392,9 @@ if ($Cluster) {
 
 $installCode = $false
 if (-not (Find-Code)) {
-    $installCode = Confirm-Choice "VS Code is not installed. Install it, with the Python and Jupyter extensions?"
+    Write-Host ""
+    Say "VS Code is the editor the guide uses; it is not installed."
+    $installCode = Confirm-Choice "Install it, with its Python and Jupyter extensions?"
 }
 
 Say "That is all for now."
@@ -377,6 +441,7 @@ if ($Cluster) {
     Step "4  Connection to the TalTech cluster"
     $key = Join-Path $sshDir "id_ed25519"
 
+    $aliasAdded = $false
     if ($hasAlias) {
         Say "SSH alias '$HostAlias': present"
     } else {
@@ -384,14 +449,14 @@ if ($Cluster) {
         $block = "Host $HostAlias`n    HostName $ClusterHost`n    User $User`n    IdentityFile ~/.ssh/id_ed25519`n    ServerAliveInterval 60`n"
         $before = if (Test-Path $sshConfig) { [IO.File]::ReadAllText($sshConfig).TrimEnd() + "`n`n" } else { "" }
         Write-TextFile $sshConfig ($before + $block)
+        $aliasAdded = $true
         Say "SSH alias '$HostAlias' added: $User@$ClusterHost"
     }
 
+    $problem = ""
     if (-not (Test-Port $ClusterHost 22)) {
-        Fail "$ClusterHost does not answer on port 22. From abroad, or outside Estonia's major internet providers, connect TalTech's FortiVPN first."
-    }
-
-    if (Test-KeyLogin) {
+        $problem = "$ClusterHost does not answer on port 22. From abroad, or outside Estonia's major internet providers, connect TalTech's FortiVPN first."
+    } elseif (Test-KeyLogin) {
         Say "key login: works"
     } else {
         if (-not (Test-Path $key)) {
@@ -403,10 +468,28 @@ if ($Cluster) {
         Say "Adding the key on the cluster: answer 'yes' to a new host key, then your TalTech password, once."
         # Append the key unless it is there already; tr drops Windows' CR from the pipe.
         Get-Content "$key.pub" | ssh -o StrictHostKeyChecking=accept-new $HostAlias "umask 077; mkdir -p ~/.ssh; touch ~/.ssh/authorized_keys; tr -d '\r' | grep -vxFf ~/.ssh/authorized_keys >> ~/.ssh/authorized_keys || true"
-        if (-not (Test-KeyLogin)) {
-            Fail "Key login still fails. Try 'ssh $HostAlias' by hand. A key with a passphrase needs the ssh-agent service (Get-Service ssh-agent)."
+        if (Test-KeyLogin) {
+            Say "key login: works"
+        } else {
+            $problem = "Key login still fails: no HPC access for this Uni-ID yet, or a wrong password. Try 'ssh $HostAlias' by hand. A key with a passphrase needs the ssh-agent service (Get-Service ssh-agent)."
         }
-        Say "key login: works"
+    }
+
+    # No connection: go on with this PC only, or stop to fix it. An alias this run added
+    # is removed, or the next run would take it as "cluster: yes" without asking.
+    if ($problem) {
+        Write-Host ""
+        Write-Host "   $problem" -ForegroundColor Yellow
+        if (-not (Confirm-Choice "Go on without the cluster, this PC only? (No: stop here, fix it, run the setup again)")) {
+            Fail $problem
+        }
+        if ($aliasAdded) {
+            $text = [IO.File]::ReadAllText($sshConfig).Replace($block, "").TrimEnd()
+            if ($text) { Write-TextFile $sshConfig ($text + "`n") } else { Remove-Item $sshConfig }
+            Say "SSH alias '$HostAlias' removed."
+        }
+        $Cluster = $false
+        $Notes.Add("The cluster was left out ($problem) Run the setup again to add it.")
     }
 }
 
@@ -415,6 +498,7 @@ if ($Cluster) {
 # --------------------------------------------------------------------------------------
 
 Step "5  Build (nothing more to answer: a few minutes the first time, mostly downloads)"
+if ($envCreated) { Say ".env created from .env.example (this checkout's settings)" }
 
 # The cluster builds in the background while this PC builds its environment.
 $clusterJob = $null
@@ -472,7 +556,7 @@ $token = ""
 if ($clusterJob) {
     if (-not $clusterJob.HasExited) { Say "waiting for the cluster" }
     $clusterJob.WaitForExit()
-    Get-Content $clusterLog | ForEach-Object { Say "cluster | $_" }
+    Get-Content $clusterLog | Where-Object { $_.Trim() } | ForEach-Object { Say "cluster | $_" }
     if ($clusterJob.ExitCode -ne 0) {
         Get-Content "$clusterLog.err" | Where-Object { $_ -notmatch "^tput" } | ForEach-Object { Say "cluster | $_" }
         Fail "The cluster setup stopped (above; log in $clusterLog)."
