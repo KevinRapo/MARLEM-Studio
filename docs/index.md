@@ -20,18 +20,22 @@ the learning method are theirs. This version:
 - adds the Studio, an interface for the whole workflow, and a runner for local and
   cluster experiments.
 
-## Start here
+## Find what you need
 
-The tabs, from first contact to the record:
+| I want to… | Go to |
+|---|---|
+| Install it, on this PC and the cluster | [Setup](getting-started/setup.md) |
+| Try the whole workflow once | [First steps](getting-started/first-steps.md) |
+| Play a market by hand, stage by stage | The Studio's [Validate → Market](using/studio/validate/market.md); what each stage computes: [the market step](methodology/market/step.md) |
+| Train an experiment, here or on the cluster | [Starting and following runs](using/running/runs.md); for the cluster also [TalTech HPC](using/running/hpc/index.md) |
+| Read a run's results | The Studio's [Results](using/studio/experiments/results/index.md); what the numbers mean: [Evaluation](methodology/evaluation/index.md) |
+| Understand what the model computes, and why | [Method](methodology/index.md), then [the full cycle](methodology/full-cycle.md) |
+| Look up a setting, a saved file or a term | [Configuration](reference/config.md), [What a run saves](reference/files.md), [Glossary](getting-started/glossary.md) |
+| Find or change code | [Architecture](architecture/index.md) |
+| Know what it cannot do yet | [Limitations](using/limitations.md) |
+| See what was wrong in the original MARLEM, and what was run here | The [issue register](original/issues/register.md); [Experiments](experiments/index.md) |
 
-| Tab | For | Start with |
-|---|---|---|
-| **Start** | Installing it, a first run, the words | [Setup](getting-started/setup.md) and the [HPC setup](getting-started/hpc-setup.md), then [First steps](getting-started/first-steps.md); the [Glossary](getting-started/glossary.md) |
-| **Use** | Data, running experiments here or on the cluster, the Studio | [Starting and following runs](using/running/runs.md), the [Studio](using/studio/index.md), the [Limitations](using/limitations.md) |
-| **Method** | What the model computes and why: market, environment, learning, evaluation, validation | [Overview](methodology/index.md) and [the full cycle](methodology/full-cycle.md) |
-| **Reference** | Looked up, not read through: every setting, every saved file, the code | [Configuration](reference/config.md), [What a run saves](reference/files.md), [Architecture](architecture/index.md) |
-| **Research record** | The original as published and what was wrong with its release; what was run here | The [issue register](original/issues/register.md); [Experiments](experiments/index.md) |
-
-The **Temp** tab holds plans and open items of the work in progress; it is
-removed when the work is finished.
-
+The tabs at the top hold the same pages by kind: **Start** (setting up), **Use**
+(doing things), **Method** (what is computed), **Reference** (looked up, not read
+through), **Research record** (the original and the experiments). **Temp** holds
+the plans and open items of the work in progress and is removed when it is finished.

@@ -70,6 +70,6 @@ calculations need no matching test each: it explains selected examples.
 | `hpc/` | `targets.toml` (where experiments run) and the cluster's Jupyter helper ([HPC setup](../getting-started/hpc-setup.md)) |
 | `.env.example`, `.env` | This machine's settings; `.env` is not in git ([HPC setup](../getting-started/hpc-setup.md#this-machines-settings-env)) |
 | `runs/` | Training runs and their results; not in git ([What a run saves](../reference/files.md)) |
-| `docs/`, `docs_site/` | This documentation and its site: build hooks, diagram export, screenshots ([About](../about.md)) |
+| `docs/`, `docs_site/` | This documentation and its site: build hooks, diagram export, screenshots ([These docs](docs.md)) |
 | `pyproject.toml`, `uv.lock` | The Python environment: the direct dependencies and every pinned version; `uv sync` builds it in `.venv` |
 | `AGENTS.md` | Rules for working in this repository |

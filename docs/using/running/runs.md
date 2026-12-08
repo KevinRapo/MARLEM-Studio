@@ -59,7 +59,7 @@ name.
 
 The cluster's checkout is `~/marlem-studio` (branch `marlem-studio`) with its own `runs/`;
 synced results land in `runs/@taltech/` on this PC
-([setup](../../getting-started/hpc-setup.md#what-is-where)).
+([what is where](hpc/index.md#what-is-where)).
 
 ## PC-to-cluster pipeline
 

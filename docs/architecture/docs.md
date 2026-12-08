@@ -1,4 +1,7 @@
-# About these docs
+# These docs
+
+How this site is built, checked and published, and what a page, a docstring, a
+diagram or a formula needs. For whoever edits the documentation.
 
 ## Source and build
 

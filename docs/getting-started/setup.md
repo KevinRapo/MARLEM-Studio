@@ -81,21 +81,28 @@ the branch in the URL too, in place of the first `marlem-studio`.
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/KevinRapo/MARLEM-Studio/marlem-studio/setup.ps1))) -Folder marlem-test
 ```
 
-Without options the setup asks: a new folder name, only if `marlem-studio` exists already; a git name
-and e-mail if none is set, your Uni-ID and billing account, and whether to install VS
-Code if it is missing. Each question says what it is for, and Enter is always safe. An
-option skips its question.
-
 What it does, in order:
 
-| Step | It |
-|---|---|
-| 1. The code | with the one-liner: installs Git if missing and clones into `marlem-studio` in the window's folder. If that folder exists already, it asks: a new folder name makes a separate copy (as `-Folder`); Enter updates the existing copy and uses it. The update is a fast-forward of a clean copy on the branch; a copy that is behind with uncommitted changes, diverged or on another branch stops with the reason, so the latest script never runs on older code. From your own clone (`.\setup.ps1`): that copy as it is, no pull. A copy of the script outside a git checkout (e.g. from a ZIP) stops |
-| 2. Questions | a git name and e-mail if unset; your Uni-ID for the cluster (Enter: this PC only) and the SLURM account the cluster time is billed to; whether to install VS Code |
-| 3. Tools | allows PowerShell scripts for your user; uv if it is missing; VS Code and its Python and Jupyter extensions |
-| 4. Connection | with a TalTech user: the SSH alias in `~/.ssh/config` (`taltech`, or `-SshHost`), the VPN check, an SSH key put on the cluster (your password, once). If the connection fails (no VPN, no HPC access yet), it asks whether to go on with this PC only, and removes the alias it added; or stop, fix it and run again |
-| 5. Build | the environment, `.venv` (step 2 below), `.env` (step 3), the market tests (step 4); with a TalTech user, at the same time on the cluster [hpc/cluster-setup.sh](../../hpc/cluster-setup.sh) (uv, the checkout, its `.venv`, its `.env`, the Jupyter token), and here `hpc` on your PATH and the git aliases ([HPC setup](hpc-setup.md)) |
-| 6. Done | what is left by hand: restart VS Code, the first connection to the cluster's Jupyter |
+1. **The code.** The one-liner installs Git if missing and clones into
+   `marlem-studio` in the window's folder. If that folder exists, it asks: a new
+   folder name makes a separate copy (as `-Folder`); Enter updates the existing copy
+   and uses it. It updates only a clean copy on the branch, by a fast-forward;
+   otherwise it stops and says why. From your own clone, `.\setup.ps1` uses that copy
+   as it is.
+2. **Questions**, each with a line on what it is for; Enter is always safe: a git
+   name and e-mail if none is set, your Uni-ID (Enter: this PC only), the billing
+   account, whether to install VS Code. An option answers its question in advance.
+3. **Tools**: allows PowerShell scripts for your user; uv, and VS Code with its
+   Python and Jupyter extensions, if missing.
+4. **Connection**, with a Uni-ID: the SSH alias `taltech` in `~/.ssh/config`, a check
+   that the cluster answers, an SSH key put on the cluster (your password, once). If
+   the connection fails (no VPN, no HPC access yet), it offers to go on with this PC
+   only.
+5. **Build**: here `.venv`, `.env` and the market tests (steps 2 to 4 below); at the
+   same time on the cluster [hpc/cluster-setup.sh](../../hpc/cluster-setup.sh): the
+   checkout, its `.venv` and `.env`. Then `hpc` on your PATH and the git aliases
+   ([HPC setup](hpc-setup.md)).
+6. **Done**: what is left by hand, such as restarting VS Code.
 
 The steps below do the same by hand, in the same order; then start the Studio.
 
@@ -147,13 +154,9 @@ Settings that belong to a person or a machine, not to the project, go in a file
 `.env` in the repository root. The file is not committed. To make one, copy
 [.env.example](../../.env.example) to `.env` and fill in what you need.
 
-Usually that is only `MARLEM_SLURM_ACCOUNT`, and only to run on the cluster. The
-other keys have working defaults:
-- the runs folder;
-- the Studio's port;
-- the SSH host.
-
-Every key is listed in the [HPC setup](hpc-setup.md#this-machines-settings-env).
+Usually that is only `MARLEM_SLURM_ACCOUNT`, and only to run on the cluster; the
+other keys have working defaults. Every key is in the
+[HPC setup](hpc-setup.md#this-machines-settings-env).
 
 ## 4. Check it works
 
@@ -175,26 +178,7 @@ After the script or the steps by hand, from the repository root:
 uv run python run_studio.py
 ```
 
-Then open <http://localhost:8091>. The [Studio](../using/studio/index.md) is the
-interface to the whole workflow:
-- look at networks and profiles;
-- build a scenario;
-- step through the market;
-- start runs and read their results.
-
-It reads and writes the same files as the command line, so you can mix the two.
-
-## Where things are
-
-| Folder | Holds |
-|---|---|
-| `core/` | Everything that computes. `grid/` (SimBench, power flow), `market/`, `env/` (the market as an RL environment), `rl/` (PPO), `runner/` (experiments), `evaluation/` (their results) |
-| `config/` | `scenarios/` (a network, day, participants, market settings), `experiments/` (training runs), `data/` (price files) |
-| `studio/` | The Studio. It shows what `core/` computes |
-| `notebooks/` | Validation and analysis, calling `core/` |
-| `tests/` | `market/`, `rl/`, `runner/`, `evaluation/`, `studio/` |
-| `runs/` | Every training run and its results. Created on the first run; not committed |
-| `.studio/` | The Studio's own data: the network cache, the scenario being edited, browser state. Not committed |
-| `docs/` | These pages |
-
-Every folder and file is described in [Architecture](../architecture/index.md).
+Then open <http://localhost:8091>. The [Studio](../using/studio/index.md) covers the
+whole workflow, from networks to results, on the same files as the command line. Go
+on with [First steps](first-steps.md); the folders of the repository are described in
+[Architecture](../architecture/index.md#the-folders).

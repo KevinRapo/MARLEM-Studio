@@ -8,8 +8,7 @@
 > 5. read the results.
 >
 > Each step names the Studio page to use and the page that explains it. It assumes
-> the [setup](setup.md), with the [HPC setup](hpc-setup.md), is done and the Studio is
-> running.
+> the [setup](setup.md) is done and the Studio is running.
 
 ## 1. Look at a network: Inspect
 
@@ -98,25 +97,19 @@ Each run trains, then plays the test days with the trained policy and with fixed
 
 ## 5. Read the results: Results
 
-Open **Experiments → Results** and tick the runs. It has four tabs:
+Open **Experiments → Results** and tick the runs. Its four sections are read in
+order:
 
-| Tab | Answers |
+| Section | Answers |
 |---|---|
-| Learning | Did training converge? |
-| Validation | How good is the trained policy compared with the baselines and the best possible ([metrics](../methodology/evaluation/metrics.md))? |
-| Market | What did the market do? |
-| Grid | What did the grid do? |
+| Compare | Which configuration is better, and by how much ([metrics](../methodology/evaluation/metrics.md))? |
+| Learning | Can the numbers be trusted: did training converge? |
+| Days | Where does an arm win or lose? |
+| Inspect | What exactly happened: one run, a day at a time |
 
 The [notebook](../../notebooks/workflow/results.ipynb) reads the same results in
 Python.
 
 ## Where to go next
 
-| You want to… | Read |
-|---|---|
-| Understand what the model computes | [Methodology](../methodology/index.md), starting at [the market step](../methodology/market/step.md) |
-| Know what the original MARLEM states, and what was wrong with it | [Original MARLEM](../original/methodology.md) and the [issue register](../original/issues/register.md) |
-| Find or change code | [Architecture](../architecture/index.md) and [the full cycle](../methodology/full-cycle.md) |
-| Know how the tool was checked | [Validation](../methodology/validation/index.md) |
-| Run many experiments on the cluster | [HPC](../using/running/hpc/index.md) |
-| Look up a term | [Glossary](glossary.md) |
+The list on the [home page](../index.md#find-what-you-need), by what you want to do.

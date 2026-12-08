@@ -167,7 +167,7 @@ def _api(repo: Path, links: dict) -> tuple[dict[str, str], list]:
         "",
         "Generated from the docstrings of the code, one page per module and one"
         " section per top-level folder. How the pages are made and what a"
-        " docstring needs: [About these docs](../about.md#the-api-reference).",
+        " docstring needs: [These docs](../architecture/docs.md#the-api-reference).",
         "",
         "| Section | Contents | Architecture |",
         "|---|---|---|",

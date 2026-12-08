@@ -143,9 +143,8 @@ nav:
   # Start: what this is, setting up, a first run, the words.
   - Start:
       - index.md
-      - About these docs: about.md
       - Code environment setup: getting-started/setup.md
-      - HPC setup and helper scripts: getting-started/hpc-setup.md
+      - HPC setup: getting-started/hpc-setup.md
       - First steps: getting-started/first-steps.md
       - Notebook sessions: getting-started/notebooks.md
       - Glossary: getting-started/glossary.md
@@ -224,6 +223,7 @@ nav:
               - Adding an option: architecture/development/options.md
               - Adding a device: architecture/development/devices.md
           - Around the code: architecture/around.md
+          - These docs: architecture/docs.md
       # Filled in by hooks.py: one section per top-level folder, one page per module.
       - API Reference: api/index.md
   # Research record: the original as published and audited, and what was run here.
