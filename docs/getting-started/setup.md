@@ -54,10 +54,12 @@ or change a step:
 | `-User <name>` | Your TalTech user name (your Uni-ID), so it is not asked |
 | `-Account <account>` | The SLURM billing account, e.g. `user_<name>` or `project_<name>`, so it is not asked. Your user name must be a member of it; SLURM checks that only at the first submission |
 | `-SshHost <name>` | The cluster's SSH alias in `~/.ssh/config`, if not `taltech`. Without it, an alias you already have for `base.hpc.taltech.ee` is found and used. Written to `.env` as `MARLEM_SSH_HOST`, so `hpc`, the runner and the git aliases use it too |
+| `-Folder <name>` | The checkout's folder, `marlem-studio` by default; the cluster's checkout gets the same name in your home folder. A new name makes a fresh instance on both, with its own `.venv`, next to an existing one. Only when the script clones (the one-liner, or a download) |
+| `-Branch <name>` | The branch to clone, `marlem-studio` by default; the cluster's checkout follows it |
 | `-SkipTests` | Skip the market tests at the end of step 5 (about a minute) |
 
 They go after the command, e.g. `.\setup.ps1 -LocalOnly`. With the one-liner,
-options need the form below. Two common ones:
+options need the form below. Three common ones:
 
 **This PC only**, to try the tool without a TalTech account (the cluster can be added
 later by running the script again):
@@ -71,6 +73,14 @@ later by running the script again):
 
 ```
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/KevinRapo/MARLEM-Studio/marlem-studio/setup.ps1))) -User <uni-id> -Account <account>
+```
+
+**A second instance**, next to the one you have, e.g. to try another version or time
+a fresh setup: a new folder here and on the cluster. To try a branch's own setup, put
+the branch in the URL too, in place of the first `marlem-studio`.
+
+```
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/KevinRapo/MARLEM-Studio/marlem-studio/setup.ps1))) -Folder marlem-test
 ```
 
 What can still be asked: a git name and e-mail if none is set, where to put the code,

@@ -18,6 +18,9 @@ In a clone, or an unzipped download, from its folder:
   -User <name>     your TalTech user name (asked when needed)
   -Account <acc>   the SLURM billing account (asked when needed)
   -SshHost <name>  the cluster's SSH alias in ~/.ssh/config (default taltech)
+  -Folder <name>   the checkout's folder here and on the cluster (default marlem-studio):
+                   a new name makes a new instance on both, next to the existing one
+  -Branch <name>   the branch to clone (default marlem-studio)
   -SkipTests       skip the market tests
 
 The questions come first. After them, and your TalTech password once, the run
@@ -29,6 +32,8 @@ param(
     [string]$User,
     [string]$Account,
     [string]$SshHost,
+    [string]$Folder,
+    [string]$Branch,
     [switch]$SkipTests
 )
 
@@ -37,8 +42,9 @@ param(
 & {
 
 $RepoUrl = "https://github.com/KevinRapo/MARLEM-Studio.git"
-$Branch = "marlem-studio"
-$Folder = "marlem-studio"                 # the cluster's checkout has the same name
+$DefaultFolder = "marlem-studio"    # the runner's default cluster checkout is ~/marlem-studio
+if (-not $Folder) { $Folder = $DefaultFolder }   # the cluster's checkout has the same name
+if (-not $Branch) { $Branch = "marlem-studio" }
 $HostAlias = "taltech"                # MARLEM_SSH_HOST's default; -SshHost or the setting wins (step 2)
 $ClusterHost = "base.hpc.taltech.ee"
 $Extensions = @("ms-python.python", "ms-toolsai.jupyter")
@@ -199,7 +205,9 @@ if ($fromFile -and (Test-Path (Join-Path $here ".git"))) {
     $target = Join-Path $parent $Folder
 
     if (Test-Path (Join-Path $target ".git")) {
-        Say "using the existing checkout $target"
+        $onBranch = "$(git -C $target rev-parse --abbrev-ref HEAD)".Trim()
+        Say "using the existing checkout $target (branch $onBranch, not pulled)"
+        if ($onBranch -ne $Branch) { Say "it is not on ${Branch}: -Folder <new name> makes a fresh one" }
     } elseif (Test-Path $target) {
         Fail "$target exists but is not a git checkout: move it away first."
     } else {
@@ -216,6 +224,8 @@ if ($fromFile -and (Test-Path (Join-Path $here ".git"))) {
     if ($User) { $forward += @("-User", $User) }
     if ($Account) { $forward += @("-Account", $Account) }
     if ($SshHost) { $forward += @("-SshHost", $SshHost) }
+    # -Folder and -Branch are not passed on: the clone is in place, and an older branch's
+    # setup.ps1 may not know them.
     if ($SkipTests) { $forward += "-SkipTests" }
     Say "continuing with $target\setup.ps1"
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $target "setup.ps1") @forward
@@ -409,8 +419,9 @@ Step "5  Build (nothing more to answer: a few minutes the first time, mostly dow
 # The cluster builds in the background while this PC builds its environment.
 $clusterJob = $null
 if ($Cluster) {
-    if ($Folder -ne (Split-Path $Root -Leaf)) {
-        # hpc and git pushc use the cluster folder of the same name; the runner reads this key.
+    if ($DefaultFolder -ne (Split-Path $Root -Leaf)) {
+        # hpc and git pullc use the cluster folder of the same name by themselves; the
+        # runner's default is ~/marlem-studio, so it needs this key.
         Set-DotEnv "MARLEM_CLUSTER_REPO" "~/$(Split-Path $Root -Leaf)"
     }
     $url = "$(git remote get-url origin)".Trim() -replace "^git@github\.com:", "https://github.com/"
