@@ -125,16 +125,8 @@ Run a command in the environment with `uv run`, e.g. `uv run pytest`, or activat
 once per window: `.venv\Scripts\activate` (Windows), `source .venv/bin/activate`
 (Linux).
 
-PyTorch comes from its CUDA 12.6 index. Without a GPU, the same wheel runs on the
-CPU.
-
-On Linux, torch also needs NVIDIA's CUDA libraries and triton from PyPI, which its
-Windows wheel carries inside. uv cannot see them from Windows, so
-[pyproject.toml](../../pyproject.toml) lists them, marked Linux only.
-[torch_linux_deps.py](../../hpc/torch_linux_deps.py) asks uv for the list that the
-pinned torch needs and says whether pyproject.toml matches it:
-`uv run python hpc/torch_linux_deps.py`. After a torch upgrade, paste the lines it
-prints in place of the old ones, then `uv lock`.
+torch is PyTorch's CPU build: no run uses a GPU. Runs before 8 Dec 2026 used its
+CUDA 12.6 build, on the CPU as well; the git tag `env-cu126` holds that environment.
 
 In VS Code, open the repository root as a single folder: it finds `.venv` as the
 interpreter. The tests and notebooks find the root from there.
