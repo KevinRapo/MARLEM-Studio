@@ -281,6 +281,7 @@ def score(name: str) -> None:
 COMMUNITY = [
     "participation",
     "equality",
+    "energy_balance",
     "self_sufficiency",
     "peak_to_average",
     "gain_over_rule",
@@ -288,12 +289,13 @@ COMMUNITY = [
 
 
 def _technical(use: pd.Series, made: pd.Series) -> dict:
-    """Self-sufficiency and peak-to-average of the community's net consumption
-    n_t = use_t - made_t over every test step (``indicators._technical``, pooled over
-    the test days instead of per day or week)."""
+    """Energy balance, self-sufficiency and peak-to-average of the community's net
+    consumption n_t = use_t - made_t over every test step (``indicators._technical``,
+    pooled over the test days instead of per day or week)."""
     net = use - made
 
     return {
+        "energy_balance": 1.0 - net.abs().sum() / (use.sum() + made.sum()),
         "self_sufficiency": 1.0 - net.clip(lower=0.0).sum() / use.sum(),
         "peak_to_average": net.abs().max() / net.abs().mean(),
     }
@@ -302,7 +304,7 @@ def _technical(use: pd.Series, made: pd.Series) -> dict:
 def _reference_flows(result: results.RunResult) -> dict[str, dict]:
     """The ceiling's and ``non_p2p``'s community flows, from the same programs the
     references solve (``ceiling._ceiling``, ``ceiling._alone``), without the power flow:
-    self-sufficiency and peak-to-average only."""
+    energy balance, self-sufficiency and peak-to-average only."""
     from core.market.ceiling import _periods, optimise
 
     folder = result.ref.folder

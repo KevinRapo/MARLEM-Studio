@@ -104,6 +104,10 @@ def summary_facts(summary: NetworkSummary) -> list[tuple[str, str]]:
     info = summary.info
     return [
         ("Voltage level", info.voltage_level),
+        (
+            "Rated voltages",
+            ", ".join(f"{kv:g} kV × {n}" for kv, n in summary.rated_voltages_kv) or "—",
+        ),
         ("Buses", str(info.buses)),
         ("Lines / trafos", f"{summary.lines} / {summary.transformers}"),
         ("Loads / sgens / storage", f"{info.loads} / {info.sgens} / {info.storage}"),

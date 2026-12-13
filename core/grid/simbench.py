@@ -436,6 +436,12 @@ def summary(ref: NetworkRef) -> NetworkSummary:
         lines=len(net.line),
         transformers=len(net.trafo),
         profile_year=SIMBENCH_YEAR if _has_profiles(net) else None,
+        rated_voltages_kv=tuple(
+            (float(kv), int(n))
+            for kv, n in net.bus.vn_kv.value_counts()
+            .sort_index(ascending=False)
+            .items()
+        ),
     )
 
 

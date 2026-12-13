@@ -61,6 +61,9 @@ class NetworkSummary:
         transformers: Number of transformers.
         profile_year: Year of the network's SimBench profiles; ``None`` without
             profiles.
+        rated_voltages_kv: Each rated bus voltage in the network with its number of
+            buses, highest first, e.g. ``((20.0, 1), (0.4, 14))`` for an LV grid with
+            the MV bus behind its transformer.
     """
 
     info: NetworkInfo
@@ -69,6 +72,7 @@ class NetworkSummary:
     lines: int
     transformers: int
     profile_year: int | None = None
+    rated_voltages_kv: tuple[tuple[float, int], ...] = ()
 
 
 @dataclass(frozen=True)
